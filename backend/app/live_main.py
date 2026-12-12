@@ -42,7 +42,7 @@ import re
 import threading
 import time
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Set, Tuple
 
 from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
@@ -140,6 +140,7 @@ ALL_FYERS_SYMBOLS: List[str] = []
 KEY_TO_YAHOO: Dict[str, str] = {}
 STOCK_KEYS_FOR_HISTORY: Dict[str, str] = {}
 STOCK_HISTORY_SERIES: Dict[str, str] = {}
+INDEX_HISTORY_CACHE: Dict[str, List[Tuple[float, float, float, float]]] = {}
 
 
 def install_universe(constituents: List[Constituent]) -> None:
@@ -509,13 +510,17 @@ def seed_closed_market_quotes() -> int:
         return 0
 
     seeded = 0
-    for key, yahoo_symbol in STOCK_KEYS_FOR_HISTORY.items():
-        tick = make_daily_close_tick(key, history.candle_cache.get(yahoo_symbol, []))
-        existing = hub.latest.get(key)
-        if tick is None or (existing is not None and tick["t"] <= existing["t"]):
-            continue
-        hub.ingest(tick)
-        seeded += 1
+    for key_to_yahoo, candle_cache in (
+        (STOCK_KEYS_FOR_HISTORY, history.candle_cache),
+        (YAHOO_INDEX_SYMBOLS, INDEX_HISTORY_CACHE),
+    ):
+        for key, yahoo_symbol in key_to_yahoo.items():
+            tick = make_daily_close_tick(key, candle_cache.get(yahoo_symbol, []))
+            existing = hub.latest.get(key)
+            if tick is None or (existing is not None and tick["t"] <= existing["t"]):
+                continue
+            hub.ingest(tick)
+            seeded += 1
 
     cached_yahoo = [tick for tick in hub.latest.values() if tick.get("src") == "yahoo"]
     if cached_yahoo and hub.poll_source is None and not hub.fyers_healthy():
@@ -527,6 +532,37 @@ def seed_closed_market_quotes() -> int:
         hub.updated_at = cached_timestamp
         hub.last_tick_at = cached_timestamp
     return seeded
+
+
+async def refresh_index_history() -> bool:
+    if is_market_open():
+        return True
+
+    indices = list(YAHOO_INDEX_SYMBOLS.items())
+    candles_by_index = await asyncio.gather(
+        *(history.candles(yahoo_symbol) for _, yahoo_symbol in indices)
+    )
+    missing: List[str] = []
+    for (key, yahoo_symbol), candles in zip(indices, candles_by_index):
+        if candles:
+            INDEX_HISTORY_CACHE[yahoo_symbol] = candles
+        else:
+            missing.append(key)
+
+    if missing:
+        log.warning("Daily history unavailable for market indices: %s", ", ".join(missing))
+    seed_closed_market_quotes()
+    return not missing
+
+
+async def index_history_loop() -> None:
+    while True:
+        if is_market_open():
+            await asyncio.sleep(POLL_OPEN_SECONDS)
+            continue
+
+        complete = await refresh_index_history()
+        await asyncio.sleep(ANALYTICS_REFRESH_SECONDS if complete else 300)
 
 
 async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
@@ -742,6 +778,7 @@ async def lifespan(_: FastAPI):
         asyncio.create_task(hub.flush_loop()),
         asyncio.create_task(hub.status_loop()),
         asyncio.create_task(extras_loop()),
+        asyncio.create_task(index_history_loop()),
     ]
     feed: Optional[FyersFeed] = None
 
@@ -785,6 +822,9 @@ async def health() -> Dict[str, Any]:
     return {
         **hub.status(),
         "universe_constituents": len(NIFTY500_TICKERS),
+        "indices_with_data": sum(key in hub.latest for key in INDEX_KEY_TO_FYERS),
+        "missing_indices": sorted(set(INDEX_KEY_TO_FYERS) - set(hub.latest)),
+        "index_history_cached": sum(symbol in INDEX_HISTORY_CACHE for symbol in YAHOO_INDEX_SYMBOLS.values()),
         "fyers_stream_equities": sum(key.endswith(".NS") for key in FYERS_TO_KEY.values()),
         "subscribed_symbols": len(ALL_FYERS_SYMBOLS),
         "symbols_with_data": len(hub.latest),

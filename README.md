@@ -7,6 +7,7 @@ SignalDesk is a research dashboard for the **NIFTY 500**—500 listed constituen
 - The backend polls the NIFTY 500 through NSE during market hours; Yahoo Finance is a delayed fallback.
 - If Fyers credentials are configured, its stream covers up to 200 instruments (including indices). The rest continue through market-wide polling.
 - Quote polling cadence is configurable, but it cannot make delayed provider data real-time. Daily technical history is separate and refreshes on its own cadence.
+- After the market closes, the seven index tiles can use their latest Yahoo daily closes when quote providers do not return index quotes; `/health` reports `indices_with_data`, `missing_indices`, and `index_history_cached`.
 - Special NIFTY 500 series such as REITs use their exchange-specific provider symbols. Newly listed instruments can have a quote before enough daily candles exist for technical indicators; the backend requires 20 candles and does not synthesize missing analytics.
 - BAGMANE Prime Office REIT uses its BSE Yahoo listing for quotes and daily history because the NSE RR history currently lacks sufficient candles; the quote source badge identifies BSE.
 - No public provider or hosting setup can guarantee zero bad/missing quotes or uninterrupted uptime. Check `/health` and the per-quote source/timestamp before relying on data.
