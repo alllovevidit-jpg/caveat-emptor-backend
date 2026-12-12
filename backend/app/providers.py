@@ -321,11 +321,13 @@ class NseProvider:
 
 class YahooProvider:
     name = "yahoo"
+    QUOTE_HOSTS = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
 
     def __init__(self, key_to_yahoo: Dict[str, str]) -> None:
         self._key_to_yahoo = key_to_yahoo
         self._client: Any = None
         self._crumb = ""
+        self._quote_host = self.QUOTE_HOSTS[0]
 
     async def _ensure_client(self) -> Any:
         if self._client is None:
@@ -334,10 +336,20 @@ class YahooProvider:
             self._client = httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA})
         if not self._crumb:
             await self._client.get("https://fc.yahoo.com")  # sets the consent cookie (404 body is expected)
-            resp = await self._client.get("https://query1.finance.yahoo.com/v1/test/getcrumb")
-            if resp.status_code != 200 or not resp.text.strip():
-                raise ProviderError(f"Yahoo crumb request failed (HTTP {resp.status_code})")
-            self._crumb = resp.text.strip()
+            last_error = "no quote host configured"
+            for host in self.QUOTE_HOSTS:
+                try:
+                    resp = await self._client.get(f"https://{host}/v1/test/getcrumb")
+                except httpx.HTTPError as exc:
+                    last_error = f"{host}: {str(exc)[:100]}"
+                    continue
+                if resp.status_code == 200 and resp.text.strip():
+                    self._crumb = resp.text.strip()
+                    self._quote_host = host
+                    break
+                last_error = f"{host}: HTTP {resp.status_code}"
+            if not self._crumb:
+                raise ProviderError(f"Yahoo crumb request failed on all quote hosts ({last_error})")
         return self._client
 
     async def fetch(self, wanted: Set[str]) -> Dict[str, Dict[str, Any]]:
@@ -349,7 +361,7 @@ class YahooProvider:
             chunk = symbols[i : i + 100]
             for attempt in (1, 2):
                 resp = await client.get(
-                    "https://query1.finance.yahoo.com/v7/finance/quote",
+                    f"https://{self._quote_host}/v7/finance/quote",
                     params={"symbols": ",".join(chunk), "crumb": self._crumb},
                 )
                 if resp.status_code == 401 and attempt == 1:
