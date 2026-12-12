@@ -45,6 +45,19 @@ class Nifty500UniverseTests(unittest.TestCase):
 
         self.assertEqual(yahoo_symbol_for_constituent(constituent), "BAGMANE-RR.NS")
 
+    def test_existing_reit_history_aliases_remain_unchanged(self):
+        constituents = parse_nifty500_csv(
+            "Company Name,Industry,Symbol,Series\n"
+            "Embassy Office Parks REIT,Realty,EMBASSY,RR\n"
+            "Brookfield India REIT,Realty,BIRET,RR\n",
+            minimum_count=2,
+        )
+
+        self.assertEqual(
+            [yahoo_symbol_for_constituent(item) for item in constituents],
+            ["EMBASSY.NS", "BIRET.NS"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

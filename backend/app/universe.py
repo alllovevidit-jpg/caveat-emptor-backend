@@ -11,6 +11,7 @@ from typing import TypedDict
 NIFTY500_CSV_URL = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv"
 NIFTY500_SNAPSHOT_PATH = Path(__file__).with_name("nifty500_universe.csv")
 _SYMBOL_RE = re.compile(r"^[A-Z0-9&-]{1,20}$")
+_YAHOO_SYMBOL_OVERRIDES = {"BAGMANE": "BAGMANE-RR.NS"}
 
 
 class Constituent(TypedDict):
@@ -23,9 +24,7 @@ class Constituent(TypedDict):
 
 def yahoo_symbol_for_constituent(constituent: Constituent) -> str:
     ticker = constituent["ticker"]
-    if constituent["series"] == "RR":
-        return f"{ticker}-RR.NS"
-    return f"{ticker}.NS"
+    return _YAHOO_SYMBOL_OVERRIDES.get(ticker, f"{ticker}.NS")
 
 
 def parse_nifty500_csv(text: str, minimum_count: int = 450) -> list[Constituent]:
