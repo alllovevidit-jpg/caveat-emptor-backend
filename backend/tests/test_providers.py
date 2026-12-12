@@ -38,6 +38,19 @@ class YahooQuoteParserTests(unittest.TestCase):
         self.assertAlmostEqual(tick["ch"], 67.4, places=2)
         self.assertAlmostEqual(tick["chp"], 0.4658, places=4)
 
+    def test_multiple_daily_candles_take_precedence_over_chart_metadata(self):
+        candles = [
+            (1796893200.0, 100.0, 103.0, 99.0),
+            (1796979600.0, 105.0, 107.0, 102.0),
+        ]
+
+        tick = make_daily_close_tick("NIFTY50", candles, previous_close=80.0)
+
+        self.assertIsNotNone(tick)
+        self.assertEqual(tick["pc"], 100.0)
+        self.assertEqual(tick["ch"], 5.0)
+        self.assertEqual(tick["chp"], 5.0)
+
     def test_bse_quote_preserves_exchange_for_ui_provenance(self):
         payload = {
             "quoteResponse": {
