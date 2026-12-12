@@ -57,6 +57,7 @@ try:  # works as a package (uvicorn app.live_main:app) and as a plain script fol
         NseProvider,
         YahooProvider,
         is_market_open,
+        make_daily_close_tick,
         make_tick,
         num,
     )
@@ -77,6 +78,7 @@ except ImportError:  # pragma: no cover
         NseProvider,
         YahooProvider,
         is_market_open,
+        make_daily_close_tick,
         make_tick,
         num,
     )
@@ -502,6 +504,31 @@ history = HistoryFetcher(BROWSER_UA, nse_get=nse._get_json)
 news = NewsFetcher(BROWSER_UA)
 
 
+def seed_closed_market_quotes() -> int:
+    if is_market_open():
+        return 0
+
+    seeded = 0
+    for key, yahoo_symbol in STOCK_KEYS_FOR_HISTORY.items():
+        tick = make_daily_close_tick(key, history.candle_cache.get(yahoo_symbol, []))
+        existing = hub.latest.get(key)
+        if tick is None or (existing is not None and tick["t"] <= existing["t"]):
+            continue
+        hub.ingest(tick)
+        seeded += 1
+
+    cached_yahoo = [tick for tick in hub.latest.values() if tick.get("src") == "yahoo"]
+    if cached_yahoo and hub.poll_source is None and not hub.fyers_healthy():
+        hub.poll_source = "yahoo"
+        hub.poll_delayed = True
+        hub.poll_detail = "Last available Yahoo prices; market closed, not intraday."
+        hub.note = "Live quote providers are unavailable; these cached prices are not intraday."
+        cached_timestamp = max(tick["t"] for tick in cached_yahoo)
+        hub.updated_at = cached_timestamp
+        hub.last_tick_at = cached_timestamp
+    return seeded
+
+
 async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
     missing = set(ALL_KEYS)
     counts: Dict[str, int] = {}
@@ -538,6 +565,7 @@ async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
             f"No data source reachable ({why}). Check the backend's internet access, "
             "or set FYERS_APP_ID / FYERS_ACCESS_TOKEN."
         )
+    seed_closed_market_quotes()
     return counts
 
 
@@ -609,6 +637,7 @@ async def analytics_loop() -> None:
                     hub.analytics.update(data)
                     total += len(data)
                     await hub.broadcast({"type": "analytics", "data": data})
+                seed_closed_market_quotes()
                 failed_symbols.update(set(batch) - set(data))
             if total:
                 if full_refresh:

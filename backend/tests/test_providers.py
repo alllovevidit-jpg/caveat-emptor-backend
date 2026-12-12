@@ -6,10 +6,29 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from app.providers import YahooProvider, parse_yahoo_quotes
+from app.providers import YahooProvider, make_daily_close_tick, parse_yahoo_quotes
 
 
 class YahooQuoteParserTests(unittest.TestCase):
+    def test_daily_history_produces_an_explicit_delayed_close_tick(self):
+        candles = [
+            (1796893200.0, 100.0, 103.0, 99.0),
+            (1796979600.0, 105.0, 107.0, 102.0),
+        ]
+
+        tick = make_daily_close_tick("ACME.NS", candles)
+
+        self.assertIsNotNone(tick)
+        self.assertEqual(tick["ltp"], 105.0)
+        self.assertEqual(tick["pc"], 100.0)
+        self.assertEqual(tick["ch"], 5.0)
+        self.assertEqual(tick["t"], candles[-1][0])
+        self.assertEqual(tick["src"], "yahoo")
+        self.assertEqual(tick["v"], 0.0)
+
+    def test_daily_history_without_candles_has_no_quote(self):
+        self.assertIsNone(make_daily_close_tick("ACME.NS", []))
+
     def test_bse_quote_preserves_exchange_for_ui_provenance(self):
         payload = {
             "quoteResponse": {

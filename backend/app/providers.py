@@ -20,7 +20,7 @@ import logging
 import math
 import time
 from datetime import datetime, timedelta, timezone
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 log = logging.getLogger("marketmind.providers")
 
@@ -122,6 +122,19 @@ def make_tick(
         "s": key, "ltp": ltp, "pc": prev, "ch": round(change, 4), "chp": round(chp, 4),
         "o": o, "h": h, "l": l, "v": v, "t": ts, "te": timestamp_estimated,
     }
+
+
+def make_daily_close_tick(
+    key: str, candles: Sequence[Tuple[float, float, float, float]]
+) -> Optional[Dict[str, Any]]:
+    if not candles:
+        return None
+    ts, close, high, low = candles[-1]
+    previous_close = candles[-2][1] if len(candles) > 1 else close
+    tick = make_tick(key, close, previous_close, None, None, close, high, low, 0.0, ts)
+    if tick is not None:
+        tick["src"] = "yahoo"
+    return tick
 
 
 # --------------------------------------------------------------------------- #

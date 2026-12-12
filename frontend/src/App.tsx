@@ -164,10 +164,17 @@ const COST_PCT = 0.25; // assumed round-trip brokerage, taxes and slippage, in p
 
 const ENV = (import.meta as unknown as { env?: Record<string, string | undefined> }).env;
 const API_KEY: string = ENV?.VITE_API_KEY ?? "";
+const IS_LOCAL_HOST = ["localhost", "127.0.0.1"].includes(window.location.hostname);
+const DEFAULT_API_BASE = IS_LOCAL_HOST
+  ? `${window.location.protocol}//${window.location.hostname}:8000`
+  : "https://market-mind-backend-aipk.onrender.com";
+const DEFAULT_WS_BASE = IS_LOCAL_HOST
+  ? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.hostname}:8000/ws/market`
+  : "wss://market-mind-backend-aipk.onrender.com/ws/market";
 const WS_BASE: string =
-  ENV?.VITE_WS_URL ?? `${window.location.protocol === "https:" ? "wss" : "ws"}://${window.location.hostname}:8000/ws/market`;
+  ENV?.VITE_WS_URL ?? DEFAULT_WS_BASE;
 const WS_URL: string = API_KEY ? `${WS_BASE}?key=${encodeURIComponent(API_KEY)}` : WS_BASE;
-const API_BASE: string = ENV?.VITE_API_URL ?? WS_BASE.replace(/^ws/, "http").replace(/\/ws\/market.*$/, "");
+const API_BASE: string = ENV?.VITE_API_URL ?? DEFAULT_API_BASE;
 
 const INDICES: { key: string; label: string }[] = [
   { key: "NIFTY50", label: "Nifty 50" },
