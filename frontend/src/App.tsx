@@ -1519,6 +1519,16 @@ const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, held
       tabIndex={0}
       aria-label={`${stock.name}${live ? `, ${fmtINR(price)} rupees, ${fmtPct(pct)}` : ", waiting for price"}`}
       onClick={() => onOpen(stock.symbol)}
+      onPointerMove={(event) => {
+        if (event.pointerType === "touch") return;
+        const bounds = event.currentTarget.getBoundingClientRect();
+        event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
+        event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
+      }}
+      onPointerLeave={(event) => {
+        event.currentTarget.style.removeProperty("--pointer-x");
+        event.currentTarget.style.removeProperty("--pointer-y");
+      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();
@@ -4131,6 +4141,10 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .tile-wrap:hover .tile-x{display:grid}
 
 .tile-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:3px;min-height:150px;padding:14px 15px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-tile);cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,border-color .25s;outline-offset:3px;backdrop-filter:blur(4px)}
+.tile-card::after{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(260px circle at var(--pointer-x,50%) var(--pointer-y,50%),rgba(99,216,237,.16),transparent 72%);transition:opacity .2s ease}
+.tile-card:hover::after,.tile-card:focus-visible::after{opacity:1}
+.tile-card>*:not(.tile-rail):not(.tile-ping){position:relative;z-index:1}
+.tile-card>.tile-rail,.tile-card>.tile-ping{z-index:2}
 .tile-card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -14px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.12);z-index:2}
 .tile-active{box-shadow:0 0 0 2px var(--cyan)!important}
 .tile-top{display:flex;justify-content:space-between;align-items:center;min-height:24px}
