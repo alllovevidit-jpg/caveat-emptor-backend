@@ -11,7 +11,8 @@ from typing import TypedDict
 NIFTY500_CSV_URL = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv"
 NIFTY500_SNAPSHOT_PATH = Path(__file__).with_name("nifty500_universe.csv")
 _SYMBOL_RE = re.compile(r"^[A-Z0-9&-]{1,20}$")
-_YAHOO_SYMBOL_OVERRIDES = {"BAGMANE": "BAGMANE-RR.NS"}
+# BAGMANE's NSE chart has one candle; the same REIT has established BSE history.
+_YAHOO_SYMBOL_OVERRIDES = {"BAGMANE": "BAGMANE.BO"}
 
 
 class Constituent(TypedDict):

@@ -36,14 +36,14 @@ class Nifty500UniverseTests(unittest.TestCase):
 
         self.assertEqual([item["series"] for item in constituents], ["RR", "BE"])
 
-    def test_reit_uses_yahoo_rr_series_symbol(self):
+    def test_bagmane_uses_bse_symbol_with_established_history(self):
         constituent = parse_nifty500_csv(
             "Company Name,Industry,Symbol,Series\n"
             "Bagmane Prime Office REIT,Realty,BAGMANE,RR\n",
             minimum_count=1,
         )[0]
 
-        self.assertEqual(yahoo_symbol_for_constituent(constituent), "BAGMANE-RR.NS")
+        self.assertEqual(yahoo_symbol_for_constituent(constituent), "BAGMANE.BO")
 
     def test_existing_reit_history_aliases_remain_unchanged(self):
         constituents = parse_nifty500_csv(

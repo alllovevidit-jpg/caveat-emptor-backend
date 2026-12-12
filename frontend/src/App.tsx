@@ -37,6 +37,7 @@ interface Quote {
   y52l?: number;
   c30?: number; // 30-day % change when the feed provides it
   source?: string;
+  exchange?: string;
   timestampEstimated: boolean;
 }
 
@@ -56,6 +57,7 @@ interface WireTick {
   c30?: number;
   te?: boolean; // source omitted or supplied an invalid quote timestamp
   src?: string;
+  ex?: string;
 }
 
 /** Analytics exactly as the backend sends them (short keys). */
@@ -869,13 +871,14 @@ const fromWire = (w: WireTick): Quote => ({
   y52l: w.y52l,
   c30: w.c30,
   source: w.src,
+  exchange: w.ex,
   timestampEstimated: w.te ?? false,
 });
 
-const quoteSourceName = (source?: string): string => {
+const quoteSourceName = (source?: string, exchange?: string): string => {
   if (source === "fyers") return "Fyers";
   if (source === "nse") return "NSE";
-  if (source === "yahoo") return "Yahoo · delayed";
+  if (source === "yahoo") return `Yahoo · delayed${exchange ? ` · ${exchange}` : ""}`;
   return "Source unknown";
 };
 
@@ -1553,7 +1556,7 @@ const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, held
           }
         >
           {quote
-            ? `${quoteSourceName(quote.source)} · ${quote.timestampEstimated ? "Received" : "Quote"} · ${istTimestamp(quote.ts)} IST`
+            ? `${quoteSourceName(quote.source, quote.exchange)} · ${quote.timestampEstimated ? "Received" : "Quote"} · ${istTimestamp(quote.ts)} IST`
             : unavailable ? "No provider quote" : "Waiting for quote"}
         </span>
       </div>
@@ -1681,9 +1684,9 @@ const ListRow = memo(function ListRow({ row, unavailable, starred, held, active,
       <span className="lrow-rsi">{signal?.rsi != null ? `RSI ${signal.rsi.toFixed(0)}` : ""}</span>
       <span
         className="lrow-source"
-        title={quote ? `${quoteSourceName(quote.source)} quote timestamp: ${istTimestamp(quote.ts)} IST` : "Waiting for a provider quote"}
+        title={quote ? `${quoteSourceName(quote.source, quote.exchange)} quote timestamp: ${istTimestamp(quote.ts)} IST` : "Waiting for a provider quote"}
       >
-        {quote ? `${quoteSourceName(quote.source)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
+        {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
       </span>
       <span className="lrow-price">{live ? `₹${fmtINR(row.price)}` : <span className="shimmer" />}</span>
       <span className={`lrow-pct ${live ? (up ? "txt-up" : "txt-down") : ""}`}>{live ? fmtPct(row.pct) : ""}</span>

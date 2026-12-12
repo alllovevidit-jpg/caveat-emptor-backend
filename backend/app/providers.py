@@ -219,7 +219,8 @@ def parse_yahoo_quotes(payload: Dict[str, Any], symbol_to_key: Dict[str, str]) -
     out: Dict[str, Dict[str, Any]] = {}
     results = ((payload.get("quoteResponse") or {}).get("result")) or []
     for row in results:
-        key = symbol_to_key.get(str(row.get("symbol")))
+        symbol = str(row.get("symbol") or "")
+        key = symbol_to_key.get(symbol)
         if key is None:
             continue
         tick = make_tick(
@@ -242,6 +243,11 @@ def parse_yahoo_quotes(payload: Dict[str, Any], symbol_to_key: Dict[str, str]) -
             name = row.get("longName") or row.get("shortName")
             if name:
                 tick["name"] = str(name)
+            exchange = str(row.get("exchange") or "").upper()
+            if exchange == "BSE" or symbol.endswith(".BO"):
+                tick["ex"] = "BSE"
+            elif symbol.endswith(".NS"):
+                tick["ex"] = "NSE"
             out[key] = tick
     return out
 
