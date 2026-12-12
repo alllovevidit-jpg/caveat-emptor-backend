@@ -3263,13 +3263,14 @@ function SignalDeskApp() {
   const searchRef = useRef<HTMLInputElement>(null);
   const scrollProgressRef = useRef<HTMLDivElement>(null);
   const lastSnapshot = useRef(0);
-  const [activeChapter, setActiveChapter] = useState<"overview" | "market" | "evidence">("overview");
+  const [activeChapter, setActiveChapter] = useState<"overview" | "market" | "evidence" | "about">("overview");
 
   useEffect(() => {
     const chapters = [
       ["market-overview", "overview"],
       ["market-board", "market"],
       ["signal-track-record", "evidence"],
+      ["about", "about"],
     ] as const;
     let frame = 0;
     const updateProgress = () => {
@@ -3772,6 +3773,9 @@ function SignalDeskApp() {
             <a href="#signal-track-record" onClick={(event) => navigateToSection(event, "signal-track-record")} aria-current={activeChapter === "evidence" ? "location" : undefined}>
               Evidence
             </a>
+            <a href="#about" onClick={(event) => navigateToSection(event, "about")} aria-current={activeChapter === "about" ? "location" : undefined}>
+              About
+            </a>
           </nav>
           <button className="btn btn-accent" onClick={() => setShowPortfolio(true)}>
             Paper portfolio
@@ -3956,6 +3960,31 @@ function SignalDeskApp() {
           <TrackRecordPanel data={backtest.data} error={backtest.error} />
         </aside>
       </main>
+
+      <section className="panel about-panel scroll-reveal" id="about" aria-labelledby="about-title">
+        <div className="about-copy">
+          <span className="section-eyebrow">ABOUT SIGNALDESK</span>
+          <h2 id="about-title">Market research, with context.</h2>
+          <p>
+            SignalDesk brings Indian-market price action, technical signals, and data provenance together in one research workspace.
+            It is owned by Vidit Pandey.
+          </p>
+        </div>
+        <a
+          className="about-profile btn btn-ghost"
+          href="https://github.com/alllovevidit-jpg"
+          target="_blank"
+          rel="noreferrer"
+          aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
+        >
+          <span className="about-avatar" aria-hidden="true">VP</span>
+          <span className="about-profile-copy">
+            <span className="about-owner-label">Owner</span>
+            <strong>Vidit Pandey</strong>
+          </span>
+          <span className="about-external" aria-hidden="true">↗</span>
+        </a>
+      </section>
 
       <footer className="site-foot">
         SignalDesk is a research workspace, not a live execution system. Its technical labels have not demonstrated a reliable trading edge
@@ -4400,6 +4429,16 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .journal{margin-top:20px}
 .backup-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .site-foot{max-width:1920px;margin:8px auto 90px;padding:0 24px;font-size:11.5px;line-height:1.5;color:var(--faint)}
+.about-panel{max-width:1760px;width:calc(100% - clamp(32px,6vw,88px));margin:0 auto 20px;padding:clamp(20px,3vw,34px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px;background:linear-gradient(120deg,rgba(17,30,46,.94),rgba(9,17,28,.96));border-color:rgba(164,193,221,.16)}
+.about-copy{max-width:760px}
+.about-copy h2{margin:9px 0 8px;font:600 clamp(22px,3vw,30px)/1.15 var(--display);letter-spacing:-.045em}
+.about-copy p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
+.about-profile{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;text-decoration:none}
+.about-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,rgba(99,216,237,.18),rgba(155,140,255,.2));color:var(--cyan);font:700 14px var(--display);letter-spacing:.02em}
+.about-profile-copy{display:grid;gap:2px;text-align:left}
+.about-owner-label{color:var(--faint);font-size:10px;text-transform:uppercase;letter-spacing:.1em}
+.about-profile-copy strong{color:var(--ink);font-size:13px}
+.about-external{color:var(--cyan);font-size:15px}
 
 /* ---------- SignalDesk visual system ---------- */
 html{scroll-padding-top:126px}
@@ -4424,7 +4463,7 @@ html{scroll-padding-top:126px}
 .top-nav a{padding:9px 12px;border-radius:10px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none;transition:background .18s,color .18s}
 .top-nav a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
 .top-nav a[aria-current="location"]{color:var(--ink);background:linear-gradient(120deg,rgba(155,140,255,.13),rgba(99,216,237,.1));box-shadow:inset 0 0 0 1px rgba(99,216,237,.18)}
-#market-overview,#market-board,#signal-track-record{scroll-margin-top:132px}
+#market-overview,#market-board,#signal-track-record,#about{scroll-margin-top:132px}
 .btn{border-radius:12px}
 .btn-accent,.seg .seg-on{background:linear-gradient(120deg,#a99aff,#67d9e8);color:#071019;box-shadow:0 12px 30px -20px rgba(99,216,237,.75)}
 .btn-accent{padding-inline:18px}
@@ -4543,7 +4582,7 @@ html{scroll-padding-top:126px}
 }
 @media (max-width:760px){
   html{scroll-padding-top:94px}
-  #market-overview,#market-board,#signal-track-record{scroll-margin-top:174px}
+  #market-overview,#market-board,#signal-track-record,#about{scroll-margin-top:174px}
   .app{overflow-x:clip}
   .ribbon-inner{height:40px;padding-inline:14px}
   .ribbon-scroll{gap:18px}
