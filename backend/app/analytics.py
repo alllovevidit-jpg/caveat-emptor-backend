@@ -18,6 +18,7 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import math
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple
@@ -59,6 +60,14 @@ def parse_chart(payload: Dict[str, Any]) -> List[Candle]:
         except IndexError:
             break
     return out
+
+
+def parse_chart_previous_close(payload: Dict[str, Any]) -> Optional[float]:
+    try:
+        value = float(payload["chart"]["result"][0]["meta"]["chartPreviousClose"])
+    except (KeyError, IndexError, TypeError, ValueError):
+        return None
+    return value if math.isfinite(value) and value > 0 else None
 
 
 def _f(value: Any) -> float:
@@ -267,6 +276,7 @@ class HistoryFetcher:
         self._yahoo_blocked_until = 0.0
         self.last_error = ""
         self.candle_cache: Dict[str, List[Candle]] = {}  # kept for the backtest
+        self.previous_close_cache: Dict[str, float] = {}
         self.latest_candle_counts: Dict[str, int] = {}
         self.insufficient_history: Dict[str, int] = {}
 
@@ -282,7 +292,13 @@ class HistoryFetcher:
         resp = await client.get(self.CHART_URL.format(symbol=yahoo_symbol), params={"range": "1y", "interval": "1d"})
         if resp.status_code != 200:
             raise RuntimeError(f"Yahoo history HTTP {resp.status_code}")
-        return parse_chart(resp.json())
+        payload = resp.json()
+        previous_close = parse_chart_previous_close(payload)
+        if previous_close is None:
+            self.previous_close_cache.pop(yahoo_symbol, None)
+        else:
+            self.previous_close_cache[yahoo_symbol] = previous_close
+        return parse_chart(payload)
 
     async def _nse_candles(self, symbol: str, series: str = "EQ") -> List[Candle]:
         if self._nse_get is None:

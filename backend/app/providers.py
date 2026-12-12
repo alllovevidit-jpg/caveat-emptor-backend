@@ -125,12 +125,15 @@ def make_tick(
 
 
 def make_daily_close_tick(
-    key: str, candles: Sequence[Tuple[float, float, float, float]]
+    key: str,
+    candles: Sequence[Tuple[float, float, float, float]],
+    previous_close: Optional[float] = None,
 ) -> Optional[Dict[str, Any]]:
     if not candles:
         return None
     ts, close, high, low = candles[-1]
-    previous_close = candles[-2][1] if len(candles) > 1 else close
+    if previous_close is None:
+        previous_close = candles[-2][1] if len(candles) > 1 else close
     tick = make_tick(key, close, previous_close, None, None, close, high, low, 0.0, ts)
     if tick is not None:
         tick["src"] = "yahoo"

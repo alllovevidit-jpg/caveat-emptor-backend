@@ -18,6 +18,7 @@ class IndexHistoryFallbackTests(unittest.TestCase):
 
         class FakeHistory:
             candle_cache = {}
+            previous_close_cache = {}
 
             async def candles(self, yahoo_symbol):
                 return candles
@@ -61,6 +62,7 @@ class IndexHistoryFallbackTests(unittest.TestCase):
 
         class FakeHistory:
             candle_cache = {}
+            previous_close_cache = {}
 
             async def candles(self, yahoo_symbol):
                 return [] if yahoo_symbol == YAHOO_INDEX_SYMBOLS["INDIAVIX"] else candles

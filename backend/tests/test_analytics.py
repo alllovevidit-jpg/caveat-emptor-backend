@@ -1,6 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
+from types import SimpleNamespace
 from unittest.mock import AsyncMock
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -8,6 +9,39 @@ from app.analytics import HistoryFetcher
 
 
 class HistoryFetcherTests(unittest.IsolatedAsyncioTestCase):
+    async def test_yahoo_chart_previous_close_is_cached_for_index_quote_fallback(self):
+        payload = {
+            "chart": {
+                "result": [
+                    {
+                        "timestamp": [1796979600],
+                        "meta": {"chartPreviousClose": 14470.8},
+                        "indicators": {
+                            "quote": [
+                                {
+                                    "close": [14538.2],
+                                    "high": [14538.2],
+                                    "low": [14538.2],
+                                }
+                            ]
+                        },
+                    }
+                ]
+            }
+        }
+
+        class FakeClient:
+            async def get(self, *_args, **_kwargs):
+                return SimpleNamespace(status_code=200, json=lambda: payload)
+
+        fetcher = HistoryFetcher("test-agent")
+        fetcher._client = FakeClient()
+
+        candles = await fetcher._yahoo_candles("NIFTY_MID_SELECT.NS")
+
+        self.assertEqual(len(candles), 1)
+        self.assertEqual(fetcher.previous_close_cache["NIFTY_MID_SELECT.NS"], 14470.8)
+
     async def test_history_with_twenty_or_more_candles_produces_indicators(self):
         candles = [
             (float(index * 86400), 100.0 + index / 10, 101.0 + index / 10, 99.0 + index / 10)

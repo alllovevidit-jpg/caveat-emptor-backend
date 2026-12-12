@@ -29,6 +29,15 @@ class YahooQuoteParserTests(unittest.TestCase):
     def test_daily_history_without_candles_has_no_quote(self):
         self.assertIsNone(make_daily_close_tick("ACME.NS", []))
 
+    def test_single_index_candle_uses_chart_previous_close(self):
+        candles = [(1796979600.0, 14538.2, 14538.2, 14538.2)]
+
+        tick = make_daily_close_tick("MIDCPNIFTY", candles, previous_close=14470.8)
+
+        self.assertIsNotNone(tick)
+        self.assertAlmostEqual(tick["ch"], 67.4, places=2)
+        self.assertAlmostEqual(tick["chp"], 0.4658, places=4)
+
     def test_bse_quote_preserves_exchange_for_ui_provenance(self):
         payload = {
             "quoteResponse": {

@@ -510,12 +510,19 @@ def seed_closed_market_quotes() -> int:
         return 0
 
     seeded = 0
-    for key_to_yahoo, candle_cache in (
-        (STOCK_KEYS_FOR_HISTORY, history.candle_cache),
-        (YAHOO_INDEX_SYMBOLS, INDEX_HISTORY_CACHE),
+    for key_to_yahoo, candle_cache, previous_close_cache in (
+        (STOCK_KEYS_FOR_HISTORY, history.candle_cache, None),
+        (YAHOO_INDEX_SYMBOLS, INDEX_HISTORY_CACHE, history.previous_close_cache),
     ):
         for key, yahoo_symbol in key_to_yahoo.items():
-            tick = make_daily_close_tick(key, candle_cache.get(yahoo_symbol, []))
+            previous_close = (
+                previous_close_cache.get(yahoo_symbol)
+                if previous_close_cache is not None
+                else None
+            )
+            tick = make_daily_close_tick(
+                key, candle_cache.get(yahoo_symbol, []), previous_close
+            )
             existing = hub.latest.get(key)
             if tick is None or (existing is not None and tick["t"] <= existing["t"]):
                 continue
