@@ -1,7 +1,7 @@
-import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 
 /* ==========================================================================
-   MarketMind — App.tsx (dark edition)
+   SignalDesk — market intelligence workspace
    Prices come only from the backend (Fyers / NSE / Yahoo). Quant scores, RSI,
    stop-losses and catalysts are computed from real daily price history that the
    backend sends; where history is missing the UI says so instead of guessing.
@@ -19,7 +19,7 @@ interface Stock {
   pct_change: number; // unused placeholder
   trajectory_outlook: Outlook; // unused placeholder
   sentiment_score: number; // unused placeholder
-  custom?: boolean; // added through the Live Quant lookup
+  custom?: boolean; // added through the on-demand quote lookup
 }
 
 interface Quote {
@@ -36,6 +36,8 @@ interface Quote {
   y52h?: number; // 52-week high when the feed provides it
   y52l?: number;
   c30?: number; // 30-day % change when the feed provides it
+  source?: string;
+  timestampEstimated: boolean;
 }
 
 interface WireTick {
@@ -52,6 +54,8 @@ interface WireTick {
   y52h?: number;
   y52l?: number;
   c30?: number;
+  te?: boolean; // source omitted or supplied an invalid quote timestamp
+  src?: string;
 }
 
 /** Analytics exactly as the backend sends them (short keys). */
@@ -113,6 +117,13 @@ interface FeedState {
   stale: boolean; // backend says nothing fresh has arrived during market hours
   missing: string[]; // universe stocks no source could price
   receivedAt: number; // browser clock (ms) of the last status message
+  pollIntervalSeconds: number;
+  analyticsRefreshSeconds: number;
+  analyticsUpdatedAt: number;
+  estimatedTimestampCount: number;
+  universeSource: string;
+  universeUpdatedAt: number;
+  universeCount: number;
 }
 
 interface CustomStock {
@@ -143,7 +154,7 @@ const LS_HISTORY = "marketmind.portfolio.history.v2";
 const LS_WATCH = "marketmind.watchlist.v2";
 // First-run watchlist so the panel is never empty. Star or unstar anything; your own choices are saved from then on.
 const STARTER_WATCH = ["RELIANCE.NS", "TCS.NS", "HDFCBANK.NS", "INFY.NS", "ICICIBANK.NS", "SBIN.NS"];
-const LS_VIEW = "marketmind.view.v1";
+const LS_VIEW = "marketmind.view.v2";
 const LS_CUSTOM = "marketmind.custom.v1";
 const LS_RISK = "marketmind.riskbudget.v1";
 const LS_JOURNAL = "marketmind.journal.v1";
@@ -598,25 +609,37 @@ const NEW_AGE = new Set([
 
 const SECTOR_GROUP: Record<string, string> = {
   IT: "IT & Tech",
+  "Information Technology": "IT & Tech",
   Telecom: "IT & Tech",
+  Telecommunication: "IT & Tech",
+  "Media Entertainment & Publication": "IT & Tech",
   Banking: "Banking & Finance",
   Financials: "Banking & Finance",
+  "Financial Services": "Banking & Finance",
   "Capital Markets": "Banking & Finance",
   Energy: "Energy & Infra",
   Power: "Energy & Infra",
+  "Oil Gas & Consumable Fuels": "Energy & Infra",
   Infrastructure: "Energy & Infra",
   Cement: "Energy & Infra",
+  Construction: "Energy & Infra",
+  "Construction Materials": "Energy & Infra",
   "Capital Goods": "Energy & Infra",
   Defence: "Energy & Infra",
   PSU: "Energy & Infra",
   Realty: "Energy & Infra",
   Logistics: "Energy & Infra",
   Auto: "Auto & Metals",
+  "Automobile and Auto Components": "Auto & Metals",
   Metals: "Auto & Metals",
+  "Metals & Mining": "Auto & Metals",
   Chemicals: "Auto & Metals",
   FMCG: "Consumer & FMCG",
+  "Fast Moving Consumer Goods": "Consumer & FMCG",
   Consumer: "Consumer & FMCG",
+  "Consumer Services": "Consumer & FMCG",
   Durables: "Consumer & FMCG",
+  "Consumer Durables": "Consumer & FMCG",
   Pharma: "Pharma & Healthcare",
   Healthcare: "Pharma & Healthcare",
 };
@@ -624,7 +647,7 @@ const SECTOR_GROUP: Record<string, string> = {
 const groupOf = (st: Stock): string => {
   if (st.custom) return "Searched";
   if (NEW_AGE.has(st.symbol)) return "New-Age Tech";
-  return SECTOR_GROUP[st.sector] ?? "Other";
+  return SECTOR_GROUP[st.sector] ?? (st.sector || "Other");
 };
 
 type Verdict = "STRONG BUY" | "ACCUMULATE" | "HOLD" | "SELL / BOOK PROFIT";
@@ -638,7 +661,7 @@ interface Signal {
   catalysts: string[];
   atr: number | null; // average daily range, when history is loaded
   target: number; // take-profit: 8% above the price
-  conviction: string; // "High Conviction" or "Live Quant Flow"
+  conviction: string;
   partial: boolean; // true when only today's price action was available (no daily history yet)
 }
 
@@ -732,7 +755,7 @@ function computeSignal(q: Quote | undefined, a: Analytics | undefined): Signal |
 
   const atr = a?.atr ?? null;
   const stop = price * (1 - HARD_STOP_PCT);
-  const conviction = score >= 72 || score <= 28 ? "High Conviction" : "Live Quant Flow";
+  const conviction = score >= 72 || score <= 28 ? "High score (rule-based)" : "Technical momentum";
 
   return {
     score,
@@ -779,7 +802,7 @@ function preliminarySignal(q: Quote, hi52: number | null, lo52: number | null): 
     stopBasis: "5% hard stop below the price",
     atr: null,
     target: price * (1 + TARGET_PCT),
-    conviction: "Live Quant Flow",
+    conviction: "Technical momentum",
     catalysts: catalysts.slice(0, 3),
     partial: true,
   };
@@ -845,7 +868,44 @@ const fromWire = (w: WireTick): Quote => ({
   y52h: w.y52h,
   y52l: w.y52l,
   c30: w.c30,
+  source: w.src,
+  timestampEstimated: w.te ?? false,
 });
+
+const quoteSourceName = (source?: string): string => {
+  if (source === "fyers") return "Fyers";
+  if (source === "nse") return "NSE";
+  if (source === "yahoo") return "Yahoo · delayed";
+  return "Source unknown";
+};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseUniverse(data: unknown): Stock[] {
+  if (!Array.isArray(data)) return [];
+  const seen = new Set<string>();
+  const result: Stock[] = [];
+  for (const value of data) {
+    if (!isRecord(value)) continue;
+    const symbol = typeof value.symbol === "string" ? value.symbol.toUpperCase() : "";
+    const name = typeof value.name === "string" ? value.name.trim() : "";
+    const sector = typeof value.sector === "string" ? value.sector.trim() : "";
+    if (!/^[A-Z0-9&-]{1,20}\.NS$/.test(symbol) || !name || !sector || seen.has(symbol)) continue;
+    seen.add(symbol);
+    result.push({
+      symbol,
+      name,
+      sector,
+      latest_close: 0,
+      pct_change: 0,
+      trajectory_outlook: "Neutral",
+      sentiment_score: 0,
+    });
+  }
+  return result;
+}
 
 const INITIAL_FEED: FeedState = {
   source: "none",
@@ -858,6 +918,13 @@ const INITIAL_FEED: FeedState = {
   stale: false,
   missing: [],
   receivedAt: 0,
+  pollIntervalSeconds: 0,
+  analyticsRefreshSeconds: 0,
+  analyticsUpdatedAt: 0,
+  estimatedTimestampCount: 0,
+  universeSource: "",
+  universeUpdatedAt: 0,
+  universeCount: 0,
 };
 
 interface LookupResult {
@@ -870,12 +937,15 @@ interface LookupResult {
 function useMarketSocket(customKeys: string[]) {
   const [quotes, setQuotes] = useState<Record<string, Quote>>({});
   const [analytics, setAnalytics] = useState<Record<string, Analytics>>({});
+  const [universe, setUniverse] = useState<Stock[]>([]);
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [feed, setFeed] = useState<FeedState>(INITIAL_FEED);
   const pending = useRef<Record<string, Quote>>({});
   const wsRef = useRef<WebSocket | null>(null);
   const customRef = useRef<string[]>(customKeys);
-  customRef.current = customKeys;
+  useLayoutEffect(() => {
+    customRef.current = customKeys;
+  }, [customKeys]);
 
   const ingestWire = useCallback((w: WireTick) => {
     const q = fromWire(w);
@@ -889,7 +959,7 @@ function useMarketSocket(customKeys: string[]) {
     setAnalytics((prev) => ({ ...prev, ...mapped }));
   }, []);
 
-  /** Used by the Live Quant lookup so the new card fills in immediately. */
+  /** Used by the on-demand quote lookup so the new card fills in immediately. */
   const ingestExternal = useCallback(
     (result: LookupResult) => {
       ingestWire(result.tick);
@@ -929,6 +999,13 @@ function useMarketSocket(customKeys: string[]) {
         stale: Boolean(m.stale),
         missing: Array.isArray(m.missing) ? (m.missing as unknown[]).map(String) : [],
         receivedAt: Date.now(),
+        pollIntervalSeconds: Number(m.pollIntervalSeconds ?? 0),
+        analyticsRefreshSeconds: Number(m.analyticsRefreshSeconds ?? 0),
+        analyticsUpdatedAt: Number(m.analyticsUpdatedAt ?? 0),
+        estimatedTimestampCount: Number(m.estimatedTimestampCount ?? 0),
+        universeSource: String(m.universeSource ?? ""),
+        universeUpdatedAt: Number(m.universeUpdatedAt ?? 0),
+        universeCount: Number(m.universeCount ?? 0),
       });
     };
 
@@ -939,9 +1016,9 @@ function useMarketSocket(customKeys: string[]) {
     const connect = () => {
       setStatus("connecting");
       try {
-        ws = new WebSocket("wss://market-mind-backend-aipk.onrender.com/ws/market");
+        ws = new WebSocket(WS_URL);
       } catch (err) {
-        console.error("MarketMind: WebSocket could not be created", WS_URL, err);
+        console.error("SignalDesk: WebSocket could not be created", WS_URL, err);
         setStatus("offline");
         scheduleRetry();
         return;
@@ -964,6 +1041,11 @@ function useMarketSocket(customKeys: string[]) {
           return;
         }
         if (msg.type === "hello" || msg.type === "status") applyStatus(msg);
+        else if (msg.type === "universe") {
+          const parsed = parseUniverse(msg.data);
+          if (parsed.length >= 450) setUniverse(parsed);
+          else console.error(`SignalDesk: rejected incomplete backend universe (${parsed.length} symbols)`);
+        }
         else if (msg.type === "snapshot") for (const w of Object.values(msg.data as Record<string, WireTick>)) ingestWire(w);
         else if (msg.type === "ticks") for (const w of msg.data as WireTick[]) ingestWire(w);
         else if (msg.type === "analytics") mergeAnalytics(msg.data as Record<string, AnaWire>);
@@ -987,7 +1069,7 @@ function useMarketSocket(customKeys: string[]) {
     };
   }, [ingestWire, mergeAnalytics]);
 
-  return { quotes, analytics, status, feed, ingestExternal, track };
+  return { quotes, analytics, universe, status, feed, ingestExternal, track };
 }
 
 async function lookupSymbol(symbol: string): Promise<LookupResult> {
@@ -1019,7 +1101,9 @@ const PriceChart = memo(function PriceChart({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stopRef = useRef<number | null>(stop);
   const scheduleRef = useRef<() => void>(() => undefined);
-  stopRef.current = stop;
+  useLayoutEffect(() => {
+    stopRef.current = stop;
+  }, [stop]);
   const [hasData, setHasData] = useState<boolean>(() =>
     mode === "live" ? (tickHistory.get(symbolKey)?.length ?? 0) > 0 : hist.length > 1
   );
@@ -1371,6 +1455,7 @@ function Avatar({ symbol }: { symbol: string }) {
 
 interface TileProps {
   row: Row;
+  unavailable: boolean;
   starred: boolean;
   held: boolean;
   heldQty: number;
@@ -1385,15 +1470,24 @@ interface TileProps {
   onTrade: (symbol: string, dir: 1 | -1) => void;
 }
 
-const istTime = (ts: number): string =>
-  new Date(ts * 1000).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false });
+const istTimestamp = (ts: number): string =>
+  new Date(ts * 1000).toLocaleString("en-IN", {
+    timeZone: "Asia/Kolkata",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: false,
+  });
 
-const Tile = memo(function Tile({ row, starred, held, heldQty, heldPnlPct, riskBudget, evidence, marketOpen, nowMin, active, onOpen, onStar, onTrade }: TileProps) {
+const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, heldPnlPct, riskBudget, evidence, marketOpen, nowMin, active, onOpen, onStar, onTrade }: TileProps) {
   const { stock, quote, signal } = row;
   const live = Boolean(quote);
   const price = row.price;
   const pct = row.pct;
   const up = pct >= 0;
+  const quoteAgeSeconds = quote ? Math.max(0, nowMin * 60 - quote.ts) : 0;
+  const staleQuote = Boolean(quote && marketOpen && quoteAgeSeconds > 900);
   const rangePos = quote && quote.high > quote.low ? clamp((price - quote.low) / (quote.high - quote.low), 0, 1) : null;
 
   const prev = useRef(price);
@@ -1449,10 +1543,18 @@ const Tile = memo(function Tile({ row, starred, held, heldQty, heldPnlPct, riskB
       <div className="tile-meta">
         <span className="tag">{groupOf(stock)}</span>
         <span
-          className={`tile-time ${quote && marketOpen && nowMin * 60 - quote.ts > 900 ? "tile-time-stale" : ""}`}
-          title={quote && marketOpen && nowMin * 60 - quote.ts > 900 ? "No trade for over 15 minutes. This price may be old." : "Time of the last trade or quote update (IST)"}
+          className={`tile-time ${staleQuote || quote?.timestampEstimated ? "tile-time-stale" : ""}`}
+          title={
+            quote?.timestampEstimated
+              ? "The provider did not supply a valid market timestamp; this is when the backend received the quote."
+              : staleQuote
+                ? "The source timestamp is over 15 minutes old during market hours. Verify this price."
+                : "Provider market timestamp, shown in India Standard Time."
+          }
         >
-          {quote ? `Last trade ${istTime(quote.ts)}` : "Waiting for quote"}
+          {quote
+            ? `${quoteSourceName(quote.source)} · ${quote.timestampEstimated ? "Received" : "Quote"} · ${istTimestamp(quote.ts)} IST`
+            : unavailable ? "No provider quote" : "Waiting for quote"}
         </span>
       </div>
 
@@ -1499,15 +1601,11 @@ const Tile = memo(function Tile({ row, starred, held, heldQty, heldPnlPct, riskB
           </div>
           <div className="tgt-grid">
             <span className="tgt">
-              <span className="tgt-l">Target</span>
+              <span className="tgt-l">Rule target (+8%)</span>
               <span className="txt-up">₹{fmtINR(signal.target)}</span>
             </span>
             <span className="tgt">
-              <span className="tgt-l">Projected</span>
-              <span className="txt-up">₹{fmtINR(signal.target)}</span>
-            </span>
-            <span className="tgt">
-              <span className="tgt-l">Stop-loss</span>
+              <span className="tgt-l">Rule stop (−5%)</span>
               <span className="txt-down">₹{fmtINR(signal.stop)}</span>
             </span>
             {isBuy(signal.verdict) && (
@@ -1543,7 +1641,7 @@ const Tile = memo(function Tile({ row, starred, held, heldQty, heldPnlPct, riskB
 
 /* -------------------------------- List row -------------------------------- */
 
-const ListRow = memo(function ListRow({ row, starred, held, active, onOpen, onStar }: TileProps) {
+const ListRow = memo(function ListRow({ row, unavailable, starred, held, active, onOpen, onStar }: TileProps) {
   const { stock, quote, signal } = row;
   const live = Boolean(quote);
   const up = row.pct >= 0;
@@ -1581,6 +1679,12 @@ const ListRow = memo(function ListRow({ row, starred, held, active, onOpen, onSt
       <span className="lrow-verdict">{signal ? <VerdictChip verdict={signal.verdict} prelim={signal.partial} /> : null}</span>
       <span className="lrow-score">{signal ? <ScoreRing score={signal.score} verdict={signal.verdict} size={28} /> : null}</span>
       <span className="lrow-rsi">{signal?.rsi != null ? `RSI ${signal.rsi.toFixed(0)}` : ""}</span>
+      <span
+        className="lrow-source"
+        title={quote ? `${quoteSourceName(quote.source)} quote timestamp: ${istTimestamp(quote.ts)} IST` : "Waiting for a provider quote"}
+      >
+        {quote ? `${quoteSourceName(quote.source)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
+      </span>
       <span className="lrow-price">{live ? `₹${fmtINR(row.price)}` : <span className="shimmer" />}</span>
       <span className={`lrow-pct ${live ? (up ? "txt-up" : "txt-down") : ""}`}>{live ? fmtPct(row.pct) : ""}</span>
     </div>
@@ -1694,15 +1798,16 @@ function FeedPill({ status, feed, now }: { status: ConnStatus; feed: FeedState; 
     text = "No data source";
   } else if (!feed.marketOpen) {
     tone = "warn";
-    text = "Market closed, showing last close";
+    text = `${feed.label || "Market data"} · market closed`;
   } else if (feed.delayed) {
     tone = "warn";
   }
+  const activity = feed.source === "fyers" ? "tick" : "poll";
   return (
     <div className={`feed feed-${tone}`} title={feed.detail || text}>
       <span className="feed-dot" />
       <span className="feed-text">{text}</span>
-      {status === "live" && feed.updatedAt > 0 && <span className="feed-age">updated {ago(now, feed.updatedAt)}</span>}
+      {status === "live" && feed.updatedAt > 0 && <span className="feed-age">{activity} {ago(now, feed.updatedAt)}</span>}
     </div>
   );
 }
@@ -1759,6 +1864,8 @@ function Pulse({
   growth,
   sells,
   scored,
+  evidence,
+  delayed,
 }: {
   advances: number;
   declines: number;
@@ -1768,6 +1875,8 @@ function Pulse({
   growth: number;
   sells: number;
   scored: number;
+  evidence: Evidence;
+  delayed: boolean;
 }) {
   const live = advances + declines + unchanged;
   const sum = Math.max(1, live);
@@ -1784,20 +1893,38 @@ function Pulse({
               ? "Leaning negative"
               : "Broad sell-off";
   return (
-    <section className="pulse" aria-label="Market breadth">
+    <section className="pulse scroll-reveal" id="market-overview" aria-label="Market breadth">
       <div className="pulse-main">
-        <div>
-          <div className="pulse-kicker">Market mood</div>
-          <div className="pulse-mood">{mood}</div>
-          <div className="muted small">
-            {live} of {total} stocks reporting
+        <div className="hero-copy">
+          <div className="pulse-kicker"><span className="hero-kicker-dot" /> SIGNALDESK <span>·</span> INDIA</div>
+          <h1 className="hero-title">
+            Read the market.
+            <br />
+            <span>See the context.</span>
+          </h1>
+          <p className="hero-description">
+            Breadth, price action and risk signals—grounded in the source and timestamp shown on every quote.
+          </p>
+          <div className="hero-actions">
+            <a className="btn btn-ghost" href="#market-board">
+              Explore the market <span aria-hidden="true">↓</span>
+            </a>
+            <span className="hero-footnote">
+              Research only · {EVIDENCE_LABEL[evidence]} · {delayed ? "delayed quotes" : "verify quote freshness"}
+            </span>
           </div>
         </div>
-        <div className="pulse-avg">
-          <span className="muted small">Average move</span>
-          <span className={`pulse-avg-val ${avg === null ? "" : avg >= 0 ? "txt-up" : "txt-down"}`}>
-            {avg === null ? "—" : fmtPct(avg)}
-          </span>
+        <div className="hero-reading">
+          <span className="hero-reading-label">SESSION BREADTH</span>
+          <div className="pulse-mood">{mood}</div>
+          <span className="muted small">{live} of {total} constituents reporting</span>
+          <div className="hero-reading-rule" />
+          <div className="hero-average">
+            <span className="muted small">Average move</span>
+            <span className={`pulse-avg-val ${avg === null ? "" : avg >= 0 ? "txt-up" : "txt-down"}`}>
+              {avg === null ? "—" : fmtPct(avg)}
+            </span>
+          </div>
         </div>
       </div>
       <div className="breadth-bar">
@@ -1814,13 +1941,14 @@ function Pulse({
         </span>
         <span className="pulse-sep" />
         <span className="txt-cyan">
-          <b>{growth}</b> growth picks
+          <b>{growth}</b> momentum setups
         </span>
         <span className="txt-down">
           <b>{sells}</b> sell alerts
         </span>
         <span className="muted">{scored} scored</span>
       </div>
+      <p className="hero-methodology">Scores describe recent price action. Check the signal track record before relying on any label.</p>
     </section>
   );
 }
@@ -1846,7 +1974,7 @@ function AlertBanner({
         ⚠️
       </span>
       <div className="alert-text">
-        <b>{held.length > 0 ? "Lock in gains: " : "Pre-reversal alert: "}</b>
+        <b>{held.length > 0 ? "Review held positions: " : "Sell-signal review: "}</b>
         {held.length > 0
           ? `${held.length} of your holdings show a sell or book-profit signal.`
           : `${flagged.length} stocks show a sell or book-profit signal.`}{" "}
@@ -1921,7 +2049,7 @@ function Drawer({
 }: DrawerProps) {
   const live = Boolean(quote);
   const up = (quote?.changePct ?? 0) >= 0;
-  const hist = ana?.hist ?? [];
+  const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
   type Range = "1d" | "1w" | "1m";
   const [picked, setSpan] = useState<Range | null>(null);
   const span: Range = picked ?? (hist.length >= 2 ? "1m" : "1d");
@@ -1981,7 +2109,9 @@ function Drawer({
           </div>
           <div className="muted small drawer-asof">
             {live
-              ? `Price as of ${istClock(quote!.ts)} IST${feed.delayed ? " (delayed feed)" : ""}`
+              ? `${quote!.timestampEstimated ? "Received" : "Quote as of"} ${istClock(quote!.ts)} IST${
+                  quote!.timestampEstimated ? " (provider timestamp unavailable)" : ""
+                }${feed.delayed ? " (delayed feed)" : ""}`
               : "Waiting for the first price from the backend."}
           </div>
 
@@ -2168,7 +2298,7 @@ function Stat({ label, value, tone }: { label: string; value: string; tone?: "up
   );
 }
 
-/* ----------------------------- Live Quant lookup --------------------------- */
+/* --------------------------- On-demand quote lookup ------------------------ */
 
 function LookupDock({
   value,
@@ -2193,19 +2323,19 @@ function LookupDock({
         }}
       >
         <div className="dock-copy">
-          <span className="dock-title">Live Quant fetch</span>
-          <span className="muted small">Pull a live quote for any NSE symbol outside the 172 tracked stocks</span>
+          <span className="dock-title">On-demand quote</span>
+          <span className="muted small">Request a quote from the configured source for an NSE symbol outside the tracked universe</span>
         </div>
         <input
           value={value}
           onChange={(e) => onChange(e.target.value.toUpperCase())}
-          placeholder="NSE symbol, for example ZENSARTECH"
+          placeholder="NSE symbol"
           aria-label="NSE symbol to fetch"
           spellCheck={false}
           autoCapitalize="characters"
         />
         <button className="btn btn-accent" type="submit" disabled={busy || value.trim() === ""}>
-          {busy ? "Fetching…" : "Fetch live quote"}
+          {busy ? "Fetching…" : "Fetch quote"}
         </button>
         {message && (
           <span className={`dock-msg ${message.tone === "ok" ? "txt-up" : "txt-down"}`} role="status">
@@ -2274,7 +2404,7 @@ function PortfolioModal({
     const stock = stocks.find((st) => tickerOf(st.symbol) === raw);
     const qty = Number(qtyInput);
     const avg = Number(priceInput);
-    if (!stock) return setError("Pick a symbol from the list, or fetch it first with Live Quant fetch.");
+    if (!stock) return setError("Pick a symbol from the list, or request it first with the quote lookup.");
     if (!(qty > 0) || !Number.isFinite(qty)) return setError("Quantity must be greater than zero.");
     if (!(avg > 0) || !Number.isFinite(avg)) return setError("Average price must be greater than zero.");
     setError("");
@@ -2710,7 +2840,7 @@ function useBacktest(): { data: Backtest | null; error: string } {
 function TrackRecordPanel({ data, error }: { data: Backtest | null; error: string }) {
   const rows = ["STRONG BUY", "ACCUMULATE", "HOLD", "SELL / BOOK PROFIT"];
   return (
-    <section className="panel">
+    <section className="panel" id="signal-track-record">
       <h2 className="panel-title">Signal track record</h2>
       {!data && <p className="muted small">{error || "Loading..."} The backtest needs the price history to finish loading first.</p>}
       {data && (
@@ -2781,10 +2911,18 @@ function DataHealthPanel({
   stale: boolean;
 }) {
   const age = feed.updatedAt > 0 ? Math.max(0, Math.round(nowMs / 1000 - feed.updatedAt)) : null;
+  const historyAge =
+    feed.analyticsUpdatedAt > 0 ? Math.max(0, Math.round(nowMs / 1000 - feed.analyticsUpdatedAt)) : null;
+  const universeAge =
+    feed.universeUpdatedAt > 0 ? Math.max(0, Math.round(nowMs / 1000 - feed.universeUpdatedAt)) : null;
+  const pollCadence = feed.pollIntervalSeconds || (feed.marketOpen ? 6 : 120);
+  const historyCadence = feed.analyticsRefreshSeconds || 3 * 60 * 60;
+  const cadenceLabel = (seconds: number): string =>
+    seconds >= 3600 ? `~${Math.round(seconds / 3600)}h` : seconds >= 60 ? `~${Math.round(seconds / 60)}m` : `~${Math.round(seconds)}s`;
   const tone = status !== "live" || feed.source === "none" ? "bad" : stale ? "warn" : "ok";
   return (
-    <section className="panel">
-      <h2 className="panel-title">Data health</h2>
+    <section className="panel scroll-reveal">
+      <h2 className="panel-title">Data &amp; methodology</h2>
       <ul className="health">
         <li>
           <span>Backend</span>
@@ -2795,7 +2933,11 @@ function DataHealthPanel({
           <b className={`hl-${tone}`}>{feed.label || "None"}</b>
         </li>
         <li>
-          <span>Last update</span>
+          <span>Quote collection</span>
+          <b>{feed.source === "fyers" ? `Fyers stream + ${cadenceLabel(pollCadence)} market-wide polling` : `${cadenceLabel(pollCadence)} polling`}</b>
+        </li>
+        <li>
+          <span>Last feed activity</span>
           <b className={`hl-${stale ? "warn" : "ok"}`}>{age === null ? "none yet" : age < 5 ? "just now" : `${age}s ago`}</b>
         </li>
         <li>
@@ -2805,23 +2947,54 @@ function DataHealthPanel({
           </b>
         </li>
         <li>
-          <span>Price history loaded</span>
+          <span>Constituent list</span>
+          <b>{feed.universeCount || total} · {feed.universeSource || "loading"}</b>
+        </li>
+        {universeAge !== null && (
+          <li>
+            <span>List last checked</span>
+            <b>{universeAge < 60 ? "just now" : `${Math.floor(universeAge / 60)}m ago`}</b>
+          </li>
+        )}
+        <li>
+          <span>Daily technical history</span>
           <b className={withHistory < total * 0.8 ? "hl-warn" : "hl-ok"}>
-            {withHistory} of {total}
+            {withHistory} of {total} · {cadenceLabel(historyCadence)}
           </b>
+        </li>
+        <li>
+          <span>History last refreshed</span>
+          <b>{historyAge === null ? "loading" : historyAge < 60 ? "just now" : `${Math.floor(historyAge / 60)}m ago`}</b>
+        </li>
+        <li>
+          <span>Estimated quote timestamps</span>
+          <b className={feed.estimatedTimestampCount > 0 ? "hl-warn" : "hl-ok"}>{feed.estimatedTimestampCount}</b>
         </li>
         <li>
           <span>Market</span>
           <b>{feed.marketOpen ? "Open" : "Closed"}</b>
         </li>
       </ul>
+      {feed.detail && <p className="health-note">{feed.detail}</p>}
       {missing.length > 0 && (
         <p className="muted small">
-          No source priced: {missing.slice(0, 8).map((k) => tickerOf(k)).join(", ")}
-          {missing.length > 8 ? ` and ${missing.length - 8} more` : ""}. They are hidden from the board; the ticker may have changed.
+          No source returned a quote for: {missing.slice(0, 8).map((k) => tickerOf(k)).join(", ")}
+          {missing.length > 8 ? ` and ${missing.length - 8} more` : ""}. These constituents remain listed as unavailable.
         </p>
       )}
-      {feed.delayed && <p className="muted small">Prices come from a delayed source. Do not use them for timing.</p>}
+      {feed.delayed && (
+        <p className="health-warning">
+          Yahoo prices are provider-delayed. Polling more frequently cannot remove that delay; use a configured broker feed for streaming prices.
+        </p>
+      )}
+      {feed.estimatedTimestampCount > 0 && (
+        <p className="health-warning">
+          For {feed.estimatedTimestampCount} quotes, the provider omitted a valid timestamp; the UI marks receipt time instead.
+        </p>
+      )}
+      <p className="health-note">
+        Momentum scores use price history and current quotes, not company fundamentals. Headlines are cached separately.
+      </p>
     </section>
   );
 }
@@ -2836,22 +3009,40 @@ interface NewsItem {
 }
 
 function useNews(symbol: string, name: string): { items: NewsItem[]; loading: boolean; error: string } {
-  const [state, setState] = useState<{ items: NewsItem[]; loading: boolean; error: string }>({ items: [], loading: true, error: "" });
+  const requestKey = `${symbol}\0${name}`;
+  const [state, setState] = useState<{
+    key: string;
+    items: NewsItem[];
+    loading: boolean;
+    error: string;
+  } | null>(null);
   useEffect(() => {
     let alive = true;
-    setState({ items: [], loading: true, error: "" });
     apiGet<{ items: NewsItem[]; error: string }>(`/api/v1/market/news/${encodeURIComponent(symbol)}?name=${encodeURIComponent(name)}`)
-      .then((r) => alive && setState({ items: r.items, loading: false, error: r.items.length === 0 ? r.error : "" }))
-      .catch((e: unknown) => alive && setState({ items: [], loading: false, error: e instanceof Error ? e.message : "News unavailable." }));
+      .then((r) => alive && setState({ key: requestKey, items: r.items, loading: false, error: r.items.length === 0 ? r.error : "" }))
+      .catch((e: unknown) =>
+        alive &&
+        setState({
+          key: requestKey,
+          items: [],
+          loading: false,
+          error: e instanceof Error ? e.message : "News unavailable.",
+        })
+      );
     return () => {
       alive = false;
     };
-  }, [symbol, name]);
-  return state;
+  }, [requestKey, symbol, name]);
+  return state?.key === requestKey ? state : { items: [], loading: true, error: "" };
 }
 
 function NewsList({ symbol, name }: { symbol: string; name: string }) {
   const { items, loading, error } = useNews(symbol, name);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
   return (
     <section className="news">
       <div className="holding-title">Latest headlines</div>
@@ -2867,12 +3058,12 @@ function NewsList({ symbol, name }: { symbol: string; name: string }) {
             </a>
             <span className="muted small">
               {n.source}
-              {n.ts ? ` · ${timeAgo(n.ts, Date.now())}` : ""}
+              {n.ts ? ` · ${timeAgo(n.ts, now)}` : ""}
             </span>
           </li>
         ))}
       </ul>
-      <p className="muted small">Headlines are shown as published by their sources. MarketMind does not judge whether they are good or bad news.</p>
+      <p className="muted small">Headlines are shown as published by their sources. SignalDesk does not judge whether they are good or bad news.</p>
     </section>
   );
 }
@@ -2882,7 +3073,7 @@ function NewsList({ symbol, name }: { symbol: string; name: string }) {
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
 interface BackupFile {
-  app: "marketmind";
+  app: "marketmind" | "signaldesk";
   version: 1;
   exportedAt: string;
   holdings: Holding[];
@@ -2898,7 +3089,7 @@ function downloadBackup(b: BackupFile): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `marketmind-backup-${b.exportedAt.slice(0, 10)}.json`;
+  a.download = `signaldesk-backup-${b.exportedAt.slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -2914,7 +3105,9 @@ function parseBackup(text: string): { ok: true; data: BackupFile } | { ok: false
     return { ok: false, reason: "That file is not valid JSON." };
   }
   const o = raw as Partial<BackupFile> | null;
-  if (!o || typeof o !== "object" || o.app !== "marketmind" || o.version !== 1) return { ok: false, reason: "That is not a MarketMind backup file." };
+  if (!o || typeof o !== "object" || (o.app !== "marketmind" && o.app !== "signaldesk") || o.version !== 1) {
+    return { ok: false, reason: "That is not a SignalDesk backup file." };
+  }
   const sym = (s: unknown): s is string => typeof s === "string" && /^[A-Z0-9&-]{1,20}\.NS$/.test(s);
   const holdings = (Array.isArray(o.holdings) ? o.holdings : []).filter(
     (h): h is Holding => !!h && sym(h.symbol) && isNum(h.qty) && h.qty > 0 && isNum(h.avgPrice) && h.avgPrice > 0 && isNum(h.peak)
@@ -2933,7 +3126,7 @@ function parseBackup(text: string): { ok: true; data: BackupFile } | { ok: false
   const riskBudget = isNum(o.riskBudget) && o.riskBudget > 0 ? o.riskBudget : DEFAULT_RISK_BUDGET;
   return {
     ok: true,
-    data: { app: "marketmind", version: 1, exportedAt: String(o.exportedAt ?? ""), holdings, history, journal: journal.slice(-500), watch, custom, riskBudget },
+    data: { app: "signaldesk", version: 1, exportedAt: String(o.exportedAt ?? ""), holdings, history, journal: journal.slice(-500), watch, custom, riskBudget },
   };
 }
 
@@ -2989,13 +3182,13 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
     return { error };
   }
   componentDidCatch(error: Error, info: React.ErrorInfo) {
-    console.error("MarketMind render error:", error, info.componentStack);
+    console.error("SignalDesk render error:", error, info.componentStack);
   }
   render() {
     if (this.state.error) {
       return (
         <div style={{ padding: 24, fontFamily: "system-ui, sans-serif", color: "#eef1fb", background: "#0a0e1a", minHeight: "100vh" }}>
-          <h2 style={{ color: "#ff4d7d" }}>MarketMind hit an error while drawing the page</h2>
+          <h2 style={{ color: "#ff4d7d" }}>SignalDesk hit an error while drawing the page</h2>
           <pre style={{ whiteSpace: "pre-wrap", background: "#121a30", padding: 12, borderRadius: 8 }}>
             {String(this.state.error.stack ?? this.state.error.message)}
           </pre>
@@ -3010,7 +3203,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 export default function App() {
   return (
     <ErrorBoundary>
-      <MarketMindApp />
+      <SignalDeskApp />
     </ErrorBoundary>
   );
 }
@@ -3023,16 +3216,16 @@ interface Group {
 
 const average = (xs: number[]): number | null => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
-function MarketMindApp() {
+function SignalDeskApp() {
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
   const customKeys = useMemo(() => custom.map((c) => c.symbol), [custom]);
-  const { quotes, analytics, status, feed, ingestExternal, track } = useMarketSocket(customKeys);
+  const { quotes, analytics, universe: backendUniverse, status, feed, ingestExternal, track } = useMarketSocket(customKeys);
 
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("All");
   const [filter, setFilter] = useState<SignalFilter>("all");
   const [sort, setSort] = useState<SortKey>("default");
-  const [view, setView] = usePersistentState<ViewMode>(LS_VIEW, "board");
+  const [view, setView] = usePersistentState<ViewMode>(LS_VIEW, "list");
   const [openSymbol, setOpenSymbol] = useState<string | null>(null);
   const [collapsed, setCollapsed] = useState<string[]>([]);
   const [showPortfolio, setShowPortfolio] = useState(false);
@@ -3048,7 +3241,63 @@ function MarketMindApp() {
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMsg, setLookupMsg] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const scrollProgressRef = useRef<HTMLDivElement>(null);
   const lastSnapshot = useRef(0);
+  const [activeChapter, setActiveChapter] = useState<"overview" | "market" | "evidence">("overview");
+
+  useEffect(() => {
+    const chapters = [
+      ["market-overview", "overview"],
+      ["market-board", "market"],
+      ["signal-track-record", "evidence"],
+    ] as const;
+    let frame = 0;
+    const updateProgress = () => {
+      if (frame) cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const scrollable = document.documentElement.scrollHeight - window.innerHeight;
+        const progress = scrollable > 0 ? Math.min(1, Math.max(0, window.scrollY / scrollable)) : 0;
+        scrollProgressRef.current?.style.setProperty("--scroll-progress", String(progress));
+        scrollProgressRef.current?.style.setProperty("--scroll-progress-percent", `${progress * 100}%`);
+        const anchor = window.innerHeight * 0.42;
+        const current = chapters
+          .flatMap(([id, chapter]) => {
+            const element = document.getElementById(id);
+            if (!element) return [];
+            const rect = element.getBoundingClientRect();
+            const distance =
+              rect.top <= anchor && rect.bottom >= anchor
+                ? 0
+                : Math.min(Math.abs(rect.top - anchor), Math.abs(rect.bottom - anchor));
+            return [{ chapter, distance }];
+          })
+          .sort((a, b) => a.distance - b.distance)[0];
+        if (current) setActiveChapter((previous) => (previous === current.chapter ? previous : current.chapter));
+      });
+    };
+    updateProgress();
+    window.addEventListener("scroll", updateProgress, { passive: true });
+    window.addEventListener("resize", updateProgress);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener("scroll", updateProgress);
+      window.removeEventListener("resize", updateProgress);
+    };
+  }, []);
+
+  const navigateToSection = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const target = document.getElementById(id);
+    if (!target) return;
+    event.preventDefault();
+    window.history.pushState(null, "", `#${id}`);
+    const distance = Math.abs(target.getBoundingClientRect().top);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    target.scrollIntoView({
+      behavior: reducedMotion || distance > window.innerHeight * 4 ? "instant" : "smooth",
+      block: "start",
+    });
+  };
 
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -3067,9 +3316,9 @@ function MarketMindApp() {
         sentiment_score: 0,
         custom: true,
       })),
-      ...ULTIMATE_INDIAN_MARKET_UNIVERSE,
+      ...(backendUniverse.length > 0 ? backendUniverse : ULTIMATE_INDIAN_MARKET_UNIVERSE),
     ],
-    [custom]
+    [custom, backendUniverse]
   );
 
   const missingSet = useMemo(() => new Set(feed.missing), [feed.missing]);
@@ -3095,6 +3344,7 @@ function MarketMindApp() {
       }),
     [universe, quotes, analytics]
   );
+  const trackedCount = useMemo(() => rows.filter((row) => !row.stock.custom).length, [rows]);
 
   const signals = useMemo(() => {
     const m: Record<string, Signal | null> = {};
@@ -3111,6 +3361,7 @@ function MarketMindApp() {
     let scored = 0;
     const moves: number[] = [];
     for (const r of rows) {
+      if (r.stock.custom) continue;
       if (!r.quote) continue;
       moves.push(r.pct);
       if (r.pct > 0) advances++;
@@ -3127,7 +3378,8 @@ function MarketMindApp() {
 
   const groupNames = useMemo(() => {
     const present = new Set(rows.map((r) => groupOf(r.stock)));
-    return GROUP_ORDER.filter((g) => present.has(g));
+    const ordered = GROUP_ORDER.filter((g) => present.has(g));
+    return [...ordered, ...[...present].filter((g) => !GROUP_ORDER.includes(g)).sort((a, b) => a.localeCompare(b))];
   }, [rows]);
 
   const groupAvg = useMemo(() => {
@@ -3166,7 +3418,6 @@ function MarketMindApp() {
   const groups: Group[] = useMemo(() => {
     const q = query.trim().toLowerCase();
     let list = rows.filter((r) => {
-      if (!r.quote && missingSet.has(r.stock.symbol)) return false;
       if (group !== "All" && groupOf(r.stock) !== group) return false;
       if (filter === "watch" && !watchSet.has(r.stock.symbol)) return false;
       if (filter === "growth" && !(r.signal && isBuy(r.signal.verdict))) return false;
@@ -3179,6 +3430,7 @@ function MarketMindApp() {
     else if (sort === "score") list = [...list].sort((a, b) => (b.signal?.score ?? -1) - (a.signal?.score ?? -1));
     else if (sort === "price") list = [...list].sort((a, b) => live(a) - live(b) || b.price - a.price);
     else if (sort === "name") list = [...list].sort((a, b) => a.stock.name.localeCompare(b.stock.name));
+    else if (view === "list") list = [...list].sort((a, b) => a.stock.name.localeCompare(b.stock.name));
 
     if (view === "board" && sort === "default") {
       const byGroup = new Map<string, Row[]>();
@@ -3188,13 +3440,17 @@ function MarketMindApp() {
         arr.push(r);
         byGroup.set(g, arr);
       }
-      return GROUP_ORDER.filter((g) => byGroup.has(g)).map((g) => {
+      const orderedGroups = [
+        ...GROUP_ORDER.filter((g) => byGroup.has(g)),
+        ...[...byGroup.keys()].filter((g) => !GROUP_ORDER.includes(g)).sort((a, b) => a.localeCompare(b)),
+      ];
+      return orderedGroups.map((g) => {
         const rs = byGroup.get(g) as Row[];
         return { name: g, rows: rs, avg: average(rs.filter((r) => r.quote).map((r) => r.pct)) };
       });
     }
     return [{ name: null, rows: list, avg: null }];
-  }, [rows, query, group, filter, sort, view, watchSet, missingSet]);
+  }, [rows, query, group, filter, sort, view, watchSet]);
 
   const flat = useMemo(() => groups.flatMap((g) => g.rows), [groups]);
   const flatSymbols = useMemo(() => flat.map((r) => r.stock.symbol), [flat]);
@@ -3310,7 +3566,7 @@ function MarketMindApp() {
 
   const bannerText =
     status === "offline"
-      ? `Cannot reach the MarketMind backend at ${WS_URL}. Start it with: uvicorn app.live_main:app --port 8000`
+      ? `Cannot reach the SignalDesk backend at ${WS_URL}. Start it with: uvicorn app.live_main:app --port 8000`
       : status === "live" && feed.source === "none"
         ? feed.note || "The backend has no working data source yet."
         : stale
@@ -3326,9 +3582,11 @@ function MarketMindApp() {
   }, [summary]);
 
   const holdingsRef = useRef(holdings);
-  holdingsRef.current = holdings;
   const quotesRef = useRef(quotes);
-  quotesRef.current = quotes;
+  useLayoutEffect(() => {
+    holdingsRef.current = holdings;
+    quotesRef.current = quotes;
+  }, [holdings, quotes]);
 
   /** The single place a paper trade happens: updates holdings and writes the journal entry. */
   const applyTrade = useCallback(
@@ -3371,7 +3629,7 @@ function MarketMindApp() {
 
   const exportBackup = useCallback(() => {
     downloadBackup({
-      app: "marketmind",
+      app: "signaldesk",
       version: 1,
       exportedAt: new Date().toISOString(),
       holdings,
@@ -3423,6 +3681,7 @@ function MarketMindApp() {
 
   const viewTile = (r: Row) => ({
     row: r,
+    unavailable: missingSet.has(r.stock.symbol),
     starred: watchSet.has(r.stock.symbol),
     held: heldSet.has(r.stock.symbol),
     heldQty: heldInfo.get(r.stock.symbol)?.qty ?? 0,
@@ -3440,13 +3699,17 @@ function MarketMindApp() {
   const filterButtons: { id: SignalFilter; label: string; count?: number }[] = [
     { id: "all", label: "All stocks", count: rows.length },
     { id: "watch", label: "Watchlist", count: watch.length },
-    { id: "growth", label: "🚀 Growth", count: stats.growth },
+    { id: "growth", label: "Momentum", count: stats.growth },
     { id: "sell", label: "⚠️ Sell alerts", count: stats.sells },
   ];
 
   return (
     <div className="app">
       <style>{CSS}</style>
+      <div className="scroll-progress" ref={scrollProgressRef} aria-hidden="true">
+        <span className="scroll-progress-fill" />
+        <span className="scroll-progress-head" />
+      </div>
 
       <MarketRibbon quotes={quotes} status={status} feed={feed} now={now} />
 
@@ -3454,16 +3717,16 @@ function MarketMindApp() {
         <div className="topbar-inner">
           <div className="brand">
             <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="22" height="22">
-                <g stroke="#0b0b0d" strokeWidth="1.6" strokeLinecap="round">
-                  <path d="M6 4v3M6 15v4M12 2v4M12 13v5M18 5v2M18 12v3" />
-                </g>
-                <rect x="4" y="7" width="4" height="8" rx="1.2" fill="#0b0b0d" />
-                <rect x="10" y="6" width="4" height="7" rx="1.2" fill="#0b0b0d" opacity=".55" />
-                <rect x="16" y="7" width="4" height="5" rx="1.2" fill="#0b0b0d" />
+              <svg viewBox="0 0 32 32" width="23" height="23" fill="none">
+                <path d="M6 23V18M6 13V9M14 25V17M14 12V6M22 22V16M22 11V7" stroke="#071019" strokeWidth="2" strokeLinecap="round" />
+                <rect x="3.5" y="13" width="5" height="5" rx="1.5" fill="#071019" />
+                <rect x="11.5" y="12" width="5" height="5" rx="1.5" fill="#071019" />
+                <rect x="19.5" y="11" width="5" height="5" rx="1.5" fill="#071019" />
+                <path d="m5 10 8 3 8-5 6 2" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="27" cy="10" r="2" fill="white" />
               </svg>
             </span>
-            <span className="brand-name">MarketMind</span>
+            <span className="brand-name">SignalDesk</span>
           </div>
           <label className="search">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
@@ -3479,8 +3742,19 @@ function MarketMindApp() {
             />
             <kbd>/</kbd>
           </label>
+          <nav className="top-nav" aria-label="Main navigation">
+            <a href="#market-overview" onClick={(event) => navigateToSection(event, "market-overview")} aria-current={activeChapter === "overview" ? "location" : undefined}>
+              Overview
+            </a>
+            <a href="#market-board" onClick={(event) => navigateToSection(event, "market-board")} aria-current={activeChapter === "market" ? "location" : undefined}>
+              Market
+            </a>
+            <a href="#signal-track-record" onClick={(event) => navigateToSection(event, "signal-track-record")} aria-current={activeChapter === "evidence" ? "location" : undefined}>
+              Evidence
+            </a>
+          </nav>
           <button className="btn btn-accent" onClick={() => setShowPortfolio(true)}>
-            Portfolio
+            Paper portfolio
             {holdings.length > 0 && <span className="badge">{holdings.length}</span>}
           </button>
         </div>
@@ -3502,10 +3776,23 @@ function MarketMindApp() {
         }}
       />
 
+      <Pulse
+        advances={stats.advances}
+        declines={stats.declines}
+        unchanged={stats.unchanged}
+        avg={stats.avg}
+        total={trackedCount}
+        growth={stats.growth}
+        sells={stats.sells}
+        scored={stats.scored}
+        evidence={evidence}
+        delayed={feed.delayed}
+      />
+
       <main className="shell">
-        <nav className="rail" aria-label="Filters">
+        <nav className="rail" aria-label="Stock filters">
           <div className="rail-block">
-            <div className="rail-title">Signals</div>
+            <div className="rail-title">Quick filters</div>
             {filterButtons.map((f) => (
               <button key={f.id} className={`rail-btn ${filter === f.id ? "rail-on" : ""}`} onClick={() => setFilter(f.id)}>
                 <span>{f.label}</span>
@@ -3514,7 +3801,7 @@ function MarketMindApp() {
             ))}
           </div>
           <div className="rail-block">
-            <div className="rail-title">Sectors</div>
+            <div className="rail-title">By sector</div>
             <button className={`rail-btn ${group === "All" ? "rail-on" : ""}`} onClick={() => setGroup("All")}>
               <span>Every sector</span>
             </button>
@@ -3531,16 +3818,16 @@ function MarketMindApp() {
         </nav>
 
         <div className="center">
-          <Pulse
-            advances={stats.advances}
-            declines={stats.declines}
-            unchanged={stats.unchanged}
-            avg={stats.avg}
-            total={universe.length}
-            growth={stats.growth}
-            sells={stats.sells}
-            scored={stats.scored}
-          />
+          <section className="workspace-heading scroll-reveal" id="market-board">
+            <div>
+              <span className="section-eyebrow">MARKET UNIVERSE · TECHNICAL SCAN</span>
+              <h2>Explore the market</h2>
+              <p>Compare quotes, momentum signals and risk context across the tracked universe.</p>
+            </div>
+            <span className="workspace-count">
+              {backendUniverse.length > 0 ? `${backendUniverse.length} NIFTY 500 constituents` : "Loading NIFTY 500"}
+            </span>
+          </section>
 
           <div className="controls">
             <div className="seg" role="group" aria-label="View">
@@ -3555,7 +3842,7 @@ function MarketMindApp() {
               {flat.length} of {universe.length} stocks
             </span>
             <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort stocks">
-              <option value="default">Group by sector</option>
+              <option value="default">{view === "board" ? "Group by sector" : "Company, A to Z"}</option>
               <option value="score">Highest quant score</option>
               <option value="gainers">Biggest gainers first</option>
               <option value="losers">Biggest losers first</option>
@@ -3569,7 +3856,7 @@ function MarketMindApp() {
               {groups.map((g) => {
                 const isCollapsed = g.name !== null && collapsed.includes(g.name);
                 return (
-                  <section key={g.name ?? "flat"} className="group">
+                  <section key={g.name ?? "flat"} className="group scroll-reveal">
                     {g.name !== null && (
                       <button className="group-head" onClick={() => toggleCollapsed(g.name as string)} aria-expanded={!isCollapsed}>
                         <span className={`caret ${isCollapsed ? "" : "caret-open"}`} aria-hidden="true">
@@ -3578,7 +3865,7 @@ function MarketMindApp() {
                         <span className="group-name">{g.name}</span>
                         <span className="muted small">{g.rows.length} stocks</span>
                         {g.avg !== null && <span className={`pill ${g.avg >= 0 ? "pill-up" : "pill-down"}`}>{fmtPct(g.avg)}</span>}
-                        {g.name === "Searched" && <span className="muted small grow">fetched with Live Quant</span>}
+                        {g.name === "Searched" && <span className="muted small grow">added from quote lookup</span>}
                       </button>
                     )}
                     {!isCollapsed && (
@@ -3601,6 +3888,17 @@ function MarketMindApp() {
             </div>
           ) : (
             <div className="list" role="list">
+              <div className="list-head" aria-hidden="true">
+                <span>☆</span>
+                <span>Company</span>
+                <span>Industry</span>
+                <span>Signal</span>
+                <span>Score</span>
+                <span>RSI</span>
+                <span>Feed / time</span>
+                <span>Last</span>
+                <span>Day</span>
+              </div>
               {flat.map((r) => (
                 <ListRow key={r.stock.symbol} {...viewTile(r)} />
               ))}
@@ -3619,9 +3917,9 @@ function MarketMindApp() {
           <div className="dock-space" />
         </div>
 
-        <aside className="side">
-          <MoverList title="Top gainers" rows={gainers} empty="Waiting for live prices." onPick={open} />
-          <MoverList title="Top losers" rows={losers} empty="Waiting for live prices." onPick={open} />
+        <aside className="side" id="market-insights">
+          <MoverList title="Top gainers" rows={gainers} empty="Waiting for market quotes." onPick={open} />
+          <MoverList title="Top losers" rows={losers} empty="Waiting for market quotes." onPick={open} />
           <MoverList title="Watchlist" rows={watchRows} empty="Star a stock to keep it here." onPick={open} />
           <SectorBars items={sectorBars} onPick={(name) => setGroup(group === name ? "All" : name)} />
           <ActiveList rows={activeRows} onPick={open} />
@@ -3640,9 +3938,9 @@ function MarketMindApp() {
       </main>
 
       <footer className="site-foot">
-        MarketMind shows rule-based readings of price action, not predictions or investment advice. Buy and Sell here are paper trades kept
-        in this browser; nothing is sent to a broker. Prices come from public or delayed sources unless a broker feed is connected, so
-        confirm any price with your broker before you trade. Check the Signal track record panel before trusting a label.
+        SignalDesk is a research workspace, not a live execution system. Its technical labels have not demonstrated a reliable trading edge
+        in the current backtest. Paper trades stay in this browser; nothing is sent to a broker. Quotes may be delayed, so verify prices
+        and order details with your broker. Past performance does not predict future results.
       </footer>
 
       <LookupDock value={lookupText} busy={lookupBusy} message={lookupMsg} onChange={setLookupText} onSubmit={doLookup} />
@@ -3697,12 +3995,12 @@ const CSS = `
 @import url("https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap");
 
 :root{
-  --bg:#0b0b0d; --bg2:#121113; --surface:#1d1b1a; --raised:#2d2926; --line:rgba(255,255,255,.07); --line2:rgba(255,255,255,.14);
-  --ink:#fafaf9; --muted:#c4beb4; --faint:#948d82;
-  --up:#00f5a0; --down:#ff4d7d; --violet:#ff8a3d; --cyan:#00e5ff; --amber:#ffe14d;
+  --bg:#070b12; --bg2:#0b1421; --surface:#0d1724; --raised:#132235; --line:rgba(164,193,221,.11); --line2:rgba(164,193,221,.2);
+  --ink:#eef4fa; --muted:#94a7ba; --faint:#63778d;
+  --up:#5ce2ad; --down:#ff7188; --violet:#9b8cff; --cyan:#63d8ed; --amber:#f2c879;
   --display:"Sora","DM Sans",system-ui,sans-serif; --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
   --r-tile:18px; --r-panel:22px; --r-pill:999px;
-  --glow:0 18px 40px -18px rgba(255,138,61,.55);
+  --glow:0 16px 38px -22px rgba(99,216,237,.6);
 }
 *{box-sizing:border-box}
 html,body,#root{margin:0!important;padding:0!important;min-height:100%;width:100%!important;max-width:none!important;text-align:left!important;display:block!important;place-items:initial!important}
@@ -3968,7 +4266,7 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .adv-none{color:var(--muted)}
 .empty{padding:44px 20px;text-align:center;color:var(--muted);line-height:1.6}
 
-/* ---------- Live Quant dock ---------- */
+/* ---------- On-demand quote dock ---------- */
 .dock{position:fixed;left:0;right:0;bottom:0;z-index:70;background:rgba(8,12,24,.86);backdrop-filter:blur(14px);border-top:1px solid var(--line2)}
 .dock-inner{max-width:1600px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 24px;flex-wrap:wrap}
 .dock-copy{display:flex;flex-direction:column;min-width:190px}
@@ -4078,4 +4376,203 @@ button:disabled{cursor:not-allowed;opacity:.5}
 .journal{margin-top:20px}
 .backup-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
 .site-foot{max-width:1920px;margin:8px auto 90px;padding:0 24px;font-size:11.5px;line-height:1.5;color:var(--faint)}
+
+/* ---------- SignalDesk visual system ---------- */
+html{scroll-padding-top:126px}
+.app{overflow-x:clip;background:
+  radial-gradient(900px 540px at 6% 6%,rgba(99,216,237,.09),transparent 63%),
+  radial-gradient(800px 520px at 94% 18%,rgba(155,140,255,.08),transparent 65%),
+  linear-gradient(180deg,#070b12 0%,#09111c 48%,#070b12 100%)}
+.scroll-progress{position:fixed;inset:0 0 auto;height:4px;z-index:120;pointer-events:none;overflow:hidden;background:rgba(164,193,221,.1);box-shadow:0 1px 14px rgba(2,7,13,.4)}
+.scroll-progress-fill{position:absolute;inset:0;background:linear-gradient(90deg,var(--cyan),var(--up) 58%,var(--violet));transform:scaleX(var(--scroll-progress,0));transform-origin:left center;box-shadow:0 0 16px rgba(99,216,237,.7)}
+.scroll-progress-head{position:absolute;left:var(--scroll-progress-percent,0%);top:50%;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(99,216,237,.2),0 0 16px 5px rgba(99,216,237,.75);transform:translate(-50%,-50%)}
+.ribbon{background:rgba(7,11,18,.86);border-bottom-color:rgba(164,193,221,.1)}
+.ribbon-inner{max-width:1840px;height:42px;padding-inline:clamp(16px,3vw,44px)}
+.ribbon-scroll{gap:clamp(16px,2.4vw,34px)}
+.ribbon-item{font-variant-numeric:tabular-nums}
+.topbar{position:sticky;top:42px;z-index:55;background:rgba(7,11,18,.78);backdrop-filter:blur(18px);border-bottom-color:rgba(164,193,221,.1)}
+.topbar-inner{max-width:1840px;min-height:74px;padding:12px clamp(16px,3vw,44px)}
+.brand-mark{background:linear-gradient(145deg,var(--cyan),var(--violet));box-shadow:0 10px 24px -16px rgba(99,216,237,.8)}
+.brand-name{letter-spacing:-.045em}
+.search{max-width:620px;border-radius:14px;background:rgba(255,255,255,.035)}
+.search:focus-within{border-color:rgba(99,216,237,.65);box-shadow:0 0 0 4px rgba(99,216,237,.1)}
+.top-nav{display:flex;align-items:center;gap:6px}
+.top-nav a{padding:9px 12px;border-radius:10px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none;transition:background .18s,color .18s}
+.top-nav a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
+.top-nav a[aria-current="location"]{color:var(--ink);background:linear-gradient(120deg,rgba(155,140,255,.13),rgba(99,216,237,.1));box-shadow:inset 0 0 0 1px rgba(99,216,237,.18)}
+#market-overview,#market-board,#signal-track-record{scroll-margin-top:132px}
+.btn{border-radius:12px}
+.btn-accent,.seg .seg-on{background:linear-gradient(120deg,#a99aff,#67d9e8);color:#071019;box-shadow:0 12px 30px -20px rgba(99,216,237,.75)}
+.btn-accent{padding-inline:18px}
+.alert{max-width:1760px;width:calc(100% - clamp(32px,6vw,88px));margin-top:16px;border-radius:16px;background:linear-gradient(110deg,rgba(255,113,136,.12),rgba(255,255,255,.025));border-color:rgba(255,113,136,.25)}
+.alert-held{background:linear-gradient(110deg,rgba(242,200,121,.12),rgba(255,255,255,.025));border-color:rgba(242,200,121,.3)}
+.alert-btn{border-radius:10px}
+.pulse{max-width:1760px;width:calc(100% - clamp(32px,6vw,88px));margin:28px auto 0;padding:clamp(26px,4vw,54px);border:1px solid rgba(164,193,221,.16);border-radius:28px;background:
+  radial-gradient(720px 360px at 92% 10%,rgba(99,216,237,.1),transparent 68%),
+  radial-gradient(620px 360px at 4% 100%,rgba(155,140,255,.09),transparent 70%),
+  linear-gradient(135deg,rgba(17,30,46,.97),rgba(9,17,28,.98));
+  box-shadow:0 30px 90px -64px rgba(99,216,237,.45)}
+.pulse-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);align-items:stretch;gap:clamp(24px,5vw,72px);margin-bottom:34px}
+.hero-copy{align-self:center;max-width:820px}
+.pulse-kicker,.hero-reading-label,.section-eyebrow{display:flex;align-items:center;gap:9px;color:#a6bad0;font-size:10px;font-weight:700;letter-spacing:.17em;text-transform:uppercase}
+.hero-kicker-dot{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 12px rgba(92,226,173,.7)}
+.hero-title{margin:24px 0 14px;font-family:var(--display);font-size:clamp(40px,6vw,76px);line-height:.99;letter-spacing:-.075em;font-weight:600;color:var(--ink)}
+.hero-title span{background:linear-gradient(100deg,#e9f4fb 0%,#8fe0eb 48%,#afa2ff 100%);background-clip:text;-webkit-background-clip:text;color:transparent}
+.hero-description{max-width:590px;margin:0;color:#a0b1c2;font-size:clamp(14px,1.4vw,17px);line-height:1.7}
+.hero-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:26px}
+.hero-actions a{text-decoration:none}
+.hero-actions .btn{min-height:44px}
+.hero-footnote{font-size:11px;color:var(--faint)}
+.hero-reading{align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-height:226px;padding:26px;border-radius:20px;border:1px solid rgba(164,193,221,.15);background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
+.hero-reading-label{font-size:9px;color:var(--faint)}
+.pulse-mood{margin-top:17px;font-family:var(--display);font-size:clamp(23px,2.5vw,34px);line-height:1.15;font-weight:600;letter-spacing:-.045em}
+.hero-reading-rule{height:1px;margin:22px 0 18px;background:var(--line2)}
+.hero-average{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
+.hero-average>span:first-child{font-size:12px}
+.pulse-avg-val{font-size:clamp(24px,3vw,34px);line-height:1;font-family:var(--display)}
+.breadth-bar{height:8px;border-radius:5px;background:rgba(255,255,255,.07)}
+.pulse-stats{gap:12px 24px;margin-top:17px;font-size:12px;color:#c5d2de}
+.pulse-stats b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.pulse-sep{background:var(--line2)}
+.hero-methodology{margin:18px 0 0;color:var(--faint);font-size:11px;line-height:1.5}
+.shell{max-width:1840px;grid-template-columns:220px minmax(0,1fr);gap:22px;padding:38px clamp(16px,3vw,44px) 42px}
+.rail{top:132px;max-height:calc(100vh - 150px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.rail-block,.panel,.list{background:rgba(13,23,36,.78);border-color:rgba(164,193,221,.12);border-radius:17px}
+.rail-block{padding:12px}
+.rail-btn{font-size:12.5px}
+.rail-on{background:linear-gradient(120deg,rgba(155,140,255,.16),rgba(99,216,237,.1));box-shadow:inset 0 0 0 1px rgba(99,216,237,.23)}
+.side{grid-column:1/-1;position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;max-height:none;overflow:visible;gap:14px}
+.side>section:last-child{grid-column:span 2}
+.panel{padding:17px 17px 12px;box-shadow:0 12px 30px -28px rgba(0,0,0,.8)}
+.panel-title{font-size:13px;letter-spacing:.015em}
+.workspace-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:0 0 20px;scroll-margin-top:132px}
+.section-eyebrow{font-size:9px;color:var(--cyan)}
+.workspace-heading h2{margin:9px 0 5px;color:var(--ink);font:600 clamp(24px,3vw,34px)/1.1 var(--display);letter-spacing:-.055em}
+.workspace-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
+.workspace-count{flex:none;padding:8px 11px;border:1px solid var(--line2);border-radius:10px;color:#b9c9d8;font-size:11px;font-variant-numeric:tabular-nums}
+.controls{margin:10px 0 18px}
+.controls select{border-radius:10px;background:#111d2b;font-size:12px}
+.seg{border-radius:12px}
+.seg button{border-radius:9px}
+.group{scroll-margin-top:132px}
+.group-head{padding-bottom:11px}
+.group-name{font-size:16px}
+.tiles-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:13px}
+.tile-card{min-height:158px;padding:15px 16px;border-radius:16px;background:linear-gradient(150deg,rgba(17,30,46,.96),rgba(11,20,32,.98));border-color:rgba(164,193,221,.12)}
+.tile-card:hover{border-color:rgba(99,216,237,.3);box-shadow:0 20px 46px -30px rgba(99,216,237,.28),0 0 0 1px rgba(99,216,237,.12);transform:translateY(-3px)}
+.tile-active{box-shadow:0 0 0 1px var(--cyan)!important}
+.list{border-radius:16px;background:rgba(13,23,36,.78);border-color:rgba(164,193,221,.12)}
+.list-head,.lrow{grid-template-columns:34px minmax(170px,1.55fr) minmax(110px,.9fr) 118px 40px 62px minmax(132px,1fr) 100px 72px}
+.list-head{display:grid;align-items:center;gap:12px;padding:12px 16px;background:rgba(255,255,255,.035);border-bottom:1px solid var(--line2);color:var(--faint);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
+.list-head span,.lrow-source{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lrow{min-height:58px;padding-block:9px}
+.lrow-source{color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
+.tile-price{font-family:var(--display);font-size:21px;letter-spacing:-.04em}
+.tile-time{font-size:10px}
+.tile-time-stale{color:var(--amber)}
+.tag{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:7px}
+.avatar{border-radius:10px;filter:saturate(.8)}
+.v-strong{background:rgba(92,226,173,.13);color:var(--up)}
+.v-accum{background:rgba(99,216,237,.13);color:var(--cyan)}
+.v-hold{background:rgba(242,200,121,.13);color:var(--amber)}
+.v-sell{background:rgba(255,113,136,.14);color:var(--down)}
+.star{opacity:.6}
+.star-on{opacity:1}
+.mover{border-radius:10px}
+.sbar{border-radius:8px}
+.health-note,.health-warning{margin:11px 0 5px;color:var(--muted);font-size:10.5px;line-height:1.5}
+.health-warning{padding:9px 10px;border:1px solid rgba(242,200,121,.2);border-radius:10px;background:rgba(242,200,121,.06);color:#e5c986}
+.hl-ok{color:var(--up)}
+.hl-warn{color:var(--amber)}
+.hl-bad{color:var(--down)}
+.site-foot{max-width:1840px;margin:8px auto 88px;padding:0 clamp(16px,3vw,44px);color:#72849a}
+.btn:focus-visible,.rail-btn:focus-visible,.tile-card:focus-visible,.top-nav a:focus-visible,.icon-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
+.dock{background:rgba(7,11,18,.9);border-top-color:rgba(164,193,221,.15)}
+.dock-inner{max-width:1840px;padding-inline:clamp(16px,3vw,44px)}
+.dock-title{font-size:13px}
+.drawer,.modal{background:linear-gradient(180deg,#101d2d,#08111d);border-color:rgba(164,193,221,.17)}
+.modal{border-radius:22px}
+.scrim,.modal-backdrop{background:rgba(2,7,13,.75)}
+@keyframes chapter-arrive{from{opacity:.2;filter:blur(8px);clip-path:inset(0 0 14% 0);transform:translate3d(0,48px,0) scale(.96)}to{opacity:1;filter:blur(0);clip-path:inset(0);transform:translate3d(0,0,0) scale(1)}}
+@keyframes card-rise{from{opacity:.25;filter:blur(6px);transform:translate3d(0,34px,0) scale(.96)}to{opacity:1;filter:blur(0);transform:translate3d(0,0,0) scale(1)}}
+@keyframes hero-copy-drift{to{opacity:.16;filter:blur(10px);transform:translate3d(-4vw,-7vh,0) scale(.92)}}
+@keyframes hero-card-drift{to{opacity:.28;filter:blur(5px);transform:translate3d(3vw,8vh,0) rotateY(-7deg) scale(.94)}}
+@supports (animation-timeline:view()){
+  .scroll-reveal,.group,.side .panel{animation:chapter-arrive linear both;animation-timeline:view();animation-range:entry 0% entry 48%}
+  .group .tile-card{animation:card-rise linear both;animation-timeline:view();animation-range:entry 0% entry 40%;transform-origin:center top}
+}
+@supports (animation-timeline:scroll(root block)){
+  .hero-copy{animation:hero-copy-drift linear both;animation-timeline:scroll(root block);animation-range:200px 1000px}
+  .hero-reading{animation:hero-card-drift linear both;animation-timeline:scroll(root block);animation-range:200px 1000px}
+}
+@media (max-width:1320px){
+  .shell{grid-template-columns:minmax(0,1fr);gap:16px}
+  .rail{top:116px}
+  .side{top:auto;max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+  .side>section:last-child{grid-column:auto}
+}
+@media (max-width:900px){
+  .top-nav{display:flex;order:4;flex-basis:100%;overflow-x:auto;scrollbar-width:none}
+  .top-nav::-webkit-scrollbar{display:none}
+  .pulse-main{grid-template-columns:minmax(0,1fr) minmax(230px,.72fr);gap:24px}
+  .shell{padding-top:28px}
+}
+@media (max-width:760px){
+  html{scroll-padding-top:94px}
+  #market-overview,#market-board,#signal-track-record{scroll-margin-top:174px}
+  .app{overflow-x:clip}
+  .ribbon-inner{height:40px;padding-inline:14px}
+  .ribbon-scroll{gap:18px}
+  .ribbon-label{font-size:10px}
+  .ribbon-item{font-size:11px}
+  .topbar{top:40px}
+  .topbar-inner{min-height:unset;padding:12px 14px;gap:11px}
+  .brand{gap:8px}
+  .brand-mark{width:34px;height:34px}
+  .brand-name{font-size:18px}
+  .topbar-inner>.btn{height:38px;padding-inline:12px;font-size:12px}
+  .search{height:40px;order:3;flex-basis:100%}
+  .top-nav{gap:4px}
+  .top-nav a{padding:8px 10px;font-size:11px}
+  .alert{width:calc(100% - 28px);margin-top:12px}
+  .pulse{width:calc(100% - 28px);margin-top:16px;padding:23px 20px;border-radius:21px}
+  .pulse-main{grid-template-columns:1fr;gap:22px;margin-bottom:24px}
+  .hero-title{margin-top:18px;font-size:clamp(38px,12vw,58px)}
+  .hero-description{font-size:13px}
+  .hero-actions{gap:12px;margin-top:19px}
+  .hero-footnote{flex-basis:100%;font-size:10px}
+  .hero-reading{min-height:0;padding:18px}
+  .pulse-mood{margin-top:10px;font-size:24px}
+  .hero-reading-rule{margin:15px 0 13px}
+  .pulse-stats{gap:9px 14px;font-size:10.5px}
+  .hero-methodology{font-size:10px}
+  .shell{padding:24px 14px 28px}
+  .rail{gap:8px}
+  .rail-block{gap:4px;padding:5px}
+  .rail-btn{padding:8px 10px;font-size:11.5px}
+  .workspace-heading{align-items:flex-start}
+  .workspace-heading h2{font-size:25px}
+  .workspace-heading p{max-width:40ch}
+  .workspace-count{display:none}
+  .controls{flex-wrap:wrap}
+  .list-head,.lrow{grid-template-columns:30px minmax(0,1fr) 88px 70px}
+  .list-head span:nth-child(3),.list-head span:nth-child(4),.list-head span:nth-child(5),.list-head span:nth-child(6),.list-head span:nth-child(7),
+  .lrow-sector,.lrow-score,.lrow-rsi,.lrow-verdict,.lrow-source{display:none}
+  .controls select{min-width:0}
+  .side{grid-template-columns:minmax(0,1fr)}
+  .feed-age{display:none}
+  .dock-inner{padding:10px 14px}
+  .site-foot{padding-inline:14px}
+}
+@media (max-width:420px){
+  .feed{gap:5px;padding:5px 8px;font-size:10px}
+  .ribbon-inner{gap:8px}
+  .controls select{width:100%;margin-left:0}
+  .hero-actions .btn{width:100%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  .scroll-reveal,.group,.side .panel,.group .tile-card,.hero-copy,.hero-reading{animation:none!important}
+  .scroll-progress{display:none}
+}
 `;

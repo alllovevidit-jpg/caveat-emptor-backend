@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import math
 import time
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional, Set
@@ -63,12 +64,14 @@ def num(value: Any, default: float = 0.0) -> float:
     if value is None:
         return default
     if isinstance(value, (int, float)):
-        return float(value)
+        parsed = float(value)
+        return parsed if math.isfinite(parsed) else default
     try:
         text = str(value).replace(",", "").strip()
         if text in ("", "-", "--"):
             return default
-        return float(text)
+        parsed = float(text)
+        return parsed if math.isfinite(parsed) else default
     except ValueError:
         return default
 
@@ -83,30 +86,41 @@ def is_market_open(now: Optional[datetime] = None) -> bool:
 
 
 def parse_nse_time(text: Any) -> float:
-    """'31-Oct-2026 15:30:00' (IST) -> epoch seconds; falls back to now."""
+    """'31-Oct-2026 15:30:00' (IST) -> epoch seconds; zero if the source omitted its timestamp."""
     try:
         return datetime.strptime(str(text), "%d-%b-%Y %H:%M:%S").replace(tzinfo=IST).timestamp()
     except (ValueError, TypeError):
-        return time.time()
+        return 0.0
 
 
 def make_tick(
     key: str, ltp: float, prev: float, change: Optional[float], chp: Optional[float],
     o: float, h: float, l: float, v: float, ts: float,
 ) -> Optional[Dict[str, Any]]:
-    if ltp <= 0:
+    if not math.isfinite(ltp) or ltp <= 0:
         return None
-    if prev <= 0:
+    if not math.isfinite(prev) or prev <= 0:
         prev = ltp
+    if change is not None and not math.isfinite(change):
+        change = None
+    if chp is not None and not math.isfinite(chp):
+        chp = None
     if change is None:
         change = ltp - prev
     if chp is None:
         chp = (change / prev * 100.0) if prev else 0.0
-    if ts <= 0 or ts > time.time() + 300:
+    if not math.isfinite(ts) or ts <= 0 or ts > time.time() + 300:
+        timestamp_estimated = True
         ts = time.time()
+    else:
+        timestamp_estimated = False
+    o = o if math.isfinite(o) and o > 0 else ltp
+    h = h if math.isfinite(h) and h > 0 else ltp
+    l = l if math.isfinite(l) and l > 0 else ltp
+    v = v if math.isfinite(v) and v >= 0 else 0.0
     return {
         "s": key, "ltp": ltp, "pc": prev, "ch": round(change, 4), "chp": round(chp, 4),
-        "o": o or ltp, "h": h or ltp, "l": l or ltp, "v": v, "t": ts,
+        "o": o, "h": h, "l": l, "v": v, "t": ts, "te": timestamp_estimated,
     }
 
 

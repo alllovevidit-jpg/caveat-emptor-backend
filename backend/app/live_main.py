@@ -1,10 +1,13 @@
 """
-MarketMind backend: FastAPI + a chain of REAL Indian market-data sources (no simulator).
+SignalDesk backend: FastAPI + a chain of Indian market-data sources.
 
-Prices, best source first
-  1. Fyers API v3 WebSocket   true tick-by-tick, needs FYERS_APP_ID + FYERS_ACCESS_TOKEN
-  2. NSE website JSON         near real time, no account, 2 requests per cycle
-  3. Yahoo Finance batch      delayed, unofficial, batched
+NIFTY 500 constituent membership is refreshed from the official Nifty Indices CSV
+at startup; the bundled 500-stock snapshot is the fallback.
+
+Prices
+  Fyers API v3 WebSocket      tick-by-tick for up to 200 instruments (including indices)
+  NSE website JSON            near real time, bulk fallback for the full NIFTY 500
+  Yahoo Finance batch         delayed, unofficial fallback
 Analytics (RSI, moving averages, ATR, beta, 52-week range, 90-day history)
   Real daily candles from Yahoo's chart endpoint, refreshed every 3 hours.
 
@@ -13,11 +16,11 @@ Browser socket  ws://<host>:8000/ws/market  sends:
   {"type": "snapshot", "data": {<key>: <tick>}}           once on connect
   {"type": "analytics", "data": {<key>: <analytics>}}      once on connect, again after each refresh
   {"type": "ticks", "data": [<tick>, ...]}                 coalesced every ~100 ms
-and accepts   {"action": "track", "symbols": ["ZENSARTECH.NS", ...]}   to stream extra NSE symbols.
+and accepts   {"action": "track", "symbols": ["ZENSARTECH.NS", ...]}   to poll extra NSE symbols.
 
 REST
   GET /health
-  GET /api/v1/market/lookup/{symbol}     live quote + analytics for any NSE symbol
+  GET /api/v1/market/lookup/{symbol}     on-demand quote + analytics for any NSE symbol
   GET /api/v1/market/news/{symbol}       real headlines (Google News RSS), shown as published
   GET /api/v1/backtest                   how the buy/sell signals performed on past data (refreshed every 6 h)
 
@@ -57,6 +60,13 @@ try:  # works as a package (uvicorn app.live_main:app) and as a plain script fol
         make_tick,
         num,
     )
+    from .universe import (
+        Constituent,
+        NIFTY500_CSV_URL,
+        load_nifty500_snapshot,
+        parse_nifty500_csv,
+        yahoo_symbol_for_constituent,
+    )
 except ImportError:  # pragma: no cover
     from analytics import HistoryFetcher  # type: ignore
     from backtest import run_backtest  # type: ignore
@@ -70,15 +80,22 @@ except ImportError:  # pragma: no cover
         make_tick,
         num,
     )
+    from universe import (  # type: ignore
+        Constituent,
+        NIFTY500_CSV_URL,
+        load_nifty500_snapshot,
+        parse_nifty500_csv,
+        yahoo_symbol_for_constituent,
+    )
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("marketmind")
 
 # --------------------------------------------------------------------------- #
-# Instrument universe (172 equities + 7 indices = 179 subscriptions, Fyers limit 200)
+# Instrument universe (NIFTY 500 constituents; Fyers can stream at most 200 instruments)
 # --------------------------------------------------------------------------- #
 
-NSE_EQUITIES: List[str] = """
+FYERS_PRIORITY_EQUITIES: List[str] = """
 HDFCBANK ICICIBANK SBIN KOTAKBANK AXISBANK INDUSINDBK BANKBARODA PNB CANBK UNIONBANK IDFCFIRSTB FEDERALBNK AUBANK BANDHANBNK YESBANK INDIANB
 BAJFINANCE BAJAJFINSV HDFCLIFE SBILIFE ICICIPRULI ICICIGI CHOLAFIN SHRIRAMFIN MUTHOOTFIN LICHSGFIN PFC RECLTD JIOFIN SBICARD HDFCAMC
 TCS INFY WIPRO HCLTECH TECHM LTM PERSISTENT COFORGE MPHASIS OFSS KPITTECH
@@ -98,7 +115,10 @@ LICI SWIGGY HYUNDAI NAUKRI MCX BSE CDSL ANGELONE IEX TATAELXSI
 DELHIVERY JUBLFOOD KALYANKJIL
 """.split()
 
-KEY_TO_FYERS: Dict[str, str] = {f"{t}.NS": f"NSE:{t}-EQ" for t in NSE_EQUITIES}
+NIFTY500_UNIVERSE: List[Constituent] = load_nifty500_snapshot()
+NIFTY500_TICKERS: List[str] = [item["ticker"] for item in NIFTY500_UNIVERSE]
+UNIVERSE_SOURCE = "Bundled snapshot"
+UNIVERSE_UPDATED_AT = 0.0
 INDEX_KEY_TO_FYERS: Dict[str, str] = {
     "NIFTY50": "NSE:NIFTY50-INDEX",
     "BANKNIFTY": "NSE:NIFTYBANK-INDEX",
@@ -108,15 +128,97 @@ INDEX_KEY_TO_FYERS: Dict[str, str] = {
     "NIFTYIT": "NSE:NIFTYIT-INDEX",
     "INDIAVIX": "NSE:INDIAVIX-INDEX",
 }
-KEY_TO_FYERS.update(INDEX_KEY_TO_FYERS)
-FYERS_TO_KEY: Dict[str, str] = {v: k for k, v in KEY_TO_FYERS.items()}
-ALL_KEYS: Set[str] = set(KEY_TO_FYERS)
-ALL_FYERS_SYMBOLS: List[str] = list(KEY_TO_FYERS.values())
+FYERS_STREAM_LIMIT = 200
+FYERS_EQUITY_LIMIT = FYERS_STREAM_LIMIT - len(INDEX_KEY_TO_FYERS)
+UNIVERSE_METADATA: List[Dict[str, str]] = []
+KEY_TO_FYERS: Dict[str, str] = {}
+FYERS_TO_KEY: Dict[str, str] = {}
+ALL_KEYS: Set[str] = set()
+ALL_FYERS_SYMBOLS: List[str] = []
+KEY_TO_YAHOO: Dict[str, str] = {}
+STOCK_KEYS_FOR_HISTORY: Dict[str, str] = {}
+STOCK_HISTORY_SERIES: Dict[str, str] = {}
 
-# Yahoo uses "<TICKER>.NS" for stocks, which is exactly our key; indices need their own symbols.
-KEY_TO_YAHOO: Dict[str, str] = {k: k for k in KEY_TO_FYERS if k.endswith(".NS")}
-KEY_TO_YAHOO.update(YAHOO_INDEX_SYMBOLS)
-STOCK_KEYS_FOR_HISTORY: Dict[str, str] = {k: v for k, v in KEY_TO_YAHOO.items() if k.endswith(".NS")}
+
+def install_universe(constituents: List[Constituent]) -> None:
+    NIFTY500_TICKERS[:] = [item["ticker"] for item in constituents]
+    NIFTY500_UNIVERSE[:] = constituents
+    all_keys = [f"{ticker}.NS" for ticker in NIFTY500_TICKERS]
+    streamable_tickers = [item["ticker"] for item in constituents if item["series"] == "EQ"]
+    equity_keys = [f"{ticker}.NS" for ticker in streamable_tickers]
+    equity_fyers = {key: f"NSE:{key[:-3]}-EQ" for key in equity_keys}
+    equity_set = set(streamable_tickers)
+    priority = [ticker for ticker in FYERS_PRIORITY_EQUITIES if ticker in equity_set]
+    priority_set = set(priority)
+    priority.extend(ticker for ticker in streamable_tickers if ticker not in priority_set)
+    streamed_keys = {f"{ticker}.NS" for ticker in priority[:FYERS_EQUITY_LIMIT]}
+
+    KEY_TO_FYERS.clear()
+    KEY_TO_FYERS.update(equity_fyers)
+    KEY_TO_FYERS.update(INDEX_KEY_TO_FYERS)
+    FYERS_TO_KEY.clear()
+    FYERS_TO_KEY.update({value: key for key, value in equity_fyers.items() if key in streamed_keys})
+    FYERS_TO_KEY.update({value: key for key, value in INDEX_KEY_TO_FYERS.items()})
+    ALL_KEYS.clear()
+    ALL_KEYS.update(all_keys)
+    ALL_KEYS.update(INDEX_KEY_TO_FYERS)
+    ALL_FYERS_SYMBOLS[:] = [
+        *(equity_fyers[key] for key in equity_keys if key in streamed_keys),
+        *INDEX_KEY_TO_FYERS.values(),
+    ]
+    KEY_TO_YAHOO.clear()
+    KEY_TO_YAHOO.update(
+        {
+            f"{item['ticker']}.NS": yahoo_symbol_for_constituent(item)
+            for item in constituents
+        }
+    )
+    KEY_TO_YAHOO.update(YAHOO_INDEX_SYMBOLS)
+    STOCK_KEYS_FOR_HISTORY.clear()
+    STOCK_KEYS_FOR_HISTORY.update(
+        {
+            f"{item['ticker']}.NS": yahoo_symbol_for_constituent(item)
+            for item in constituents
+        }
+    )
+    STOCK_HISTORY_SERIES.clear()
+    STOCK_HISTORY_SERIES.update(
+        {f"{item['ticker']}.NS": item["series"] for item in constituents}
+    )
+    UNIVERSE_METADATA[:] = [
+        {"symbol": item["symbol"], "name": item["name"], "sector": item["sector"]}
+        for item in constituents
+    ]
+
+
+install_universe(NIFTY500_UNIVERSE)
+
+
+async def refresh_official_universe() -> None:
+    global UNIVERSE_SOURCE, UNIVERSE_UPDATED_AT
+    import httpx
+
+    try:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=True) as client:
+            response = await client.get(NIFTY500_CSV_URL, headers={"User-Agent": BROWSER_UA})
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        log.warning("Official NIFTY 500 list unavailable; using bundled snapshot: %s", str(exc)[:120])
+        return
+
+    try:
+        constituents = parse_nifty500_csv(response.text)
+    except ValueError as exc:
+        log.warning("Official NIFTY 500 list rejected; using bundled snapshot: %s", exc)
+        return
+
+    if {item["ticker"] for item in constituents} != set(NIFTY500_TICKERS):
+        install_universe(constituents)
+        log.info("Loaded %d current NIFTY 500 constituents from the official list", len(constituents))
+    else:
+        log.info("Official NIFTY 500 list verified (%d constituents)", len(constituents))
+    UNIVERSE_SOURCE = "Official Nifty Indices"
+    UNIVERSE_UPDATED_AT = time.time()
 
 SYMBOL_RE = re.compile(r"^[A-Z0-9&\-]{1,20}$")
 MAX_EXTRA = 30
@@ -136,7 +238,7 @@ POLL_CLOSED_SECONDS = float(os.getenv("POLL_CLOSED_SECONDS", "120"))
 ANALYTICS_REFRESH_SECONDS = float(os.getenv("ANALYTICS_REFRESH_SECONDS", str(3 * 3600)))
 
 SOURCE_LABELS = {
-    "fyers": "Fyers, live ticks",
+    "fyers": "Fyers + polling",
     "nse": "NSE, near real-time",
     "yahoo": "Yahoo, delayed",
     "none": "No data source",
@@ -152,6 +254,7 @@ class MarketHub:
         self.latest: Dict[str, Dict[str, Any]] = {}
         self.pending: Dict[str, Dict[str, Any]] = {}
         self.analytics: Dict[str, Dict[str, Any]] = {}
+        self.analytics_updated_at = 0.0
         self.extra: Set[str] = set()
         self.clients: Set[WebSocket] = set()
         self.last_tick_at = 0.0
@@ -161,6 +264,7 @@ class MarketHub:
         self.fyers_started_at = time.time()
         self.poll_source: Optional[str] = None
         self.poll_detail = ""
+        self.poll_delayed = False
         self.note = ""
         self.analytics_note = ""
         self.updated_at = 0.0
@@ -173,7 +277,15 @@ class MarketHub:
         if old is not None:
             if tick["t"] < old["t"]:
                 return  # never let older data overwrite newer data
+            source_rank = {"fyers": 3, "nse": 2, "yahoo": 1}
+            old_rank = source_rank.get(str(old.get("src", "")), 0)
+            new_rank = source_rank.get(str(tick.get("src", "")), 0)
+            if tick["t"] == old["t"] and new_rank < old_rank:
+                return
             if tick["ltp"] == old["ltp"] and tick["v"] == old["v"] and tick["pc"] == old["pc"]:
+                if new_rank > old_rank:
+                    self.latest[tick["s"]] = tick
+                    self.pending[tick["s"]] = tick
                 self.updated_at = time.time()
                 return
         self.latest[tick["s"]] = tick
@@ -208,22 +320,36 @@ class MarketHub:
     def status(self) -> Dict[str, Any]:
         src = self.source()
         detail = ""
+        label = SOURCE_LABELS[src]
         if src == "fyers":
-            detail = "Tick-by-tick via Fyers WebSocket."
+            detail = f"Fyers streams {len(ALL_FYERS_SYMBOLS)} instruments; market-wide polling covers the remaining constituents."
+            if self.poll_detail:
+                detail += f" {self.poll_detail}"
         elif src in ("nse", "yahoo"):
             detail = self.poll_detail
             if not self.fyers_configured:
                 detail += " Add FYERS_APP_ID / FYERS_ACCESS_TOKEN for true tick-by-tick data."
+        if self.poll_delayed:
+            if src != "yahoo":
+                label = "Fyers + delayed fallback" if src == "fyers" else "NSE + delayed fallback"
+            detail += " Some quotes use provider-delayed Yahoo data."
         return {
             "source": src,
-            "label": SOURCE_LABELS[src],
+            "label": label,
             "detail": detail.strip(),
             "note": " ".join(x for x in (self.note, self.analytics_note) if x),
-            "delayed": src == "yahoo",
+            "delayed": self.poll_delayed or src == "yahoo",
             "updatedAt": self.updated_at,
             "marketOpen": is_market_open(),
             "stale": self.is_stale(),
             "missing": self.missing_symbols(),
+            "pollIntervalSeconds": POLL_OPEN_SECONDS if is_market_open() else POLL_CLOSED_SECONDS,
+            "analyticsRefreshSeconds": ANALYTICS_REFRESH_SECONDS,
+            "analyticsUpdatedAt": self.analytics_updated_at,
+            "estimatedTimestampCount": sum(bool(tick.get("te")) for tick in self.latest.values()),
+            "universeSource": UNIVERSE_SOURCE,
+            "universeUpdatedAt": UNIVERSE_UPDATED_AT,
+            "universeCount": len(NIFTY500_TICKERS),
         }
 
     async def _send(self, ws: WebSocket, payload: str) -> bool:
@@ -299,6 +425,7 @@ class FyersFeed:
         tick = fyers_tick(key, msg)
         if tick is None:
             return
+        tick["src"] = "fyers"
         hub.fyers_ok = True
         hub.fyers_last_tick = time.time()
         self.loop.call_soon_threadsafe(hub.ingest, tick)
@@ -333,6 +460,7 @@ class FyersFeed:
                     continue
                 tick = fyers_tick(key, values)
                 if tick is not None:
+                    tick["src"] = "fyers"
                     loaded += 1
                     self.loop.call_soon_threadsafe(hub.ingest, tick)
         if loaded:
@@ -388,12 +516,14 @@ async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
             log.warning("%s failed: %s", provider.name, errors[provider.name])
             continue
         for tick in got.values():
+            tick["src"] = provider.name
             hub.ingest(tick)
         counts[provider.name] = len(got)
         missing -= set(got)
 
     if counts:
         hub.poll_source = max(counts, key=lambda k: counts[k])
+        hub.poll_delayed = counts.get("yahoo", 0) > 0
         parts = [f"{n.upper()} {c}" for n, c in counts.items()]
         hub.poll_detail = f"Polled every {int(POLL_OPEN_SECONDS)}s during market hours ({', '.join(parts)} symbols)."
         hub.note = ""  # symbols nobody could price are reported in status["missing"], not as a banner
@@ -413,9 +543,6 @@ async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
 
 async def poll_loop(providers: List[Any]) -> None:
     while True:
-        if hub.fyers_healthy():
-            await asyncio.sleep(5)
-            continue
         try:
             await run_poll_cycle(providers)
         except Exception:  # noqa: BLE001
@@ -424,18 +551,22 @@ async def poll_loop(providers: List[Any]) -> None:
 
 
 async def fetch_extra_tick(key: str) -> Optional[Dict[str, Any]]:
-    """Live quote for one symbol outside the 172-stock universe: NSE first, Yahoo second."""
+    """Fetch one quote outside the current NIFTY 500 constituent list."""
     symbol = key[:-3]
     try:
         tick = await asyncio.wait_for(nse.quote_one(symbol), timeout=15)
         if tick:
+            tick["src"] = "nse"
             return tick
     except Exception as exc:  # noqa: BLE001
         log.info("NSE quote for %s failed (%s); trying Yahoo", symbol, str(exc)[:80])
     KEY_TO_YAHOO.setdefault(key, key)
     try:
         got = await asyncio.wait_for(yahoo.fetch({key}), timeout=15)
-        return got.get(key)
+        tick = got.get(key)
+        if tick:
+            tick["src"] = "yahoo"
+        return tick
     except Exception as exc:  # noqa: BLE001
         log.info("Yahoo quote for %s failed: %s", symbol, str(exc)[:80])
         return None
@@ -453,34 +584,80 @@ async def extras_loop() -> None:
 
 
 async def analytics_loop() -> None:
-    """Loads daily history in chunks and broadcasts after each chunk, so scores appear progressively."""
-    items = list(STOCK_KEYS_FOR_HISTORY.items())
+    """Loads history in batches; failed symbols retry sooner than full-universe refreshes."""
+    last_full_attempt_at = 0.0
+    retry_symbols: Set[str] = set()
     while True:
+        items = list(STOCK_KEYS_FOR_HISTORY.items())
+        full_refresh = last_full_attempt_at == 0 or time.time() - last_full_attempt_at >= ANALYTICS_REFRESH_SECONDS
+        if full_refresh:
+            last_full_attempt_at = time.time()
+        else:
+            items = [(key, symbol) for key, symbol in items if key not in hub.analytics or key in retry_symbols]
+        if not items:
+            await asyncio.sleep(ANALYTICS_REFRESH_SECONDS)
+            continue
+
+        history.last_error = ""
         total = 0
+        failed_symbols: Set[str] = set()
         try:
             for i in range(0, len(items), 24):
-                data = await history.fetch_many(dict(items[i : i + 24]))
+                batch = dict(items[i : i + 24])
+                data = await history.fetch_many(batch, series_by_key=STOCK_HISTORY_SERIES)
                 if data:
                     hub.analytics.update(data)
                     total += len(data)
                     await hub.broadcast({"type": "analytics", "data": data})
+                failed_symbols.update(set(batch) - set(data))
             if total:
-                hub.analytics_note = ""
-            else:
-                hub.analytics_note = (
-                    f"Price history could not be loaded ({history.last_error or 'no response'}). "
-                    "Signals use today's price action only until it loads; the backend retries every 5 minutes."
+                if full_refresh:
+                    hub.analytics_updated_at = time.time()
+            missing = set(STOCK_KEYS_FOR_HISTORY) - set(hub.analytics)
+            insufficient = {
+                key for key in missing if key in history.insufficient_history
+            }
+            retry_symbols = (failed_symbols | missing) - insufficient
+            if insufficient and not retry_symbols:
+                details = ", ".join(
+                    f"{key} ({history.insufficient_history[key]}/20 sessions)"
+                    for key in sorted(insufficient)
                 )
+                hub.analytics_note = (
+                    f"Technical indicators need at least 20 daily candles. "
+                    f"History is still building for {details}; quote data remains available. "
+                    "Rechecking on the normal 3-hour refresh."
+                )
+            elif insufficient or retry_symbols:
+                note_parts = []
+                if insufficient:
+                    details = ", ".join(
+                        f"{key} ({history.insufficient_history[key]}/20 sessions)"
+                        for key in sorted(insufficient)
+                    )
+                    note_parts.append(f"History is still building for {details}")
+                if retry_symbols:
+                    note_parts.append(
+                        f"{len(retry_symbols)} other symbol(s) will be retried in 5 minutes "
+                        f"(last error: {history.last_error or 'no history returned'})"
+                    )
+                hub.analytics_note = (
+                    " ".join(note_parts) + "."
+                )
+            else:
+                hub.analytics_note = ""
         except Exception:  # noqa: BLE001
             log.exception("analytics refresh crashed")
-        await asyncio.sleep(ANALYTICS_REFRESH_SECONDS if hub.analytics else 300)
+            retry_symbols.update(key for key, _ in items if key not in hub.analytics)
+        await asyncio.sleep(300 if retry_symbols else ANALYTICS_REFRESH_SECONDS)
 
 
 async def backtest_loop() -> None:
     """Re-runs the signal backtest on the candles the analytics loop has cached. CPU work runs off the event loop."""
     while True:
         await asyncio.sleep(60)
-        if len(history.candle_cache) < 20:
+        minimum_coverage = max(20, int(len(STOCK_KEYS_FOR_HISTORY) * 0.9))
+        if hub.analytics_updated_at == 0 or len(history.candle_cache) < minimum_coverage:
             continue
         try:
             snapshot = dict(history.candle_cache)
@@ -530,6 +707,7 @@ async def require_key(request: Request) -> None:
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
+    await refresh_official_universe()
     loop = asyncio.get_running_loop()
     tasks: List[asyncio.Task] = [
         asyncio.create_task(hub.flush_loop()),
@@ -568,7 +746,7 @@ async def lifespan(_: FastAPI):
                 pass
 
 
-app = FastAPI(title="MarketMind", lifespan=lifespan)
+app = FastAPI(title="SignalDesk", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 
@@ -577,11 +755,16 @@ async def health() -> Dict[str, Any]:
     age = None if hub.last_tick_at == 0 else round(time.time() - hub.last_tick_at, 2)
     return {
         **hub.status(),
+        "universe_constituents": len(NIFTY500_TICKERS),
+        "fyers_stream_equities": sum(key.endswith(".NS") for key in FYERS_TO_KEY.values()),
         "subscribed_symbols": len(ALL_FYERS_SYMBOLS),
         "symbols_with_data": len(hub.latest),
         "symbols_with_analytics": len(hub.analytics),
         "history_last_error": history.last_error,
         "history_symbols_cached": len(history.candle_cache),
+        "seconds_since_analytics_refresh": (
+            None if hub.analytics_updated_at == 0 else round(time.time() - hub.analytics_updated_at, 2)
+        ),
         "backtest_ready": hub.backtest is not None,
         "news_last_error": news.last_error,
         "auth_required": bool(API_KEY),
@@ -629,7 +812,7 @@ async def lookup(symbol: str, request: Request) -> Dict[str, Any]:
     if tick is None:
         tick = await fetch_extra_tick(key)
     if tick is None:
-        raise HTTPException(status_code=404, detail=f"No live quote found for {sym} on NSE.")
+        raise HTTPException(status_code=404, detail=f"No quote was returned for {sym} on NSE.")
     name = str(tick.pop("name", name))
 
     if key not in ALL_KEYS:
@@ -640,7 +823,14 @@ async def lookup(symbol: str, request: Request) -> Dict[str, Any]:
     ana = hub.analytics.get(key)
     if ana is None:
         try:
-            ana = await asyncio.wait_for(history.analytics_for(key, sym), timeout=25)
+            ana = await asyncio.wait_for(
+                history.analytics_for(
+                    KEY_TO_YAHOO.get(key, key),
+                    sym,
+                    STOCK_HISTORY_SERIES.get(key, "EQ"),
+                ),
+                timeout=25,
+            )
         except Exception as exc:  # noqa: BLE001
             log.info("analytics for %s unavailable: %s", key, str(exc)[:80])
             ana = None
@@ -662,6 +852,7 @@ async def market_socket(ws: WebSocket) -> None:
     hub.clients.add(ws)
     try:
         await ws.send_text(json.dumps({"type": "hello", **hub.status()}))
+        await ws.send_text(json.dumps({"type": "universe", "data": UNIVERSE_METADATA}, separators=(",", ":")))
         if hub.latest:
             await ws.send_text(json.dumps({"type": "snapshot", "data": hub.latest}, separators=(",", ":")))
         if hub.analytics:

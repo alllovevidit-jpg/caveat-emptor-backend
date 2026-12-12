@@ -41,10 +41,10 @@ export const StockAnalysisCard: React.FC = () => {
     try {
       const response = await fetch(`http://127.0.0.1:8002/api/analysis/${ticker}?account_size=${accountSize}`);
       if (!response.ok) throw new Error('Failed to fetch institutional analysis');
-      const result = await response.json();
+      const result: AnalysisData = await response.json();
       setData(result);
-    } catch (err: any) {
-      setError(err.message || 'An error occurred');
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setLoading(false);
     }

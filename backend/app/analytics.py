@@ -16,6 +16,7 @@ Short keys sent to the browser (per symbol):
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import time
 from datetime import datetime, timedelta, timezone
@@ -26,6 +27,7 @@ log = logging.getLogger("marketmind.analytics")
 IST = timezone(timedelta(hours=5, minutes=30))
 BENCHMARK = "^NSEI"
 HIST_POINTS = 90
+MIN_ANALYTIC_CANDLES = 20
 
 Candle = Tuple[float, float, float, float]  # (epoch seconds, close, high, low)
 
@@ -218,7 +220,7 @@ def beta_vs(candles: Sequence[Candle], bench: Sequence[Candle], window: int = 12
 
 
 def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optional[Dict[str, Any]]:
-    if len(candles) < 20:
+    if len(candles) < MIN_ANALYTIC_CANDLES:
         return None
     closes = [c for _, c, _, _ in candles]
     last = closes[-1]
@@ -265,6 +267,8 @@ class HistoryFetcher:
         self._yahoo_blocked_until = 0.0
         self.last_error = ""
         self.candle_cache: Dict[str, List[Candle]] = {}  # kept for the backtest
+        self.latest_candle_counts: Dict[str, int] = {}
+        self.insufficient_history: Dict[str, int] = {}
 
     async def _ensure(self) -> Any:
         if self._client is None:
@@ -280,7 +284,7 @@ class HistoryFetcher:
             raise RuntimeError(f"Yahoo history HTTP {resp.status_code}")
         return parse_chart(resp.json())
 
-    async def _nse_candles(self, symbol: str) -> List[Candle]:
+    async def _nse_candles(self, symbol: str, series: str = "EQ") -> List[Candle]:
         if self._nse_get is None:
             raise RuntimeError("no NSE history source configured")
         today = datetime.now(IST).date()
@@ -288,14 +292,16 @@ class HistoryFetcher:
             "/api/historical/cm/equity",
             {
                 "symbol": symbol,
-                "series": '["EQ"]',
+                "series": json.dumps([series]),
                 "from": (today - timedelta(days=365)).strftime("%d-%m-%Y"),
                 "to": today.strftime("%d-%m-%Y"),
             },
         )
         return parse_nse_history(payload)
 
-    async def candles(self, yahoo_symbol: str, nse_symbol: Optional[str] = None) -> List[Candle]:
+    async def candles(
+        self, yahoo_symbol: str, nse_symbol: Optional[str] = None, nse_series: str = "EQ"
+    ) -> List[Candle]:
         """Yahoo first; if it fails (or has been failing), NSE's own historical endpoint."""
         if time.time() >= self._yahoo_blocked_until:
             try:
@@ -311,7 +317,7 @@ class HistoryFetcher:
                     self._yahoo_fail_streak = 0
         if nse_symbol and self._nse_get is not None:
             try:
-                out = await self._nse_candles(nse_symbol)
+                out = await self._nse_candles(nse_symbol, nse_series)
                 if out:
                     return out
             except Exception as exc:  # noqa: BLE001
@@ -329,15 +335,22 @@ class HistoryFetcher:
                 self._bench = []
         return self._bench
 
-    async def analytics_for(self, yahoo_symbol: str, nse_symbol: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    async def analytics_for(
+        self, yahoo_symbol: str, nse_symbol: Optional[str] = None, nse_series: str = "EQ"
+    ) -> Optional[Dict[str, Any]]:
         bench = await self.benchmark()
-        candles = await self.candles(yahoo_symbol, nse_symbol)
+        candles = await self.candles(yahoo_symbol, nse_symbol, nse_series)
+        self.latest_candle_counts[yahoo_symbol] = len(candles)
         if candles:
             self.candle_cache[yahoo_symbol] = candles
         return build_analytics(candles, bench)
 
     async def fetch_many(
-        self, key_to_yahoo: Dict[str, str], concurrency: int = 4, gap: float = 0.25
+        self,
+        key_to_yahoo: Dict[str, str],
+        concurrency: int = 4,
+        gap: float = 0.25,
+        series_by_key: Optional[Dict[str, str]] = None,
     ) -> Dict[str, Dict[str, Any]]:
         out: Dict[str, Dict[str, Any]] = {}
         sem = asyncio.Semaphore(concurrency)
@@ -346,11 +359,23 @@ class HistoryFetcher:
             async with sem:
                 try:
                     nse_sym = key[:-3] if key.endswith(".NS") else None
-                    result = await self.analytics_for(ysym, nse_sym)
+                    nse_series = (series_by_key or {}).get(key, "EQ")
+                    result = await self.analytics_for(ysym, nse_sym, nse_series)
                     if result is not None:
                         out[key] = result
+                        self.insufficient_history.pop(key, None)
+                    elif 0 < self.latest_candle_counts.get(ysym, 0) < MIN_ANALYTIC_CANDLES:
+                        self.insufficient_history[key] = self.latest_candle_counts[ysym]
+                        self.last_error = (
+                            f"{ysym}: {self.latest_candle_counts[ysym]}/{MIN_ANALYTIC_CANDLES} "
+                            "daily candles; technical indicators need at least 20"
+                        )
+                    else:
+                        self.insufficient_history.pop(key, None)
+                        self.last_error = f"{ysym}: no history returned by Yahoo or NSE"
                 except Exception as exc:  # noqa: BLE001
-                    self.last_error = str(exc)[:120]
+                    self.insufficient_history.pop(key, None)
+                    self.last_error = f"{ysym}: {str(exc)[:100]}"
                 await asyncio.sleep(gap)
 
         await asyncio.gather(*(one(k, y) for k, y in key_to_yahoo.items()))
