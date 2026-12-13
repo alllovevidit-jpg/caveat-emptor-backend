@@ -106,11 +106,11 @@ export function AboutSection() {
             <OwnerCrest initials="VP" variant="primary" />
             <div className="owner-meta">
               <strong className="owner-name">Vidit Pandey</strong>
-              <span className="owner-role">Owner · Lead Coder (with Vedant Shekhar Tripathi, Co-Owner)</span>
+              <span className="owner-role">Owner · Lead Coder</span>
             </div>
           </div>
           <p>
-            Contact: <a className="link" href="mailto:[YOUR_EMAIL_HERE]">[YOUR_EMAIL_HERE]</a>
+            Contact: <a className="link" href="mailto:alllovevidit@gmail.com">alllovevidit@gmail.com</a>
           </p>
           <div className="owner-links">
             <a
@@ -138,6 +138,27 @@ export function AboutSection() {
               rel="noreferrer"
             >
               Report a data issue <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+          <div className="owner-head" style={{ marginTop: "16px" }}>
+            <OwnerCrest initials="VT" />
+            <div className="owner-meta">
+              <strong className="owner-name">Vedant Shekhar Tripathi</strong>
+              <span className="owner-role">Co-Owner</span>
+            </div>
+          </div>
+          <p>
+            Contact: <a className="link" href="mailto:vedantshekhartripathi@gmail.com">vedantshekhartripathi@gmail.com</a>
+          </p>
+          <div className="owner-links">
+            <a
+              className="owner-link"
+              href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="View Vedant Shekhar Tripathi's LinkedIn profile (opens in a new tab)"
+            >
+              LinkedIn <span aria-hidden="true">↗</span>
             </a>
           </div>
         </article>

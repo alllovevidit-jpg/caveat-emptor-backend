@@ -3,8 +3,7 @@
   position: sticky;
   top: 0;
   z-index: var(--z-ribbon);
-  background: rgba(11, 15, 23, 0.92);
-  backdrop-filter: blur(12px);
+  background: rgba(11, 15, 23, 0.97);
   border-bottom: 1px solid var(--border);
 }
 
@@ -136,8 +135,7 @@
   position: sticky;
   top: var(--ribbon-h, 37px);
   z-index: var(--z-topbar);
-  background: rgba(15, 21, 35, 0.88);
-  backdrop-filter: blur(14px);
+  background: rgba(15, 21, 35, 0.96);
   border-bottom: 1px solid var(--border);
 }
 
@@ -2345,8 +2343,7 @@
   right: 0;
   z-index: var(--z-dock);
   padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: rgba(11, 15, 23, 0.94);
-  backdrop-filter: blur(14px);
+  background: rgba(11, 15, 23, 0.97);
   border-top: 1px solid var(--border-strong);
 }
 

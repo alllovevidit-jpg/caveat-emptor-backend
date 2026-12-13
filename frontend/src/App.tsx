@@ -36,11 +36,13 @@ import {
   summarizePortfolio,
 } from "./lib/quant";
 import type {
+  Analytics,
   CustomStock,
   Group,
   HistoryPoint,
   Holding,
   JournalEntry,
+  Quote,
   Row,
   Signal,
   SignalFilter,
@@ -80,6 +82,22 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
       </div>
     );
   }
+}
+
+// Reuse the same Row object while a stock's own data is unchanged so memoized tiles skip re-rendering on unrelated ticks.
+const ROW_CACHE = new Map<string, { stock: Stock; quote: Quote | undefined; ana: Analytics | undefined; row: Row }>();
+function rowFor(stock: Stock, quote: Quote | undefined, ana: Analytics | undefined): Row {
+  const hit = ROW_CACHE.get(stock.symbol);
+  if (hit && hit.stock === stock && hit.quote === quote && hit.ana === ana) return hit.row;
+  const row: Row = {
+    stock,
+    quote,
+    price: quote?.ltp ?? 0,
+    pct: quote?.changePct ?? 0,
+    signal: computeSignal(quote, ana),
+  };
+  ROW_CACHE.set(stock.symbol, { stock, quote, ana, row });
+  return row;
 }
 
 function SignalDeskApp() {
@@ -230,26 +248,16 @@ function SignalDeskApp() {
     return [...extras, ...baseUniverse];
   }, [baseUniverse, custom]);
 
+  const rows: Row[] = useMemo(
+    () => stocks.map((stock) => rowFor(stock, quotes[stock.symbol], analytics[stock.symbol])),
+    [stocks, quotes, analytics]
+  );
+
   const signals = useMemo(() => {
     const out: Record<string, Signal | null> = {};
-    for (const st of stocks) out[st.symbol] = computeSignal(quotes[st.symbol], analytics[st.symbol]);
+    for (const r of rows) out[r.stock.symbol] = r.signal;
     return out;
-  }, [stocks, quotes, analytics]);
-
-  const rows: Row[] = useMemo(
-    () =>
-      stocks.map((stock) => {
-        const quote = quotes[stock.symbol];
-        return {
-          stock,
-          quote,
-          price: quote?.ltp ?? 0,
-          pct: quote?.changePct ?? 0,
-          signal: signals[stock.symbol],
-        };
-      }),
-    [stocks, quotes, signals]
-  );
+  }, [rows]);
 
   const watchSet = useMemo(() => new Set(watch), [watch]);
   const summary = useMemo(() => summarizePortfolio(holdings, quotes, stocks), [holdings, quotes, stocks]);

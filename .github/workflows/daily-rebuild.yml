@@ -1,0 +1,12 @@
+# Rebuilds the site daily so lastmod dates refresh and Google sees an active site.
+# Create a Deploy Hook in Vercel (Project > Settings > Git > Deploy Hooks) and
+# save its URL as the repo secret VERCEL_DEPLOY_HOOK.
+name: daily-rebuild
+on:
+  schedule: [{ cron: "30 11 * * 1-5" }]  # 17:00 IST, weekdays
+  workflow_dispatch:
+jobs:
+  trigger:
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS -X POST "${{ secrets.VERCEL_DEPLOY_HOOK }}"

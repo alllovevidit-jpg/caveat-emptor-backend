@@ -1,0 +1,130 @@
+// Runs after `vite build`. Generates static, crawlable HTML for every NIFTY 500
+// stock and sector, plus sitemap.xml and robots.txt, into dist/.
+// Usage: SITE_URL=https://yourdomain.com node scripts/generate-seo.mjs
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, "..");
+const DIST = path.join(ROOT, "dist");
+const CSV = path.resolve(ROOT, "../backend/app/nifty500_universe.csv");
+const SITE = (process.env.SITE_URL || "https://market-mind-backend-nine.vercel.app").replace(/\/$/, "");
+const BRAND = "SignalDesk";
+const TODAY = new Date().toISOString().slice(0, 10);
+
+const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const slug = (s) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+
+function parseCsv(text) {
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === ",") { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); cur = ""; if (row.some(Boolean)) rows.push(row); row = []; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+
+const [header, ...data] = parseCsv(fs.readFileSync(CSV, "utf8"));
+const col = (n) => header.findIndex((h) => h.trim().toLowerCase() === n);
+const iName = col("company name"), iInd = col("industry"), iSym = col("symbol"), iIsin = col("isin code");
+const stocks = data.filter((r) => r[iSym]).map((r) => ({
+  name: r[iName].trim(), industry: r[iInd].trim(), symbol: r[iSym].trim(), isin: (r[iIsin] || "").trim(),
+})).map((s) => ({ ...s, slug: slug(s.symbol), sector: slug(s.industry) }));
+
+const sectors = {};
+for (const s of stocks) (sectors[s.sector] ||= { name: s.industry, slug: s.sector, stocks: [] }).stocks.push(s);
+
+const CSS = `:root{color-scheme:dark light;--bg:#070b12;--fg:#e6edf6;--mut:#8fa0b6;--card:#0f1623;--line:#1d2a3d;--acc:#4da3ff}
+@media(prefers-color-scheme:light){:root{--bg:#f6f8fb;--fg:#0b1220;--mut:#52627a;--card:#fff;--line:#dbe3ee;--acc:#0b63d1}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:860px;margin:0 auto;padding:24px 16px 64px}a{color:var(--acc)}nav.bc{font-size:14px;color:var(--mut)}
+h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.2;margin:.6em 0 .3em}h2{margin-top:1.8em;font-size:1.25rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
+.cta{display:inline-block;background:var(--acc);color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600}
+table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px}
+.grid{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.grid a{display:block;padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-size:14px}
+.note{font-size:13px;color:var(--mut)}footer{margin-top:40px}details{margin:8px 0}summary{cursor:pointer;font-weight:600}`;
+
+const DISCLAIMER = `${BRAND} is an educational research dashboard, not a SEBI-registered investment adviser or research analyst. Nothing here is investment advice or a recommendation to buy or sell any security. Data may be delayed or incomplete; verify with official exchange sources before making decisions.`;
+
+function layout({ title, desc, path: p, body, jsonld }) {
+  const url = `${SITE}${p}`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}">
+<meta name="theme-color" content="#070b12"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
+<meta name="twitter:card" content="summary"><style>${CSS}</style>
+<script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script></head>
+<body><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a></p></footer></main></body></html>`;
+}
+
+const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: `${SITE}${u}` })) });
+const write = (rel, html) => { const f = path.join(DIST, rel, "index.html"); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html); };
+
+function stockPage(s) {
+  const sec = sectors[s.sector];
+  const peers = sec.stocks.filter((x) => x.symbol !== s.symbol).slice(0, 12);
+  const p = `/stocks/${s.slug}/`;
+  const title = `${s.name} (${s.symbol}) Stock Analysis, Technical Signals & Price Action | ${BRAND}`;
+  const desc = `Track ${s.name} (NSE: ${s.symbol}), a NIFTY 500 ${s.industry} stock. View price action, technical indicators, and market breadth context on ${BRAND}.`;
+  const faqs = [
+    [`What is ${s.symbol}?`, `${s.symbol} is the NSE trading symbol of ${s.name}, a constituent of the NIFTY 500 index in the ${s.industry} industry group${s.isin ? `, with ISIN ${s.isin}` : ""}.`],
+    [`Which sector is ${s.name} in?`, `${s.name} is classified under ${s.industry}. ${BRAND} lists ${sec.stocks.length} NIFTY 500 stocks in this group.`],
+    [`How do I see technical signals for ${s.symbol}?`, `Open the ${BRAND} dashboard and search for ${s.symbol}. Indicators are computed from daily candles and require at least 20 days of history, so newly listed stocks may not show signals yet.`],
+    [`Is ${BRAND} investment advice?`, `No. ${BRAND} is an educational research tool and does not recommend buying or selling any security.`],
+  ];
+  const jsonld = { "@context": "https://schema.org", "@graph": [
+    { "@type": "WebPage", name: title, url: `${SITE}${p}`, description: desc, dateModified: TODAY, isPartOf: { "@type": "WebSite", name: BRAND, url: SITE } },
+    crumbs([["Home", "/"], ["Stocks", "/stocks/"], [sec.name, `/sectors/${sec.slug}/`], [s.name, p]]),
+    { "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
+  ] };
+  const body = `<nav class="bc"><a href="/">Home</a> › <a href="/stocks/">Stocks</a> › <a href="/sectors/${sec.slug}/">${esc(sec.name)}</a></nav>
+<h1>${esc(s.name)} (${esc(s.symbol)}) — Stock Analysis</h1>
+<p>${esc(s.name)} trades on the NSE as <strong>${esc(s.symbol)}</strong> and is part of the NIFTY 500 in the <a href="/sectors/${sec.slug}/">${esc(sec.name)}</a> industry group. Use ${BRAND} to follow its price action, technical indicators and how it sits within overall market breadth.</p>
+<p><a class="cta" href="/?symbol=${encodeURIComponent(s.symbol)}">Open ${esc(s.symbol)} on the live dashboard</a></p>
+<div class="card"><table><tr><th>Company</th><td>${esc(s.name)}</td></tr><tr><th>NSE symbol</th><td>${esc(s.symbol)}</td></tr><tr><th>Industry</th><td>${esc(s.industry)}</td></tr>${s.isin ? `<tr><th>ISIN</th><td>${esc(s.isin)}</td></tr>` : ""}<tr><th>Index</th><td>NIFTY 500</td></tr></table></div>
+<h2>Other ${esc(sec.name)} stocks in the NIFTY 500</h2><ul class="grid">${peers.map((x) => `<li><a href="/stocks/${x.slug}/">${esc(x.symbol)}</a></li>`).join("")}</ul>
+<p><a href="/sectors/${sec.slug}/">See all ${sec.stocks.length} ${esc(sec.name)} stocks →</a></p>
+<h2>Frequently asked questions</h2>${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}`;
+  write(`stocks/${s.slug}`, layout({ title, desc, path: p, body, jsonld }));
+}
+
+function sectorPage(sec) {
+  const p = `/sectors/${sec.slug}/`;
+  const title = `${sec.name} Stocks in the NIFTY 500 (${sec.stocks.length} companies) | ${BRAND}`;
+  const desc = `Browse all ${sec.stocks.length} NIFTY 500 stocks in ${sec.name}. Explore price action and technical signals for each on ${BRAND}.`;
+  const jsonld = { "@context": "https://schema.org", "@graph": [
+    { "@type": "CollectionPage", name: title, url: `${SITE}${p}`, description: desc },
+    crumbs([["Home", "/"], ["Sectors", "/sectors/"], [sec.name, p]]),
+    { "@type": "ItemList", itemListElement: sec.stocks.map((s, i) => ({ "@type": "ListItem", position: i + 1, url: `${SITE}/stocks/${s.slug}/`, name: s.name })) },
+  ] };
+  const body = `<nav class="bc"><a href="/">Home</a> › <a href="/sectors/">Sectors</a></nav><h1>${esc(sec.name)} stocks in the NIFTY 500</h1>
+<p>${sec.stocks.length} NIFTY 500 companies are classified under ${esc(sec.name)}. Select one to see its profile and open it on the live dashboard.</p>
+<div class="card"><table>${sec.stocks.map((s) => `<tr><td><a href="/stocks/${s.slug}/">${esc(s.name)}</a></td><td>${esc(s.symbol)}</td></tr>`).join("")}</table></div>`;
+  write(`sectors/${sec.slug}`, layout({ title, desc, path: p, body, jsonld }));
+}
+
+function indexPages() {
+  const secList = Object.values(sectors).sort((a, b) => b.stocks.length - a.stocks.length);
+  write("sectors", layout({ title: `NIFTY 500 Sectors | ${BRAND}`, desc: `All ${secList.length} industry groups in the NIFTY 500 with their constituent stocks.`, path: "/sectors/",
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: "NIFTY 500 Sectors", url: `${SITE}/sectors/` },
+    body: `<h1>NIFTY 500 sectors</h1><div class="card"><table>${secList.map((s) => `<tr><td><a href="/sectors/${s.slug}/">${esc(s.name)}</a></td><td>${s.stocks.length} stocks</td></tr>`).join("")}</table></div>` }));
+  const sorted = [...stocks].sort((a, b) => a.name.localeCompare(b.name));
+  write("stocks", layout({ title: `All NIFTY 500 Stocks A–Z | ${BRAND}`, desc: `Complete list of ${stocks.length} NIFTY 500 constituents with symbols and sectors.`, path: "/stocks/",
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: "NIFTY 500 stocks", url: `${SITE}/stocks/` },
+    body: `<h1>All NIFTY 500 stocks (A–Z)</h1><ul class="grid">${sorted.map((s) => `<li><a href="/stocks/${s.slug}/" title="${esc(s.name)}">${esc(s.symbol)}</a></li>`).join("")}</ul>` }));
+}
+
+if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
+stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
+
+const urls = ["/", "/stocks/", "/sectors/", ...Object.keys(sectors).map((k) => `/sectors/${k}/`), ...stocks.map((s) => `/stocks/${s.slug}/`)];
+fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("\n")}\n</urlset>\n`);
+fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
+console.log(`SEO: ${stocks.length} stock pages, ${Object.keys(sectors).length} sector pages, ${urls.length} sitemap URLs -> ${SITE}`);
