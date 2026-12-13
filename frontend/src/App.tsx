@@ -98,7 +98,6 @@ function SignalDeskApp() {
   const [showPortfolio, setShowPortfolio] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [activeChapter, setActiveChapter] = useState<"overview" | "market" | "evidence" | "about">("overview");
-  const scrollProgressRef = useRef<HTMLDivElement | null>(null);
   const headerHeightRef = useRef<number>(96);
 
   const [lookupInput, setLookupInput] = useState("");
@@ -137,12 +136,6 @@ function SignalDeskApp() {
     let raf = 0;
     const updateScroll = () => {
       raf = 0;
-      const doc = document.documentElement;
-      const maxScroll = Math.max(1, doc.scrollHeight - window.innerHeight);
-      const ratio = Math.min(1, Math.max(0, window.scrollY / maxScroll));
-      if (scrollProgressRef.current) {
-        scrollProgressRef.current.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      }
       const sections: Array<["overview" | "market" | "evidence" | "about", string]> = [
         ["about", "about"],
         ["evidence", "signal-track-record"],
@@ -526,7 +519,7 @@ function SignalDeskApp() {
   return (
     <div className="app">
       <div className="scroll-progress-track" aria-hidden="true">
-        <div className="scroll-progress-bar" ref={scrollProgressRef} />
+        <div className="scroll-progress-bar" />
       </div>
 
       <MarketRibbon quotes={quotes} status={status} waking={waking} feed={feed} now={now} />
@@ -635,7 +628,7 @@ function SignalDeskApp() {
           </aside>
 
           <section className="center" aria-label="Stock screener">
-            <div className="controls">
+            <div className="controls reveal">
               <div className="tabs" role="tablist" aria-label="Signal filter">
                 <button
                   role="tab"

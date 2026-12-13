@@ -78,7 +78,7 @@ export function MarketPulse({
   const decPct = fmtNum((declines / sum) * 100, 1);
 
   return (
-    <section className="pulse hero-enter" id="market-overview" aria-label="Market breadth">
+    <section className="pulse reveal" id="market-overview" aria-label="Market breadth">
       <div className="pulse-main">
         <div className="hero-copy">
           <div className="pulse-kicker">

@@ -2,7 +2,7 @@ import { OwnerCrest } from "./BrandPrimitives";
 
 export function AboutSection() {
   return (
-    <section className="panel about-panel" id="about" aria-labelledby="about-title" data-reveal="">
+    <section className="panel about-panel reveal" id="about" aria-labelledby="about-title">
       <div className="about-copy">
         <span className="section-eyebrow">ABOUT SIGNALDESK · COLLABORATIVE STUDENT PROJECT</span>
         <h2 id="about-title">Built by students, for clear market context.</h2>
@@ -83,7 +83,7 @@ export function AboutSection() {
 
 export function DisclaimerFooter() {
   return (
-    <footer className="site-foot" role="contentinfo" aria-label="Risk disclaimer" data-reveal="">
+    <footer className="site-foot reveal" role="contentinfo" aria-label="Risk disclaimer">
       <div className="disclaimer-card">
         <div className="disclaimer-head">
           <span className="disclaimer-eyebrow">IMPORTANT DISCLAIMER · INVEST AT YOUR OWN RISK</span>

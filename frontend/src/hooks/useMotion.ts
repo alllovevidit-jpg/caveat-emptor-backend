@@ -61,27 +61,27 @@ export function useAnimatedNumber(target: number, durationMs = 520): number {
 }
 
 /**
- * Attaches IntersectionObserver to [data-reveal] elements for crisp staggered entrance
- * without layout shifts or clip-path artifacts.
+ * Attaches a single IntersectionObserver (threshold 0.15) to `.reveal` section containers,
+ * adding `.is-visible` once and unobserving immediately.
  */
 export function useScrollReveal(): void {
   useEffect(() => {
-    const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    const targets = Array.from(document.querySelectorAll<HTMLElement>(".reveal"));
     if (targets.length === 0) return;
     if (typeof IntersectionObserver === "undefined" || prefersReducedMotion()) {
-      for (const el of targets) el.setAttribute("data-reveal", "in");
+      for (const el of targets) el.classList.add("is-visible");
       return;
     }
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (entry.isIntersecting) {
-            entry.target.setAttribute("data-reveal", "in");
+            entry.target.classList.add("is-visible");
             io.unobserve(entry.target);
           }
         }
       },
-      { threshold: 0.06, rootMargin: "0px 0px -24px 0px" }
+      { threshold: 0.15 }
     );
     for (const el of targets) io.observe(el);
     return () => io.disconnect();

@@ -83,16 +83,6 @@ export const Tile = memo(function Tile({
       tabIndex={0}
       aria-label={`${stock.name}${live ? `, ${fmtINR(price)} rupees, ${fmtPct(pct)}` : ", waiting for price"}`}
       onClick={() => onOpen(stock.symbol)}
-      onPointerMove={(event) => {
-        if (event.pointerType === "touch") return;
-        const bounds = event.currentTarget.getBoundingClientRect();
-        event.currentTarget.style.setProperty("--pointer-x", `${event.clientX - bounds.left}px`);
-        event.currentTarget.style.setProperty("--pointer-y", `${event.clientY - bounds.top}px`);
-      }}
-      onPointerLeave={(event) => {
-        event.currentTarget.style.removeProperty("--pointer-x");
-        event.currentTarget.style.removeProperty("--pointer-y");
-      }}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
           e.preventDefault();

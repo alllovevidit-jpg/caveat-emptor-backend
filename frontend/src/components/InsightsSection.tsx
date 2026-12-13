@@ -14,7 +14,7 @@ export function MoverList({
   onPick: (symbol: string) => void;
 }) {
   return (
-    <section className="panel" data-reveal="">
+    <section className="panel reveal">
       <h2 className="panel-title">{title}</h2>
       {rows.length === 0 && <div className="muted small">{empty}</div>}
       <ul className="movers">
@@ -48,7 +48,7 @@ export function SectorBars({
 }) {
   const max = Math.max(1, ...items.map((i) => Math.abs(i.avg ?? 0)));
   return (
-    <section className="panel" data-reveal="">
+    <section className="panel reveal">
       <h2 className="panel-title">Sector performance</h2>
       <ul className="sbars">
         {items.map((i) => (
@@ -81,7 +81,7 @@ export function SectorBars({
 
 export function ActiveList({ rows, onPick }: { rows: Row[]; onPick: (symbol: string) => void }) {
   return (
-    <section className="panel" data-reveal="">
+    <section className="panel reveal">
       <h2 className="panel-title">Most traded today</h2>
       {rows.length === 0 && <div className="muted small">Waiting for volume data.</div>}
       <ul className="movers">
@@ -107,7 +107,7 @@ export function ActiveList({ rows, onPick }: { rows: Row[]; onPick: (symbol: str
 export function TrackRecordPanel({ data, error }: { data: Backtest | null; error: string }) {
   const rows = ["STRONG BUY", "ACCUMULATE", "HOLD", "SELL / BOOK PROFIT"];
   return (
-    <section className="panel" id="signal-track-record" data-reveal="">
+    <section className="panel reveal" id="signal-track-record">
       <h2 className="panel-title">Signal track record</h2>
       {!data && <p className="muted small">{error || "Loading..."} The backtest needs the price history to finish loading first.</p>}
       {data && (
@@ -211,7 +211,7 @@ export function DataHealthPanel({
       : "Closed";
 
   return (
-    <section className="panel" data-reveal="">
+    <section className="panel reveal">
       <h2 className="panel-title">Data &amp; methodology</h2>
       <ul className="health">
         <li>
