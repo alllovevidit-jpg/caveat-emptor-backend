@@ -55,7 +55,7 @@ export function WorkbenchView({
   const nowMs = useClock();
   const { stock, quote, signal } = stockRow;
   const { items: newsItems, loading: newsLoading, error: newsError } = useNews(stock.symbol, stock.name);
-  const [span, setSpan] = useState<"1d" | "1w" | "1m" | "all">("1m");
+  const [pickedSpan, setSpan] = useState<"1d" | "1w" | "1m" | "3m" | null>(null);
   const [showData, setShowData] = useState(false);
   const [histLoading, setHistLoading] = useState(false);
   const [histError, setHistError] = useState<string | null>(null);
@@ -64,25 +64,31 @@ export function WorkbenchView({
   const [orderFeedback, setOrderFeedback] = useState("");
 
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
+  const span: "1d" | "1w" | "1m" | "3m" = pickedSpan ?? (hist.length >= 60 ? "3m" : hist.length >= 2 ? "1m" : "1d");
 
   useEffect(() => {
     if (hist.length >= 2) return;
     let alive = true;
-    const id = window.setTimeout(() => {
+    let retryTimer: number | undefined;
+    const attempt = (allowRetry: boolean) => {
       if (!alive) return;
       setHistLoading(true);
       setHistError(null);
       onEnsureHistory(stock.symbol)
         .catch((e: unknown) => {
-          if (alive) setHistError(e instanceof Error ? e.message : "Could not fetch price history.");
+          if (!alive) return;
+          setHistError(e instanceof Error ? e.message : "Could not fetch price history.");
+          if (allowRetry) retryTimer = window.setTimeout(() => attempt(false), 4000);
         })
         .finally(() => {
           if (alive) setHistLoading(false);
         });
-    }, 0);
+    };
+    const id = window.setTimeout(() => attempt(true), 0);
     return () => {
       alive = false;
       window.clearTimeout(id);
+      if (retryTimer) window.clearTimeout(retryTimer);
     };
   }, [stock.symbol, hist.length, onEnsureHistory, retrySeq]);
 
@@ -90,7 +96,7 @@ export function WorkbenchView({
   const shownHist = useMemo(() => {
     if (span === "1w") return hist.slice(-5);
     if (span === "1m") return hist.slice(-22);
-    return hist;
+    return hist.slice(-90);
   }, [hist, span]);
 
   const live = Boolean(quote);
@@ -188,19 +194,39 @@ export function WorkbenchView({
               </div>
 
               <div className="ov-chart-tools">
-                <div className="seg seg-small" role="group" aria-label="Chart range">
-                  {(["1d", "1w", "1m", "all"] as const).map((sp) => (
-                    <button
-                      key={sp}
-                      type="button"
-                      className={(sp === "1d" ? effective === "live" : effective === "hist" && span === sp) ? "seg-on" : ""}
-                      aria-pressed={sp === "1d" ? effective === "live" : effective === "hist" && span === sp}
-                      disabled={sp !== "1d" && hist.length < 2}
-                      onClick={() => setSpan(sp)}
-                    >
-                      {sp.toUpperCase()}
-                    </button>
-                  ))}
+                <div
+                  className="seg seg-small"
+                  role="group"
+                  aria-label="Chart range"
+                  onKeyDown={(e) => {
+                    const order = (hist.length >= 2 ? ["1d", "1w", "1m", "3m"] : ["1d"]) as Array<"1d" | "1w" | "1m" | "3m">;
+                    const curIdx = order.indexOf(span);
+                    if (e.key === "ArrowRight" && order.length > 1) {
+                      e.preventDefault();
+                      setSpan(order[(curIdx + 1) % order.length]);
+                    } else if (e.key === "ArrowLeft" && order.length > 1) {
+                      e.preventDefault();
+                      setSpan(order[(curIdx - 1 + order.length) % order.length]);
+                    }
+                  }}
+                >
+                  {(["1d", "1w", "1m", "3m"] as const).map((sp) => {
+                    const disabled = sp !== "1d" && hist.length < 2;
+                    const pressed = sp === "1d" ? effective === "live" : effective === "hist" && span === sp;
+                    return (
+                      <button
+                        key={sp}
+                        type="button"
+                        className={pressed ? "seg-on" : ""}
+                        aria-pressed={pressed}
+                        disabled={disabled}
+                        title={disabled ? "Needs daily history" : undefined}
+                        onClick={() => setSpan(sp)}
+                      >
+                        {sp.toUpperCase()}
+                      </button>
+                    );
+                  })}
                 </div>
                 <button
                   type="button"
@@ -217,7 +243,7 @@ export function WorkbenchView({
               <PriceChart
                 symbolKey={stock.symbol}
                 stockName={stock.name}
-                rangeLabel={span === "1d" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : "1 year"}
+                rangeLabel={span === "1d" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : "3 months"}
                 mode={effective}
                 hist={shownHist}
                 totalHistCount={hist.length}
@@ -229,6 +255,9 @@ export function WorkbenchView({
                 loading={histLoading}
                 error={effective === "hist" ? histError : null}
                 onRetry={() => setRetrySeq((n) => n + 1)}
+                quote={quote}
+                marketOpen={feed.marketOpen}
+                feedNote={feed.note || feed.detail}
               />
             </div>
 

@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { subscribeChart, tickHistory, type ChartPoint } from "../lib/chartBus";
-import { fmtCurrency, fmtDirPct, fmtINR, fmtNum, IST_OFFSET } from "../lib/format";
+import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtINR, fmtNum, IST_OFFSET } from "../lib/format";
+import type { Quote } from "../types/market";
 
 export type ChartMode = "live" | "hist";
 
@@ -26,6 +27,9 @@ export const PriceChart = memo(function PriceChart({
   loading = false,
   error = null,
   onRetry,
+  quote,
+  marketOpen = true,
+  feedNote = "",
 }: {
   symbolKey: string;
   stockName: string;
@@ -41,6 +45,9 @@ export const PriceChart = memo(function PriceChart({
   loading?: boolean;
   error?: string | null;
   onRetry?: () => void;
+  quote?: Quote;
+  marketOpen?: boolean;
+  feedNote?: string;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -79,7 +86,6 @@ export const PriceChart = memo(function PriceChart({
     [mode, liveTicks, hist]
   );
 
-  const hasEnoughHistory = mode === "live" || totalHistCount >= 20;
   const hasData = mode === "live" ? pts.length > 0 : pts.length > 1;
 
   const summaryText = useMemo(() => {
@@ -237,6 +243,21 @@ export const PriceChart = memo(function PriceChart({
         ctx.fillText(fmtNum(v, decimals), w - padR + 8, y);
       }
 
+      // Subtle volume bar in bottom 18% when session volume is available in live mode
+      if (mode === "live" && quote?.volume && quote.volume > 0 && pts.length >= 2) {
+        const volH = ph * 0.18;
+        ctx.save();
+        ctx.fillStyle = `${pal.accent}40`; // ~25% opacity
+        const barW = Math.max(2, Math.min(8, pw / Math.max(pts.length, 16) - 1));
+        for (let i = 0; i < pts.length; i++) {
+          const x = X(pts[i].time) - barW / 2;
+          const rel = i === 0 ? 0.5 : Math.min(1, Math.max(0.15, Math.abs(pts[i].value - pts[i - 1].value) / Math.max(0.01, (hi - lo) * 0.08)));
+          const bh = volH * rel;
+          ctx.fillRect(x, padT + ph - bh, barW, bh);
+        }
+        ctx.restore();
+      }
+
       // Price trajectory (1.75px cyan accent)
       if (pts.length === 1) {
         const py = Y(pts[0].value);
@@ -364,11 +385,16 @@ export const PriceChart = memo(function PriceChart({
         ctx.fill();
         ctx.stroke();
 
-        // Tooltip that never covers (hx, hy) and flips at edges
-        const text = `${fmtCurrency(hp.value)}  (${fmtDirPct(deltaPct)})  ·  ${formatPointDate(hp.time, mode)}`;
+        // Tooltip card that never covers (hx, hy) and flips at edges
+        const dateStr = formatPointDate(hp.time, mode);
+        const line1 = `${dateStr}  ·  Close ${fmtCurrency(hp.value)}`;
+        const line2 = `Change ${fmtDirPct(deltaPct)}${hp.time && mode === "live" && quote?.volume ? `  ·  Vol ${fmtNum(quote.volume)}` : ""}`;
         ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
-        const tw = ctx.measureText(text).width + 20;
-        const th = 24;
+        const tw1 = ctx.measureText(line1).width;
+        ctx.font = "500 12px 'Inter Variable', system-ui, sans-serif";
+        const tw2 = ctx.measureText(line2).width;
+        const tw = Math.max(tw1, tw2) + 22;
+        const th = 42;
         const bx = hx + 12 + tw <= w - padR ? hx + 12 : Math.max(padL, hx - tw - 12);
         const by = hy - th - 10 >= 2 ? hy - th - 10 : Math.min(h - padB - th, hy + 12);
 
@@ -376,13 +402,17 @@ export const PriceChart = memo(function PriceChart({
         ctx.strokeStyle = pal.line;
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(bx, by, tw, th, 6);
+        ctx.roundRect(bx, by, tw, th, 8);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = pal.ink;
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillText(text, bx + 10, by + th / 2);
+        ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
+        ctx.fillStyle = pal.ink;
+        ctx.fillText(line1, bx + 11, by + 13);
+        ctx.font = "500 12px 'Inter Variable', system-ui, sans-serif";
+        ctx.fillStyle = deltaPct >= 0 ? pal.up : pal.down;
+        ctx.fillText(line2, bx + 11, by + 29);
       }
 
     };
@@ -441,7 +471,7 @@ export const PriceChart = memo(function PriceChart({
       canvas.removeEventListener("touchend", onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [mode, pts, stopLabel]);
+  }, [mode, pts, stopLabel, quote?.volume]);
 
   useEffect(() => {
     scheduleRef.current();
@@ -473,13 +503,97 @@ export const PriceChart = memo(function PriceChart({
             )}
           </div>
         ) : !hasData ? (
-          <div className="chart-empty">
-            {mode === "live"
-              ? "Waiting for live ticks…"
-              : !hasEnoughHistory
-                ? "Not enough history yet (needs 20 daily candles)."
-                : "Price history is not loaded for this stock yet."}
-          </div>
+          quote ? (
+            <div className="chart-fallback-range" role="region" aria-label={`${stockName} intraday and 52-week range`}>
+              <div className="range-bar-card">
+                <div className="range-bar-head num">
+                  <span>{marketOpen ? "Today's range" : "Last session range"}</span>
+                  <span className={dirClass(dirOf(quote.changePct))}>
+                    Last {fmtCurrency(quote.ltp)} ({fmtDirPct(quote.changePct)})
+                  </span>
+                </div>
+                {(() => {
+                  const loDay = quote.low > 0 ? quote.low : Math.min(quote.ltp, quote.prevClose || quote.ltp);
+                  const hiDay = quote.high > loDay ? quote.high : Math.max(quote.ltp, quote.prevClose || quote.ltp);
+                  const spanDay = Math.max(0.01, hiDay - loDay);
+                  const ltpPct = Math.min(100, Math.max(0, ((quote.ltp - loDay) / spanDay) * 100));
+                  const pcPct = quote.prevClose > 0 ? Math.min(100, Math.max(0, ((quote.prevClose - loDay) / spanDay) * 100)) : null;
+                  return (
+                    <>
+                      <div className="range-track">
+                        <div className="range-fill" style={{ width: `${ltpPct}%` }} />
+                        {pcPct !== null && (
+                          <span className="range-pin range-pin-prev" style={{ left: `${pcPct}%` }} title={`Prev close ${fmtCurrency(quote.prevClose)}`} />
+                        )}
+                        <span className="range-pin range-pin-ltp" style={{ left: `${ltpPct}%` }} title={`Last ${fmtCurrency(quote.ltp)}`} />
+                      </div>
+                      <div className="range-bar-labels num">
+                        <span>Low {fmtCurrency(loDay)}</span>
+                        {quote.prevClose > 0 && <span className="muted">Prev close {fmtCurrency(quote.prevClose)}</span>}
+                        <span>High {fmtCurrency(hiDay)}</span>
+                      </div>
+                    </>
+                  );
+                })()}
+              </div>
+
+              {quote.y52h != null && quote.y52l != null && quote.y52h > quote.y52l && (
+                <div className="range-bar-card">
+                  <div className="range-bar-head num">
+                    <span>52-week range</span>
+                    <span className="muted">
+                      {fmtNum(((quote.ltp - quote.y52l) / (quote.y52h - quote.y52l)) * 100, 0)}% of 52W span
+                    </span>
+                  </div>
+                  <div className="range-track">
+                    <div
+                      className="range-fill"
+                      style={{ width: `${Math.min(100, Math.max(0, ((quote.ltp - quote.y52l) / (quote.y52h - quote.y52l)) * 100))}%` }}
+                    />
+                    <span
+                      className="range-pin range-pin-ltp"
+                      style={{ left: `${Math.min(100, Math.max(0, ((quote.ltp - quote.y52l) / (quote.y52h - quote.y52l)) * 100))}%` }}
+                    />
+                  </div>
+                  <div className="range-bar-labels num">
+                    <span>52W Low {fmtCurrency(quote.y52l)}</span>
+                    <span>52W High {fmtCurrency(quote.y52h)}</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="range-fallback-foot">
+                <p className="muted small" style={{ margin: 0 }}>
+                  {mode === "live" && !marketOpen && totalHistCount >= 2
+                    ? "The market is closed. Showing the last session's range; select 3M or 1M for daily closes."
+                    : !marketOpen
+                      ? "The market is closed and price history is still loading. Showing last session's range instead."
+                      : "Price history is still loading for this stock. Showing today's range instead."}
+                  {feedNote ? ` (${feedNote})` : ""}
+                </p>
+                {onRetry && (
+                  <button type="button" className="btn btn-ghost" onClick={onRetry}>
+                    Retry
+                  </button>
+                )}
+              </div>
+            </div>
+          ) : (
+            <div className="chart-empty">
+              <span>
+                {loading
+                  ? "Loading price history…"
+                  : mode === "live" && !marketOpen
+                    ? "The market is closed. Waiting for session summary."
+                    : "Price history is still loading for this stock."}
+              </span>
+              {onRetry && !loading && (
+                <button type="button" className="btn btn-ghost" onClick={onRetry}>
+                  Retry
+                </button>
+              )}
+            </div>
+          )
         ) : null}
       </div>
 

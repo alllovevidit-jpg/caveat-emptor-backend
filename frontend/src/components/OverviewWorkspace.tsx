@@ -65,7 +65,7 @@ export function OverviewWorkspace({
   onNavigate: (view: WorkspaceView) => void;
 }) {
   const nowMs = useClock();
-  const [chartSpan, setChartSpan] = useState<"1d" | "1w" | "1m" | "all">("1m");
+  const [pickedChartSpan, setChartSpan] = useState<"1d" | "1w" | "1m" | "3m" | null>(null);
   const [showChartData, setShowChartData] = useState(false);
   const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "turnover" | "extremes">("gainers");
 
@@ -73,11 +73,13 @@ export function OverviewWorkspace({
   const idxQuote = quotes[idxMeta.key];
   const idxAna = analytics[idxMeta.key];
   const idxHist = useMemo(() => idxAna?.hist ?? [], [idxAna?.hist]);
+  const chartSpan: "1d" | "1w" | "1m" | "3m" =
+    pickedChartSpan ?? (idxHist.length >= 60 ? "3m" : idxHist.length >= 2 ? "1m" : "1d");
   const idxEffective: ChartMode = chartSpan === "1d" || idxHist.length < 2 ? "live" : "hist";
   const shownIdxHist = useMemo(() => {
     if (chartSpan === "1w") return idxHist.slice(-5);
     if (chartSpan === "1m") return idxHist.slice(-22);
-    return idxHist;
+    return idxHist.slice(-90);
   }, [idxHist, chartSpan]);
   const idxFreshness = classifyQuoteFreshness(idxQuote, feed, nowMs);
 
@@ -216,18 +218,23 @@ export function OverviewWorkspace({
 
             <div className="ov-chart-tools">
               <div className="seg seg-small" role="group" aria-label="Index chart timeframe">
-                {(["1d", "1w", "1m", "all"] as const).map((sp) => (
-                  <button
-                    key={sp}
-                    type="button"
-                    className={(sp === "1d" ? idxEffective === "live" : idxEffective === "hist" && chartSpan === sp) ? "seg-on" : ""}
-                    aria-pressed={sp === "1d" ? idxEffective === "live" : idxEffective === "hist" && chartSpan === sp}
-                    disabled={sp !== "1d" && idxHist.length < 2}
-                    onClick={() => setChartSpan(sp)}
-                  >
-                    {sp.toUpperCase()}
-                  </button>
-                ))}
+                {(["1d", "1w", "1m", "3m"] as const).map((sp) => {
+                  const disabled = sp !== "1d" && idxHist.length < 2;
+                  const pressed = sp === "1d" ? idxEffective === "live" : idxEffective === "hist" && chartSpan === sp;
+                  return (
+                    <button
+                      key={sp}
+                      type="button"
+                      className={pressed ? "seg-on" : ""}
+                      aria-pressed={pressed}
+                      disabled={disabled}
+                      title={disabled ? "Needs daily history" : undefined}
+                      onClick={() => setChartSpan(sp)}
+                    >
+                      {sp.toUpperCase()}
+                    </button>
+                  );
+                })}
               </div>
               <button
                 type="button"
@@ -244,13 +251,16 @@ export function OverviewWorkspace({
             <PriceChart
               symbolKey={idxMeta.key}
               stockName={idxMeta.label}
-              rangeLabel={chartSpan === "1d" ? "live session" : chartSpan === "1w" ? "1 week" : chartSpan === "1m" ? "1 month" : "1 year"}
+              rangeLabel={chartSpan === "1d" ? "live session" : chartSpan === "1w" ? "1 week" : chartSpan === "1m" ? "1 month" : "3 months"}
               mode={idxEffective}
               hist={shownIdxHist}
               totalHistCount={idxHist.length}
               stop={null}
               sma50={idxAna?.sma50 ?? null}
               showData={showChartData}
+              quote={idxQuote}
+              marketOpen={feed.marketOpen}
+              feedNote={feed.note || feed.detail}
             />
           </div>
 

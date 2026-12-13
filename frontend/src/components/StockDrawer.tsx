@@ -113,7 +113,8 @@ export function StockDrawer({
   useEffect(() => {
     if (!onEnsureHistory || hist.length >= 2) return;
     let alive = true;
-    const id = window.setTimeout(() => {
+    let retryTimer: number | undefined;
+    const attempt = (allowRetry: boolean) => {
       if (!alive) return;
       setHistLoading(true);
       setHistError(null);
@@ -121,25 +122,35 @@ export function StockDrawer({
         .catch((e: unknown) => {
           if (!alive) return;
           setHistError(e instanceof Error ? e.message : "Could not load chart history.");
+          if (allowRetry) {
+            retryTimer = window.setTimeout(() => attempt(false), 4000);
+          }
         })
         .finally(() => {
           if (alive) setHistLoading(false);
         });
-    }, 0);
+    };
+    const id = window.setTimeout(() => attempt(true), 0);
     return () => {
       alive = false;
       window.clearTimeout(id);
+      if (retryTimer) window.clearTimeout(retryTimer);
     };
   }, [stock.symbol, hist.length, onEnsureHistory, histRetryKey]);
 
-  type Range = "1d" | "1w" | "1m";
+  type Range = "1d" | "1w" | "1m" | "3m";
   const [picked, setSpan] = useState<Range | null>(null);
   const [showData, setShowData] = useState(false);
-  const span: Range = picked ?? (hist.length >= 2 ? "1m" : "1d");
-  const rangeDays = span === "1w" ? 5 : 22;
-  const shownHist = useMemo(() => (span === "1d" ? hist : hist.slice(-rangeDays)), [hist, span, rangeDays]);
+  const span: Range = picked ?? (hist.length >= 60 ? "3m" : hist.length >= 2 ? "1m" : "1d");
+  const shownHist = useMemo(() => {
+    if (span === "1d") return hist;
+    if (span === "1w") return hist.slice(-5);
+    if (span === "1m") return hist.slice(-22);
+    return hist.slice(-90);
+  }, [hist, span]);
   const effective: ChartMode = span === "1d" || hist.length < 2 ? "live" : "hist";
-  const rangeLabel = effective === "live" ? "live session" : span === "1w" ? "1 week" : "1 month";
+  const rangeLabel =
+    effective === "live" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : "3 months";
   const stopLevel = row ? row.stopPrice : signal?.stop ?? null;
 
   const range = quote && quote.high > quote.low ? (quote.ltp - quote.low) / (quote.high - quote.low) : 0.5;
@@ -224,34 +235,39 @@ export function StockDrawer({
 
           {/* 2. Chart */}
           <div className="chart-controls-row">
-            <div className="seg seg-small" role="group" aria-label="Chart range">
-              <button
-                type="button"
-                className={effective === "live" ? "seg-on" : ""}
-                aria-pressed={effective === "live"}
-                onClick={() => setSpan("1d")}
-                title="Live ticks since this page opened"
-              >
-                1D
-              </button>
-              <button
-                type="button"
-                className={effective === "hist" && span === "1w" ? "seg-on" : ""}
-                aria-pressed={effective === "hist" && span === "1w"}
-                onClick={() => setSpan("1w")}
-                disabled={hist.length < 2}
-              >
-                1W
-              </button>
-              <button
-                type="button"
-                className={effective === "hist" && span === "1m" ? "seg-on" : ""}
-                aria-pressed={effective === "hist" && span === "1m"}
-                onClick={() => setSpan("1m")}
-                disabled={hist.length < 2}
-              >
-                1M
-              </button>
+            <div
+              className="seg seg-small"
+              role="group"
+              aria-label="Chart range"
+              onKeyDown={(e) => {
+                const order: Range[] = hist.length >= 2 ? ["1d", "1w", "1m", "3m"] : ["1d"];
+                const curIdx = order.indexOf(span);
+                if (e.key === "ArrowRight" && order.length > 1) {
+                  e.preventDefault();
+                  setSpan(order[(curIdx + 1) % order.length]);
+                } else if (e.key === "ArrowLeft" && order.length > 1) {
+                  e.preventDefault();
+                  setSpan(order[(curIdx - 1 + order.length) % order.length]);
+                }
+              }}
+            >
+              {(["1d", "1w", "1m", "3m"] as const).map((sp) => {
+                const disabled = sp !== "1d" && hist.length < 2;
+                const pressed = sp === "1d" ? effective === "live" : effective === "hist" && span === sp;
+                return (
+                  <button
+                    key={sp}
+                    type="button"
+                    className={pressed ? "seg-on" : ""}
+                    aria-pressed={pressed}
+                    disabled={disabled}
+                    onClick={() => setSpan(sp)}
+                    title={disabled ? "Needs daily history" : sp === "1d" ? "Live ticks since this page opened" : `${sp.toUpperCase()} daily closes`}
+                  >
+                    {sp.toUpperCase()}
+                  </button>
+                );
+              })}
             </div>
             <button
               type="button"
@@ -277,6 +293,9 @@ export function StockDrawer({
             loading={histLoading}
             error={effective === "hist" ? histError : null}
             onRetry={() => setHistRetryKey((n) => n + 1)}
+            quote={quote}
+            marketOpen={feed.marketOpen}
+            feedNote={feed.note || feed.detail}
           />
           {effective === "hist" && hist.length > 0 && hist.length < 20 && (
             <p className="muted small chart-note">Not enough history yet (needs 20 daily candles).</p>
@@ -287,7 +306,11 @@ export function StockDrawer({
                 ? `Dashed stop line: your 3.5% trailing stop at ${fmtCurrency(stopLevel)}.`
                 : `Dashed stop line: suggested stop at ${fmtCurrency(stopLevel)}, ${signal?.stopBasis}.`
               : "A stop-loss line appears once price history is loaded."}
-            {effective === "live" && live && !feed.marketOpen ? " The market is closed, so the live chart fills in after 9:15 IST." : ""}
+            {!feed.marketOpen && hist.length >= 2 && effective === "hist"
+              ? " The market is closed. Showing the last 3 months of daily closes."
+              : effective === "live" && live && !feed.marketOpen
+                ? " The market is closed, so intraday ticks begin after 09:15 IST."
+                : ""}
           </p>
 
           {live && (
