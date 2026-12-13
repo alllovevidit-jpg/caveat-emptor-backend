@@ -332,14 +332,18 @@ class NseProvider:
         import httpx
 
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=12.0, follow_redirects=True)
-        if time.time() - self._warmed_at > 240:  # NSE requires cookies from a normal page visit
+            self._client = httpx.AsyncClient(timeout=15.0, follow_redirects=True)
+        if time.time() - self._warmed_at > 180:  # refresh cookies every 3 minutes for high reliability
             try:
-                await self._client.get(self.BASE + "/", headers={**self._headers(), "Accept": "text/html,*/*"})
+                resp = await self._client.get(self.BASE + "/", headers={**self._headers(), "Accept": "text/html,*/*"})
+                if resp.status_code == 200:
+                    self._warmed_at = time.time()
+                else:
+                    log.debug("NSE cookie warm-up returned HTTP %d", resp.status_code)
             except httpx.HTTPError as exc:
-                self._record_failure(f"NSE cookie warm-up failed: {str(exc)[:80]}")
-                raise ProviderError(self.last_error) from exc
-            self._warmed_at = time.time()
+                log.debug("NSE cookie warm-up network notice: %s", str(exc)[:80])
+                # Do not immediately hard fail on cookie warm-up; allow API call attempt which might succeed or trigger clean cooldown
+                self._warmed_at = time.time()
         return self._client
 
     async def _get_json(self, path: str, params: Dict[str, str], respect_cooldown: bool = True) -> Dict[str, Any]:
