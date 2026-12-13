@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AboutSection, DisclaimerFooter } from "./components/AboutSection";
 import { AlertBanner, LookupDock } from "./components/AlertBanner";
 import { BrandLogo } from "./components/BrandPrimitives";
@@ -8,14 +8,15 @@ import {
   DataHealthPanel,
   MoverList,
   SectorBars,
-  TrackRecordPanel,
 } from "./components/InsightsSection";
 import { MarketPulse } from "./components/MarketPulse";
 import { MarketRibbon } from "./components/MarketRibbon";
-import { PortfolioModal } from "./components/PortfolioModal";
 import { StockTable, Tile } from "./components/StockCards";
 import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
+
+const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
+const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { IS_LOCAL_HOST, lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
 import { useDialogFocus, usePersistentState, useScrollReveal } from "./hooks/useMotion";
@@ -605,6 +606,9 @@ function SignalDeskApp() {
   return (
     <div className="app">
       <div className="app-shell" inert={modalActive || undefined}>
+        <a className="skip-link" href="#main-content">
+          Skip to content
+        </a>
         <div className="scroll-progress-track" aria-hidden="true">
           <div className="scroll-progress-bar" />
         </div>
@@ -669,31 +673,32 @@ function SignalDeskApp() {
         </div>
       )}
 
-      <AlertBanner
-        flagged={flaggedSell}
-        held={heldSell}
-        onOpen={open}
-        onShow={() => {
-          setTab("sell");
-          setGroup("All");
-        }}
-      />
+      <main id="main-content" tabIndex={-1}>
+        <AlertBanner
+          flagged={flaggedSell}
+          held={heldSell}
+          onOpen={open}
+          onShow={() => {
+            setTab("sell");
+            setGroup("All");
+          }}
+        />
 
-      <MarketPulse
-        advances={stats.advances}
-        declines={stats.declines}
-        unchanged={stats.unchanged}
-        avg={stats.avg}
-        total={trackedCount}
-        growth={stats.growth}
-        sells={stats.sells}
-        scored={stats.scored}
-        evidence={evidence}
-        feed={feed}
-        onNavigateMarket={navigateToSection}
-      />
+        <MarketPulse
+          advances={stats.advances}
+          declines={stats.declines}
+          unchanged={stats.unchanged}
+          avg={stats.avg}
+          total={trackedCount}
+          growth={stats.growth}
+          sells={stats.sells}
+          scored={stats.scored}
+          evidence={evidence}
+          feed={feed}
+          onNavigateMarket={navigateToSection}
+        />
 
-      <main className="shell">
+        <div className="shell">
         <div className="workspace-grid" id="market-board">
           <aside className="rail" aria-label="Tracked stocks">
             <div className="rail-head">
@@ -745,6 +750,7 @@ function SignalDeskApp() {
           </aside>
 
           <section className="center" aria-label="Stock screener" aria-busy={stats.priced === 0}>
+            <h2 className="sr-only">Stock screener</h2>
             <div className="sr-only" aria-live="polite">
               {loadAnnouncement}
             </div>
@@ -952,7 +958,9 @@ function SignalDeskApp() {
             onPick={(g) => setGroup((cur) => (cur === g ? "All" : g))}
           />
           <ActiveList rows={stats.active} onPick={open} />
-          <TrackRecordPanel data={backtest} error={btError} />
+          <Suspense fallback={<section className="panel" aria-busy="true"><h2 className="panel-title">Signal track record</h2><p className="muted small">Loading track record…</p></section>}>
+            <TrackRecordPanel data={backtest} error={btError} />
+          </Suspense>
           <DataHealthPanel
             feed={feed}
             nowMs={now}
@@ -964,9 +972,10 @@ function SignalDeskApp() {
             stale={feed.stale}
           />
         </aside>
-      </main>
+      </div>
 
       <AboutSection />
+      </main>
       <DisclaimerFooter />
 
         <LookupDock
@@ -1003,24 +1012,26 @@ function SignalDeskApp() {
       )}
 
       {showPortfolio && (
-        <PortfolioModal
-          summary={summary}
-          history={history}
-          stocks={stocks}
-          quotes={quotes}
-          analytics={analytics}
-          signals={signals}
-          journal={journal}
-          histStats={histStats}
-          onTrade={applyTrade}
-          onExport={exportBackup}
-          onImport={importBackup}
-          onClose={() => setShowPortfolio(false)}
-          onOpen={(symbol) => {
-            setShowPortfolio(false);
-            open(symbol);
-          }}
-        />
+        <Suspense fallback={<div className="modal-backdrop" role="status" aria-busy="true"><div className="modal"><p className="muted">Loading portfolio manager…</p></div></div>}>
+          <PortfolioModal
+            summary={summary}
+            history={history}
+            stocks={stocks}
+            quotes={quotes}
+            analytics={analytics}
+            signals={signals}
+            journal={journal}
+            histStats={histStats}
+            onTrade={applyTrade}
+            onExport={exportBackup}
+            onImport={importBackup}
+            onClose={() => setShowPortfolio(false)}
+            onOpen={(symbol) => {
+              setShowPortfolio(false);
+              open(symbol);
+            }}
+          />
+        </Suspense>
       )}
 
       {showHelp && <KeyboardHelpDialog onClose={() => setShowHelp(false)} />}

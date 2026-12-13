@@ -67,6 +67,7 @@ export const StockHeatmap = memo(function StockHeatmap({
 
   return (
     <div className="hm-wrap">
+      <h2 className="sr-only">NIFTY 500 sector heatmap</h2>
       <div className="hm-bar">
         <div className="hm-legend" role="region" aria-label="Heatmap colour scale">
           {LEGEND_STEPS.map((s) => (

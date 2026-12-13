@@ -235,6 +235,7 @@ export function PortfolioModal({
           <input
             list="symbol-list"
             placeholder="Symbol (e.g. RELIANCE)"
+            aria-label="Stock symbol"
             value={symbolInput}
             onChange={(e) => setSymbolInput(e.target.value)}
           />
@@ -245,12 +246,20 @@ export function PortfolioModal({
               </option>
             ))}
           </datalist>
-          <input type="number" min="0" placeholder="Quantity" value={qtyInput} onChange={(e) => setQtyInput(e.target.value)} />
+          <input
+            type="number"
+            min="0"
+            placeholder="Quantity"
+            aria-label="Quantity"
+            value={qtyInput}
+            onChange={(e) => setQtyInput(e.target.value)}
+          />
           <input
             type="number"
             min="0"
             step="0.05"
             placeholder="Average price ₹"
+            aria-label="Average price in rupees"
             value={priceInput}
             onChange={(e) => setPriceInput(e.target.value)}
           />

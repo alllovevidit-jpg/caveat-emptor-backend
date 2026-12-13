@@ -32,7 +32,7 @@ export function FeedPill({ status, waking, feed, now }: { status: ConnStatus; wa
   }
   const quoteTs = feed.lastQuoteAt || feed.updatedAt;
   return (
-    <div className={`feed feed-${tone}`} title={feed.detail || text}>
+    <div className={`feed feed-${tone}`} title={feed.detail || text} role="status" aria-live="polite">
       <span className="feed-dot" />
       <span className="feed-text">{text}</span>
       {status === "live" && quoteTs > 0 && (
