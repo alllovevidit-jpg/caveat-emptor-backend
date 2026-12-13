@@ -8,6 +8,7 @@ import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
 import type { Analytics, FeedState, PortfolioRow, Quote, Signal, Stock } from "../types/market";
 import { ScoreRing, StarIcon, Stat, VerdictChip } from "./BrandPrimitives";
+import { Button, ExternalLink } from "./Button";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PriceChart, type ChartMode } from "./PriceChart";
 
@@ -44,9 +45,7 @@ function NewsList({ symbol, name }: { symbol: string; name: string }) {
       <ul className="news-list">
         {items.map((n) => (
           <li key={n.url}>
-            <a href={n.url} target="_blank" rel="noopener noreferrer">
-              {n.title}
-            </a>
+            <ExternalLink href={n.url}>{n.title}</ExternalLink>
             <span className="muted small">
               {n.source}
               {n.ts ? ` · ${timeAgo(n.ts, now)}` : ""}
@@ -174,19 +173,19 @@ export function StockDrawer({
       >
         <div className="drawer-bar">
           <div className="drawer-nav">
-            <button type="button" className="icon-btn" onClick={() => onStep(-1)} aria-label="Previous stock">
+            <Button variant="icon" size="sm" onClick={() => onStep(-1)} aria-label="Previous stock" title="Previous stock (←)">
               ←
-            </button>
+            </Button>
             <span className="muted small">
               {index + 1} of {count}
             </span>
-            <button type="button" className="icon-btn" onClick={() => onStep(1)} aria-label="Next stock">
+            <Button variant="icon" size="sm" onClick={() => onStep(1)} aria-label="Next stock" title="Next stock (→)">
               →
-            </button>
+            </Button>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close details">
+          <Button variant="icon" size="sm" onClick={onClose} aria-label="Close details" title="Close details (Esc)">
             ✕
-          </button>
+          </Button>
         </div>
 
         <div className="drawer-body">
@@ -196,17 +195,6 @@ export function StockDrawer({
               <div className="muted">
                 {stock.name} <span className="tag">{groupOf(stock)}</span>
               </div>
-            </div>
-            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
-              {onOpenWorkbench && (
-                <button type="button" className="btn btn-accent" onClick={() => onOpenWorkbench(stock.symbol)}>
-                  Workbench ↗
-                </button>
-              )}
-              <button type="button" className={`btn btn-ghost ${starred ? "btn-on" : ""}`} onClick={() => onStar(stock.symbol)} aria-pressed={starred}>
-                <StarIcon filled={starred} />
-                {starred ? "Watching" : "Watch"}
-              </button>
             </div>
           </div>
 
@@ -231,6 +219,27 @@ export function StockDrawer({
               </>
             ) : (
               "Waiting for the first price from the backend."
+            )}
+          </div>
+
+          <div className="drawer-actions-row">
+            <Button variant="primary" size="sm" onClick={onPortfolio}>
+              Add to paper portfolio
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              className={starred ? "btn-on" : ""}
+              onClick={() => onStar(stock.symbol)}
+              aria-pressed={starred}
+              icon={<StarIcon filled={starred} size={16} />}
+            >
+              {starred ? "Starred" : "Star"}
+            </Button>
+            {onOpenWorkbench && (
+              <Button variant="tonal" size="sm" onClick={() => onOpenWorkbench(stock.symbol)}>
+                Workbench
+              </Button>
             )}
           </div>
 

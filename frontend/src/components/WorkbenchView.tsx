@@ -19,6 +19,7 @@ import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, isBuy, sizePosition } from "../lib/quant";
 import type { Analytics, FeedState, PortfolioRow, Row } from "../types/market";
 import { ScoreRing, StarIcon, Stat, StockAvatar, VerdictChip } from "./BrandPrimitives";
+import { ExternalLink } from "./Button";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PriceChart, type ChartMode } from "./PriceChart";
 
@@ -446,9 +447,7 @@ export function WorkbenchView({
               <ul className="news-list">
                 {newsItems.map((n) => (
                   <li key={n.url}>
-                    <a href={n.url} target="_blank" rel="noopener noreferrer">
-                      {n.title}
-                    </a>
+                    <ExternalLink href={n.url}>{n.title}</ExternalLink>
                     <span className="muted small">
                       {n.source}
                       {n.ts ? ` · ${timeAgo(n.ts, nowMs)}` : ""}
