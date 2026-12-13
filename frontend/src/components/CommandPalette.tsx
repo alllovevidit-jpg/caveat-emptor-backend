@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDialogFocus } from "../hooks/useMotion";
 import { fmtINR, fmtPct, tickerOf } from "../lib/format";
 import type { Row, WorkspaceView } from "../types/market";
 import { NavIcon } from "./BrandPrimitives";
@@ -36,7 +37,9 @@ export function CommandPalette({
 }) {
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
+  const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  useDialogFocus(dialogRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -121,11 +124,23 @@ export function CommandPalette({
 
   return (
     <div className="palette-backdrop" onClick={onClose}>
-      <div className="palette" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Command palette">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="palette"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+      >
         <div className="palette-input-row">
           <NavIcon name="search" size={16} />
           <input
             ref={inputRef}
+            role="combobox"
+            aria-expanded="true"
+            aria-controls="palette-listbox"
+            aria-activedescendant={items[clampedIdx] ? `pal-opt-${items[clampedIdx].id}` : undefined}
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -136,13 +151,16 @@ export function CommandPalette({
           />
           <kbd>ESC</kbd>
         </div>
-        <div className="palette-list">
+        <div className="palette-list" id="palette-listbox" role="listbox" aria-label="Command palette results">
           {items.length === 0 ? (
             <div className="muted small palette-empty">No matching stocks or terminal commands.</div>
           ) : (
             items.map((item, idx) => (
               <div
                 key={item.id}
+                id={`pal-opt-${item.id}`}
+                role="option"
+                aria-selected={idx === clampedIdx}
                 className={`palette-item ${idx === clampedIdx ? "palette-item-active" : ""}`}
                 onMouseEnter={() => setActiveIdx(idx)}
                 onClick={() => {

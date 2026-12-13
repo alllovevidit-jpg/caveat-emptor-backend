@@ -2793,7 +2793,8 @@
   gap: 4px;
 }
 
-.foot-col h4 {
+.foot-col h4,
+.foot-col-title {
   margin: 0 0 6px;
   font-size: 12px;
   font-weight: 700;
@@ -3476,6 +3477,7 @@
   gap: 12px;
 }
 
+.modal-head h1,
 .modal-head h2 {
   margin: 0;
   font-family: var(--font-display);

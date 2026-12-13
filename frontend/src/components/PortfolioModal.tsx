@@ -152,9 +152,15 @@ export function PortfolioModal({
       >
         <div className="modal-head">
           <div>
-            <h2 id="portfolio-modal-title">
-              Portfolio risk manager <span className="paper-tag">SIMULATED PAPER PORTFOLIO</span>
-            </h2>
+            {inline ? (
+              <h1 id="portfolio-modal-title">
+                Portfolio risk manager <span className="paper-tag">SIMULATED PAPER PORTFOLIO</span>
+              </h1>
+            ) : (
+              <h2 id="portfolio-modal-title">
+                Portfolio risk manager <span className="paper-tag">SIMULATED PAPER PORTFOLIO</span>
+              </h2>
+            )}
             <div className="muted small">Live profit and loss, trailing stops and risk diagnostics. No order is ever sent to a broker.</div>
           </div>
           {!inline && (

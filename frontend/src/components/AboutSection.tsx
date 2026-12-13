@@ -397,7 +397,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
 
           <div className="foot-columns">
             <div className="foot-col">
-              <h4>Product</h4>
+              <p className="foot-col-title">Product</p>
               <a href="#overview" onClick={(e) => handleNav(e, "overview")}>
                 Overview
               </a>
@@ -410,7 +410,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
             </div>
 
             <div className="foot-col">
-              <h4>Company</h4>
+              <p className="foot-col-title">Company</p>
               <a href="#about" onClick={(e) => handleNav(e, "about", "about")}>
                 About
               </a>
@@ -421,7 +421,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
             </div>
 
             <div className="foot-col">
-              <h4>Legal</h4>
+              <p className="foot-col-title">Legal</p>
               <a href="#privacy" onClick={(e) => handleNav(e, "about", "privacy")}>
                 Privacy
               </a>
@@ -431,7 +431,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
             </div>
 
             <div className="foot-col">
-              <h4>Directories</h4>
+              <p className="foot-col-title">Directories</p>
               <a href="/stocks/">Stocks A to Z</a>
               <a href="/sectors/">Sectors</a>
             </div>
