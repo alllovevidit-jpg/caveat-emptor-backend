@@ -1,16 +1,24 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
     <linearGradient id="sd-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#13253c"/>
-      <stop offset="1" stop-color="#0b1523"/>
+      <stop stop-color="#142744"/>
+      <stop offset="1" stop-color="#070C16"/>
     </linearGradient>
-    <linearGradient id="sd-bars" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#63d8ed"/>
-      <stop offset="1" stop-color="#9b8cff"/>
+    <linearGradient id="sd-rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8" stop-opacity="0.9"/>
+      <stop offset="0.5" stop-color="#818CF8" stop-opacity="0.5"/>
+      <stop offset="1" stop-color="#3DDC97" stop-opacity="0.8"/>
+    </linearGradient>
+    <linearGradient id="sd-wave" x1="16" y1="44" x2="48" y2="20" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8"/>
+      <stop offset="0.55" stop-color="#818CF8"/>
+      <stop offset="1" stop-color="#3DDC97"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)" stroke="#63d8ed" stroke-opacity="0.35" stroke-width="2"/>
-  <path d="M14 48V34M26.5 48V25M39 48V31M51.5 48V18" stroke="url(#sd-bars)" stroke-linecap="round" stroke-width="4.5"/>
-  <path d="M13 27L26.5 18L39 24.5L51.5 13" fill="none" stroke="#eef8ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6"/>
-  <circle cx="51.5" cy="13" r="4.5" fill="#5ce2ad"/>
+  <path d="M18.5 4H45.5L60 18.5V45.5L45.5 60H18.5L4 45.5V18.5L18.5 4Z" fill="url(#sd-bg)" stroke="url(#sd-rim)" stroke-width="2.4"/>
+  <path d="M32 10V15M32 49V54M10 32H15M49 32H54" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M16.5 25.5C21.5 18 33.5 17 40.5 21" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M16.5 43L26.5 32.5L34 38L47 21" stroke="url(#sd-wave)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="47" cy="21" r="8" fill="#3DDC97" fill-opacity="0.2"/>
+  <circle cx="47" cy="21" r="4.2" fill="#3DDC97"/>
 </svg>

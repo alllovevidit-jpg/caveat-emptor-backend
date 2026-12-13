@@ -1,11 +1,28 @@
+import { useState } from "react";
 import { OwnerCrest } from "./BrandPrimitives";
 
+type TeamTab = "all" | "owner" | "co-owner";
+
 export function AboutSection() {
+  const [teamTab, setTeamTab] = useState<TeamTab>("all");
+
   return (
     <section className="panel about-panel reveal" id="about" aria-labelledby="about-title">
       <div className="about-header">
-        <span className="section-eyebrow">ABOUT SIGNALDESK · TRUST &amp; TRANSPARENCY</span>
-        <h2 id="about-title">Built for clear, verifiable Indian market context.</h2>
+        <div className="about-header-copy">
+          <span className="section-eyebrow">ABOUT SIGNALDESK · TRUST &amp; GOVERNANCE</span>
+          <h2 id="about-title">Institutional market visibility without noise or hidden tracking.</h2>
+          <p className="about-subhead">
+            SignalDesk brings real-time NIFTY 500 breadth, verifiable exchange provenance, and local risk analytics into one calm
+            research terminal.
+          </p>
+        </div>
+        <div className="about-pillars" aria-label="Platform principles">
+          <span className="about-pillar">NIFTY 500 Coverage</span>
+          <span className="about-pillar">Source-Stamped Quotes</span>
+          <span className="about-pillar">Zero Tracking Cookies</span>
+          <span className="about-pillar">Browser-Local Portfolio</span>
+        </div>
       </div>
 
       <div className="about-grid">
@@ -18,9 +35,9 @@ export function AboutSection() {
             <h3>What SignalDesk is</h3>
           </div>
           <p>
-            SignalDesk is an independent equity research workspace covering the NIFTY 500 universe and major Indian indices. It pairs
-            market breadth, rule-based technical indicators, and browser-local paper portfolio diagnostics with transparent quote
-            provenance.
+            SignalDesk is an independent equity research workspace built for Indian retail investors tracking the NIFTY 500 and
+            headline NSE indices. It pairs live market breadth with transparent multi-day technical context and simulated risk
+            diagnostics.
           </p>
         </article>
 
@@ -33,11 +50,11 @@ export function AboutSection() {
             <h3>Where the data comes from</h3>
           </div>
           <p>
-            Quotes come from live NSE polling (or configured broker streaming) with Yahoo Finance as a delayed fallback (~15 min).
-            Every quote displays a Source/Freshness badge (<code>Live</code>, <code>Near RT</code>, <code>Delayed</code>,{" "}
-            <code>Last session</code>, or <code>Stale</code>) and its IST timestamp.{" "}
+            Prices stream from live NSE polling (or configured broker feeds) with Yahoo Finance as a ~15-minute delayed fallback.
+            Every quote displays an explicit provenance badge (<code>Live</code>, <code>Near RT</code>, <code>Delayed</code>,{" "}
+            <code>Last session</code>, or <code>Stale</code>) alongside its IST exchange timestamp.{" "}
             <a className="link" href="#data-methodology">
-              View Data &amp; Methodology
+              Inspect Data &amp; Methodology
             </a>
             .
           </p>
@@ -52,30 +69,16 @@ export function AboutSection() {
             <h3>How signals work</h3>
           </div>
           <p>
-            Scores combine 14-day RSI, 20-day and 50-day moving averages, 30-day return, and 52-week range position into rule-based
-            labels.{" "}
+            Rule-based scores synthesize 14-day RSI, 20-day and 50-day SMAs, Bollinger %B, 30-day momentum, and 52-week range
+            positioning.{" "}
             <a className="link" href="#signal-track-record">
-              Inspect the Signal Track Record
+              Review Historical Backtest Evidence
             </a>
             .
           </p>
           <p className="trust-caveat">
-            Important caveat: these technical labels describe recent price action and have not shown a reliable trading edge in the
-            current historical backtest.
-          </p>
-        </article>
-
-        <article className="trust-card">
-          <div className="trust-head">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <path d="M12 3l9 16H3L12 3z" strokeLinejoin="round" />
-              <path d="M12 10v4M12 17h.01" strokeLinecap="round" />
-            </svg>
-            <h3>Limits and disclaimer</h3>
-          </div>
-          <p>
-            SignalDesk is an educational research tool, not investment advice or a SEBI-registered advisor. Quotes may be delayed or
-            stale during provider outages, and SignalDesk is not a broker—no real orders are ever placed.
+            Empirical caveat: these technical labels summarize recent price action and have not demonstrated a reliable trading edge
+            in the current out-of-sample backtest.
           </p>
         </article>
 
@@ -85,83 +88,186 @@ export function AboutSection() {
               <rect x="5" y="11" width="14" height="10" rx="2" />
               <path d="M8 11V7a4 4 0 0 1 8 0v4" strokeLinecap="round" />
             </svg>
-            <h3>Privacy</h3>
+            <h3>Privacy &amp; zero-tracking architecture</h3>
           </div>
           <p>
-            Paper portfolio holdings, trade journal entries, watchlists, and display preferences stay strictly in your browser&apos;s
-            local storage and are never sent to a broker.
+            Paper portfolio holdings, trade journals, custom watchlists, risk budgets, and accessibility settings are stored locally
+            in your browser&apos;s <code>localStorage</code> (<code>marketmind.*</code>)—nothing is uploaded to a user database or
+            transmitted to any broker.
           </p>
-          <p className="muted small">[PRIVACY_DETAILS_HERE]</p>
+          <p>
+            SignalDesk uses zero advertising networks, zero cross-site tracking cookies, and zero behavioral analytics scripts.
+            Outward requests strictly fetch public market prices, historical daily candles, backtest aggregates, and public
+            financial headlines from the SignalDesk API. You can export or wipe all local state anytime inside Paper Portfolio.
+          </p>
         </article>
+      </div>
 
-        <article className="trust-card">
-          <div className="trust-head">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <circle cx="12" cy="8" r="3.5" />
-              <path d="M5 19a7 7 0 0 1 14 0" strokeLinecap="round" />
-            </svg>
-            <h3>Who built it &amp; contact</h3>
+      <div className="limits-banner" role="note" aria-label="Regulatory limits and disclaimer">
+        <div className="limits-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <path d="M12 3l9 16H3L12 3z" strokeLinejoin="round" />
+            <path d="M12 10v4M12 17h.01" strokeLinecap="round" />
+          </svg>
+        </div>
+        <div>
+          <strong>Educational Research Scope Only:</strong> SignalDesk is not a SEBI-registered investment adviser, research
+          analyst, or executing broker. Market feeds may lag or enter fallback states during upstream outages, and no real orders or
+          demat credentials are ever handled here.
+        </div>
+      </div>
+
+      <div className="leadership-shell" aria-labelledby="leadership-heading">
+        <div className="leadership-head">
+          <div>
+            <span className="about-owners-heading" id="leadership-heading">
+              Leadership &amp; Engineering
+            </span>
+            <p className="about-owners-sub">
+              Independent team behind SignalDesk&apos;s market ingestion engine, research interface, and product stewardship.
+            </p>
           </div>
-          <div className="owner-head">
-            <OwnerCrest initials="VP" variant="primary" />
-            <div className="owner-meta">
-              <strong className="owner-name">Vidit Pandey</strong>
-              <span className="owner-role">Owner · Lead Coder</span>
-            </div>
-          </div>
-          <p>
-            Contact: <a className="link" href="mailto:alllovevidit@gmail.com">alllovevidit@gmail.com</a>
-          </p>
-          <div className="owner-links">
-            <a
-              className="owner-link owner-link-primary"
-              href="https://github.com/alllovevidit-jpg"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
+          <div className="leadership-tabs" role="tablist" aria-label="Filter leadership profiles">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={teamTab === "all"}
+              className={`leadership-tab ${teamTab === "all" ? "leadership-tab-on" : ""}`}
+              onClick={() => setTeamTab("all")}
             >
-              GitHub <span aria-hidden="true">↗</span>
-            </a>
-            <a
-              className="owner-link"
-              href="https://www.linkedin.com/in/vidit-pandey-095194309/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="View Vidit Pandey's LinkedIn profile (opens in a new tab)"
+              Both Profiles (2)
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={teamTab === "owner"}
+              className={`leadership-tab ${teamTab === "owner" ? "leadership-tab-on" : ""}`}
+              onClick={() => setTeamTab("owner")}
             >
-              LinkedIn <span aria-hidden="true">↗</span>
-            </a>
-            <a
-              className="owner-link"
-              href="https://github.com/alllovevidit-jpg/market-mind-backend/issues"
-              target="_blank"
-              rel="noreferrer"
+              Owner · Vidit Pandey
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={teamTab === "co-owner"}
+              className={`leadership-tab ${teamTab === "co-owner" ? "leadership-tab-on" : ""}`}
+              onClick={() => setTeamTab("co-owner")}
             >
-              Report a data issue <span aria-hidden="true">↗</span>
-            </a>
+              Co-Owner · Vedant Tripathi
+            </button>
           </div>
-          <div className="owner-head" style={{ marginTop: "16px" }}>
-            <OwnerCrest initials="VT" />
-            <div className="owner-meta">
-              <strong className="owner-name">Vedant Shekhar Tripathi</strong>
-              <span className="owner-role">Co-Owner</span>
-            </div>
-          </div>
-          <p>
-            Contact: <a className="link" href="mailto:vedantshekhartripathi@gmail.com">vedantshekhartripathi@gmail.com</a>
-          </p>
-          <div className="owner-links">
-            <a
-              className="owner-link"
-              href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
-              target="_blank"
-              rel="noreferrer"
-              aria-label="View Vedant Shekhar Tripathi's LinkedIn profile (opens in a new tab)"
-            >
-              LinkedIn <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </article>
+        </div>
+
+        <div className={`about-owners-grid ${teamTab !== "all" ? "about-owners-grid-single" : ""}`} role="tabpanel">
+          {(teamTab === "all" || teamTab === "owner") && (
+            <article className="owner-card owner-card-lead">
+              <div className="owner-top-row">
+                <div className="owner-head">
+                  <OwnerCrest initials="VP" variant="primary" />
+                  <div className="owner-meta">
+                    <div className="owner-title-line">
+                      <strong className="owner-name">Vidit Pandey</strong>
+                      <span className="owner-badge owner-badge-primary">Owner · Lead Coder</span>
+                    </div>
+                    <span className="owner-role">Creator, System Architect &amp; Full-Stack Lead</span>
+                  </div>
+                </div>
+              </div>
+              <p className="owner-bio">
+                Designed and engineered SignalDesk&apos;s FastAPI real-time ingestion pipeline, quantitative indicator engine,
+                source provenance classifier, and interactive NIFTY 500 terminal workspace.
+              </p>
+              <div className="owner-tags" aria-label="Owner focus areas">
+                <span className="owner-tag">Feed Ingestion</span>
+                <span className="owner-tag">Quant Analytics</span>
+                <span className="owner-tag">Terminal UX</span>
+              </div>
+              <div className="owner-contact-row">
+                <span className="owner-contact-label">Direct Email</span>
+                <a className="owner-email" href="mailto:alllovevidit@gmail.com">
+                  alllovevidit@gmail.com
+                </a>
+              </div>
+              <div className="owner-links">
+                <a
+                  className="owner-link owner-link-primary"
+                  href="https://github.com/alllovevidit-jpg"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
+                >
+                  GitHub <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  className="owner-link"
+                  href="https://www.linkedin.com/in/vidit-pandey-095194309/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="View Vidit Pandey's LinkedIn profile (opens in a new tab)"
+                >
+                  LinkedIn <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  className="owner-link"
+                  href="https://github.com/alllovevidit-jpg/market-mind-backend/issues"
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Report a data issue <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          )}
+
+          {(teamTab === "all" || teamTab === "co-owner") && (
+            <article className="owner-card owner-card-co">
+              <div className="owner-top-row">
+                <div className="owner-head">
+                  <OwnerCrest initials="VT" variant="secondary" />
+                  <div className="owner-meta">
+                    <div className="owner-title-line">
+                      <strong className="owner-name">Vedant Shekhar Tripathi</strong>
+                      <span className="owner-badge owner-badge-secondary">Co-Owner</span>
+                    </div>
+                    <span className="owner-role owner-role-co">Product Strategy, Market Validation &amp; Governance</span>
+                  </div>
+                </div>
+              </div>
+              <p className="owner-bio">
+                Oversees product direction, Indian equity workflow validation, transparency standards, and feedback triage to keep
+                SignalDesk practical and accountable for everyday market researchers.
+              </p>
+              <div className="owner-tags" aria-label="Co-Owner focus areas">
+                <span className="owner-tag">Product Strategy</span>
+                <span className="owner-tag">Market Research</span>
+                <span className="owner-tag">User Feedback</span>
+              </div>
+              <div className="owner-contact-row">
+                <span className="owner-contact-label">Direct Email</span>
+                <a className="owner-email" href="mailto:vedantshekhartripathi@gmail.com">
+                  vedantshekhartripathi@gmail.com
+                </a>
+              </div>
+              <div className="owner-links">
+                <a
+                  className="owner-link owner-link-secondary"
+                  href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="View Vedant Shekhar Tripathi's LinkedIn profile (opens in a new tab)"
+                >
+                  LinkedIn <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  className="owner-link"
+                  href="mailto:vedantshekhartripathi@gmail.com?subject=SignalDesk%20Feedback"
+                >
+                  Send Feedback <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+          )}
+        </div>
       </div>
     </section>
   );

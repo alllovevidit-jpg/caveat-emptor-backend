@@ -158,14 +158,11 @@
 .brand-mark {
   width: 36px;
   height: 36px;
-  border-radius: 10px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--accent);
-  background: linear-gradient(145deg, #1b2a47, #11192b);
-  border: 1px solid rgba(56, 189, 248, 0.34);
-  box-shadow: inset 0 1px 0 rgba(248, 250, 252, 0.08);
+  flex-shrink: 0;
 }
 
 .brand-lockup {
@@ -180,6 +177,10 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   color: var(--text-strong);
+}
+
+.brand-name-accent {
+  color: var(--accent);
 }
 
 .brand-sub {
@@ -1065,8 +1066,6 @@
 /* Sector Section & Card Grid */
 .section {
   margin-top: 20px;
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 420px;
 }
 
 .section-head {
@@ -2036,12 +2035,33 @@
   background: var(--card);
 }
 
+.about-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.about-header-copy {
+  max-width: 680px;
+}
+
 .about-header h2 {
   margin: 0;
   font-family: var(--font-display);
   font-size: clamp(24px, 2.4vw, 32px);
   line-height: var(--lh-heading);
   color: var(--text-strong);
+}
+
+.about-subhead {
+  margin: 8px 0 0;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: var(--lh-ui);
 }
 
 .about-grid {
@@ -2173,11 +2193,14 @@
   border: 1px solid var(--border-strong);
 }
 
-.about-owners-header {
+.about-owners-header,
+.leadership-head {
   display: flex;
-  align-items: baseline;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
-  margin-bottom: 12px;
+  gap: 12px 18px;
+  margin-bottom: 14px;
 }
 
 .about-owners-heading {
@@ -2186,27 +2209,91 @@
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--text-soft);
+  color: var(--accent);
 }
 
 .about-owners-sub {
-  font-size: 12px;
+  margin: 4px 0 0;
+  font-size: 13px;
   color: var(--muted);
+}
+
+.limits-banner {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  background: rgba(251, 191, 36, 0.07);
+  border: 1px solid rgba(251, 191, 36, 0.25);
+  font-size: 13px;
+  line-height: var(--lh-ui);
+  color: var(--text-soft);
+}
+
+.limits-banner strong {
+  color: #fde68a;
+}
+
+.limits-icon {
+  color: var(--warn);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+.leadership-shell {
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+.leadership-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 4px;
+  border-radius: var(--radius-md);
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+}
+
+.leadership-tab {
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  transition: background-color 140ms var(--ease-out), color 140ms var(--ease-out);
+}
+
+.leadership-tab:hover {
+  color: var(--text-strong);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.leadership-tab-on {
+  color: var(--text-strong);
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.35);
 }
 
 .about-owners-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px;
+  gap: 16px;
+}
+
+.about-owners-grid-single {
+  grid-template-columns: minmax(0, 680px);
 }
 
 .owner-card {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 18px;
+  padding: 20px;
   border-radius: var(--radius-lg);
-  background: rgba(11, 15, 23, 0.56);
+  background: rgba(11, 15, 23, 0.62);
   border: 1px solid var(--border-strong);
   transition: border-color 140ms var(--ease-out), transform 140ms var(--ease-out);
 }
@@ -2217,14 +2304,30 @@
 }
 
 .owner-card-lead {
-  border-color: rgba(56, 189, 248, 0.28);
-  background: linear-gradient(155deg, rgba(19, 31, 53, 0.8), rgba(11, 15, 23, 0.68));
+  border-color: rgba(56, 189, 248, 0.3);
+  background: linear-gradient(155deg, rgba(19, 36, 61, 0.85), rgba(9, 15, 26, 0.78));
+}
+
+.owner-card-co {
+  border-color: rgba(129, 140, 248, 0.3);
+  background: linear-gradient(155deg, rgba(28, 31, 68, 0.75), rgba(9, 14, 26, 0.78));
+}
+
+.owner-card-co:hover {
+  border-color: rgba(129, 140, 248, 0.5);
+}
+
+.owner-top-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
 }
 
 .owner-head {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 14px;
 }
 
 .owner-crest {
@@ -2232,12 +2335,20 @@
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  filter: drop-shadow(0 6px 14px rgba(2, 6, 23, 0.45));
+  filter: drop-shadow(0 8px 16px rgba(2, 6, 23, 0.5));
 }
 
 .owner-meta {
   display: flex;
   flex-direction: column;
+  gap: 3px;
+}
+
+.owner-title-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
 
 .owner-name {
@@ -2253,12 +2364,65 @@
   color: var(--accent);
 }
 
+.owner-role-co {
+  color: #a5b4fc;
+}
+
 .owner-bio {
   margin: 0;
   font-size: 13px;
   color: var(--text-soft);
   line-height: var(--lh-ui);
   flex: 1;
+}
+
+.owner-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.owner-tag {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border);
+}
+
+.owner-contact-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(7, 11, 18, 0.6);
+  border: 1px solid var(--border);
+  font-size: 12px;
+}
+
+.owner-contact-label {
+  color: var(--muted);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.owner-email {
+  color: var(--text-strong);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.owner-email:hover {
+  color: var(--accent);
+  text-decoration: underline;
 }
 
 .owner-links {
@@ -2271,6 +2435,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 36px;
   padding: 6px 12px;
   border-radius: 8px;
   font-size: 12px;
@@ -2291,16 +2456,34 @@
   color: var(--accent);
 }
 
+.owner-link-secondary {
+  background: rgba(129, 140, 248, 0.14);
+  border-color: rgba(129, 140, 248, 0.36);
+  color: #c7d2fe;
+}
+
 .owner-badge {
   display: inline-flex;
   align-items: center;
-  padding: 5px 11px;
-  border-radius: 8px;
+  padding: 3px 9px;
+  border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
   color: var(--text-soft);
   background: var(--surface);
   border: 1px solid var(--border);
+}
+
+.owner-badge-primary {
+  color: var(--accent);
+  background: var(--accent-soft);
+  border-color: var(--border-accent);
+}
+
+.owner-badge-secondary {
+  color: #c7d2fe;
+  background: rgba(129, 140, 248, 0.14);
+  border-color: rgba(129, 140, 248, 0.34);
 }
 
 /* Risk Disclaimer Footer */
@@ -2589,7 +2772,10 @@
 
 .chart-wrap {
   position: relative;
-  height: 220px;
+  flex: 0 0 240px;
+  width: 100%;
+  height: 240px;
+  min-height: 240px;
   border-radius: var(--radius-md);
   background: var(--card);
   border: 1px solid var(--border-strong);
@@ -3058,7 +3244,9 @@
 }
 
 @media (max-width: 900px) {
-  .about-grid {
+  .about-grid,
+  .about-owners-grid,
+  .about-owners-grid-single {
     grid-template-columns: 1fr;
   }
 
@@ -3303,8 +3491,6 @@
   border-radius: var(--radius-lg);
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 220px;
 }
 
 .hm-sec-head {

@@ -149,15 +149,27 @@ function SignalDeskApp() {
     const ribbonEl = document.querySelector<HTMLElement>(".ribbon");
     const topbarEl = document.querySelector<HTMLElement>(".topbar");
     const dockEl = document.querySelector<HTMLElement>(".dock");
+    let lastRibbonH = -1;
+    let lastHeaderH = -1;
+    let lastDockH = -1;
     const syncHeaderHeights = () => {
       const ribbonH = ribbonEl ? Math.round(ribbonEl.getBoundingClientRect().height) : 0;
       const topbarH = topbarEl ? Math.round(topbarEl.getBoundingClientRect().height) : 0;
       const dockH = dockEl ? Math.round(dockEl.getBoundingClientRect().height) : 76;
       const totalH = ribbonH + topbarH;
       headerHeightRef.current = totalH || 96;
-      root.style.setProperty("--ribbon-h", `${ribbonH}px`);
-      root.style.setProperty("--header-h", `${totalH}px`);
-      root.style.setProperty("--dock-h", `${dockH}px`);
+      if (ribbonH !== lastRibbonH) {
+        lastRibbonH = ribbonH;
+        root.style.setProperty("--ribbon-h", `${ribbonH}px`);
+      }
+      if (totalH !== lastHeaderH) {
+        lastHeaderH = totalH;
+        root.style.setProperty("--header-h", `${totalH}px`);
+      }
+      if (dockH !== lastDockH) {
+        lastDockH = dockH;
+        root.style.setProperty("--dock-h", `${dockH}px`);
+      }
     };
     syncHeaderHeights();
     if (typeof ResizeObserver === "undefined") return;
@@ -517,6 +529,14 @@ function SignalDeskApp() {
   const selectedIndex = useMemo(() => visible.findIndex((r) => r.stock.symbol === selected), [visible, selected]);
   const selectedRow = useMemo(() => rows.find((r) => r.stock.symbol === selected) ?? null, [rows, selected]);
 
+  const ensureStockHistory = useCallback(
+    async (symbol: string) => {
+      const res = await lookupSymbol(symbol);
+      ingestExternal(res);
+    },
+    [ingestExternal]
+  );
+
   const stepSelected = useCallback(
     (delta: number) => {
       if (visible.length === 0) return;
@@ -688,7 +708,7 @@ function SignalDeskApp() {
             <div className="sr-only" aria-live="polite">
               {loadAnnouncement}
             </div>
-            <div className="controls reveal">
+            <div className="controls">
               <div className="tabs" role="tablist" aria-label="Signal filter">
                 <button
                   role="tab"
@@ -923,6 +943,7 @@ function SignalDeskApp() {
 
       {selectedRow && (
         <StockDrawer
+          key={selectedRow.stock.symbol}
           stock={selectedRow.stock}
           quote={selectedRow.quote}
           ana={analytics[selectedRow.stock.symbol]}
@@ -938,6 +959,7 @@ function SignalDeskApp() {
           onClose={() => setSelected(null)}
           onStep={stepSelected}
           onStar={toggleWatch}
+          onEnsureHistory={ensureStockHistory}
           onPortfolio={() => {
             setSelected(null);
             setShowPortfolio(true);

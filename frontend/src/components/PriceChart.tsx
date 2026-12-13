@@ -169,15 +169,9 @@ export const PriceChart = memo(function PriceChart({
     let raf = 0;
     let hoverX: number | null = null;
     let cancelled = false;
-    let fontsReady = typeof document === "undefined" || !("fonts" in document) || document.fonts.status === "loaded";
-
-    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const drawStartedAt = performance.now();
-    const introMs = reducedMotion ? 0 : 420;
 
     const draw = () => {
       raf = 0;
-      if (!fontsReady) return;
       const dpr = window.devicePixelRatio || 1;
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
@@ -195,10 +189,6 @@ export const PriceChart = memo(function PriceChart({
       const stopLevel = stopRef.current;
       const targetLevel = targetRef.current;
       const sma50Level = sma50Ref.current;
-
-      const elapsed = performance.now() - drawStartedAt;
-      const rawT = introMs > 0 ? Math.min(1, elapsed / introMs) : 1;
-      const revealProgress = 1 - Math.pow(1 - rawT, 3);
 
       const pw = w - padL - padR;
       const ph = h - padT - padB;
@@ -244,34 +234,42 @@ export const PriceChart = memo(function PriceChart({
         ctx.fillText(fmtNum(v, decimals), w - padR + 8, y);
       }
 
-      // Clipped reveal sweep for price line (1.75px cyan accent)
-      const clipWidth = padL + pw * revealProgress + 2;
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0, 0, clipWidth, h);
-      ctx.clip();
-
-      ctx.beginPath();
-      pts.forEach((p, i) => {
-        const x = X(p.time);
-        const y = Y(p.value);
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      });
-      ctx.strokeStyle = pal.accent;
-      ctx.lineWidth = 1.75;
-      ctx.lineJoin = "round";
-      ctx.lineCap = "round";
-      ctx.stroke();
-      ctx.lineTo(X(pts[pts.length - 1].time), padT + ph);
-      ctx.lineTo(X(t0), padT + ph);
-      ctx.closePath();
-      const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
-      grad.addColorStop(0, `${pal.accent}2e`);
-      grad.addColorStop(1, `${pal.accent}00`);
-      ctx.fillStyle = grad;
-      ctx.fill();
-      ctx.restore();
+      // Price trajectory (1.75px cyan accent)
+      if (pts.length === 1) {
+        const py = Y(pts[0].value);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(padL, py);
+        ctx.lineTo(w - padR, py);
+        ctx.stroke();
+        ctx.restore();
+      } else {
+        ctx.save();
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = X(p.time);
+          const y = Y(p.value);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 1.75;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.stroke();
+        ctx.lineTo(X(pts[pts.length - 1].time), padT + ph);
+        ctx.lineTo(X(t0), padT + ph);
+        ctx.closePath();
+        const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
+        grad.addColorStop(0, `${pal.accent}2e`);
+        grad.addColorStop(1, `${pal.accent}00`);
+        ctx.fillStyle = grad;
+        ctx.fill();
+        ctx.restore();
+      }
 
       const drawOverlay = (val: number | null, color: string, dash: number[], text: string) => {
         if (val === null || val <= 0 || val < lo || val > hi) return;
@@ -306,13 +304,13 @@ export const PriceChart = memo(function PriceChart({
       ctx.fillText(formatPointDate(t1, mode), w - padR, h - padB + 10);
 
       // Last price marker & pill
-      if (revealProgress >= 0.96) {
+      {
         const last = pts[pts.length - 1];
-        const lx = X(last.time);
+        const lx = pts.length === 1 ? padL + pw * 0.5 : X(last.time);
         const ly = Y(last.value);
         ctx.fillStyle = pal.accent;
         ctx.beginPath();
-        ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
+        ctx.arc(lx, ly, 4, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.roundRect(w - padR + 4, ly - 10, padR - 6, 20, 5);
@@ -384,9 +382,6 @@ export const PriceChart = memo(function PriceChart({
         ctx.fillText(text, bx + 10, by + th / 2);
       }
 
-      if (rawT < 1) {
-        raf = requestAnimationFrame(draw);
-      }
     };
 
     const schedule = () => {
@@ -422,14 +417,11 @@ export const PriceChart = memo(function PriceChart({
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-cb"] });
 
-    if (!fontsReady && "fonts" in document) {
+    schedule();
+    if ("fonts" in document && document.fonts.status !== "loaded") {
       void document.fonts.ready.then(() => {
-        if (cancelled) return;
-        fontsReady = true;
-        schedule();
+        if (!cancelled) schedule();
       });
-    } else {
-      schedule();
     }
 
     return () => {

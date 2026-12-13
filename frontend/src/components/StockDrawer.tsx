@@ -74,6 +74,7 @@ export interface DrawerProps {
   onStep: (delta: number) => void;
   onStar: (symbol: string) => void;
   onPortfolio: () => void;
+  onEnsureHistory?: (symbol: string) => Promise<void>;
 }
 
 export function StockDrawer({
@@ -93,6 +94,7 @@ export function StockDrawer({
   onStep,
   onStar,
   onPortfolio,
+  onEnsureHistory,
 }: DrawerProps) {
   const drawerRef = useRef<HTMLElement | null>(null);
   useDialogFocus(drawerRef, true);
@@ -100,6 +102,32 @@ export function StockDrawer({
   const live = Boolean(quote);
   const dir = dirOf(quote?.changePct ?? 0);
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
+  const [histLoading, setHistLoading] = useState(false);
+  const [histError, setHistError] = useState<string | null>(null);
+  const [histRetryKey, setHistRetryKey] = useState(0);
+
+  useEffect(() => {
+    if (!onEnsureHistory || hist.length >= 2) return;
+    let alive = true;
+    const id = window.setTimeout(() => {
+      if (!alive) return;
+      setHistLoading(true);
+      setHistError(null);
+      onEnsureHistory(stock.symbol)
+        .catch((e: unknown) => {
+          if (!alive) return;
+          setHistError(e instanceof Error ? e.message : "Could not load chart history.");
+        })
+        .finally(() => {
+          if (alive) setHistLoading(false);
+        });
+    }, 0);
+    return () => {
+      alive = false;
+      window.clearTimeout(id);
+    };
+  }, [stock.symbol, hist.length, onEnsureHistory, histRetryKey]);
+
   type Range = "1d" | "1w" | "1m";
   const [picked, setSpan] = useState<Range | null>(null);
   const [showData, setShowData] = useState(false);
@@ -235,6 +263,9 @@ export function StockDrawer({
             target={signal?.target ?? null}
             sma50={ana?.sma50 ?? null}
             showData={showData}
+            loading={histLoading}
+            error={effective === "hist" ? histError : null}
+            onRetry={() => setHistRetryKey((n) => n + 1)}
           />
           {effective === "hist" && hist.length > 0 && hist.length < 20 && (
             <p className="muted small chart-note">Not enough history yet (needs 20 daily candles).</p>

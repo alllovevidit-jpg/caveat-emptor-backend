@@ -61,17 +61,32 @@ export function useAnimatedNumber(target: number, durationMs = 520): number {
 }
 
 /**
- * Attaches a single IntersectionObserver (threshold 0.15) to `.reveal` section containers,
- * adding `.is-visible` once and unobserving immediately.
+ * Attaches a single IntersectionObserver (threshold 0.01) to `.reveal` section containers,
+ * adding `.is-visible` once and unobserving immediately so tall sections never stall hidden.
  */
 export function useScrollReveal(): void {
   useEffect(() => {
     const targets = Array.from(document.querySelectorAll<HTMLElement>(".reveal"));
     if (targets.length === 0) return;
-    if (typeof IntersectionObserver === "undefined" || prefersReducedMotion()) {
+    const showAll = () => {
       for (const el of targets) el.classList.add("is-visible");
+    };
+    if (typeof IntersectionObserver === "undefined" || prefersReducedMotion()) {
+      showAll();
       return;
     }
+
+    const viewportH = window.innerHeight || 900;
+    const remaining: HTMLElement[] = [];
+    for (const el of targets) {
+      if (el.getBoundingClientRect().top <= viewportH + 120) {
+        el.classList.add("is-visible");
+      } else {
+        remaining.push(el);
+      }
+    }
+    if (remaining.length === 0) return;
+
     const io = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
@@ -81,10 +96,14 @@ export function useScrollReveal(): void {
           }
         }
       },
-      { threshold: 0.15 }
+      { threshold: 0.01, rootMargin: "120px 0px" }
     );
-    for (const el of targets) io.observe(el);
-    return () => io.disconnect();
+    for (const el of remaining) io.observe(el);
+    const fallbackTimer = window.setTimeout(showAll, 900);
+    return () => {
+      window.clearTimeout(fallbackTimer);
+      io.disconnect();
+    };
   }, []);
 }
 

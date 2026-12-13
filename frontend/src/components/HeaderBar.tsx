@@ -48,11 +48,15 @@ export function HeaderBar({
 
   useEffect(() => {
     const nav = navRef.current;
-    if (!nav) return;
+    if (!nav || nav.scrollWidth <= nav.clientWidth) return;
     const current = nav.querySelector<HTMLAnchorElement>('a[aria-current="location"]');
     if (!current) return;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    current.scrollIntoView({ block: "nearest", inline: "nearest", behavior: reduced ? "auto" : "smooth" });
+    const navRect = nav.getBoundingClientRect();
+    const curRect = current.getBoundingClientRect();
+    if (curRect.left < navRect.left + 8 || curRect.right > navRect.right - 8) {
+      const targetLeft = current.offsetLeft - Math.max(0, (nav.clientWidth - current.offsetWidth) / 2);
+      nav.scrollTo({ left: targetLeft, behavior: "auto" });
+    }
   }, [activeChapter]);
 
   const handleComboKey = (e: React.KeyboardEvent<HTMLInputElement>) => {

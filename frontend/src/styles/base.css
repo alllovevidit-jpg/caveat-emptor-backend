@@ -6,7 +6,6 @@
 
 html {
   min-width: 320px;
-  scroll-behavior: smooth;
   scroll-padding-top: calc(var(--header-h, 96px) + var(--space-3));
   background: var(--bg);
   font-synthesis: none;
