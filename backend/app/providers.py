@@ -73,6 +73,123 @@ class ProviderError(RuntimeError):
     pass
 
 
+class CircuitBreaker:
+    """Three-state circuit breaker (CLOSED -> OPEN -> HALF_OPEN) for market data providers."""
+
+    def __init__(
+        self,
+        name: str,
+        failure_threshold: int = 5,
+        cooldown_seconds: float = 45.0,
+    ) -> None:
+        self.name = name
+        self.failure_threshold = max(1, failure_threshold)
+        self.cooldown_seconds = max(5.0, cooldown_seconds)
+        self.state = "CLOSED"
+        self.fail_streak = 0
+        self.opened_until = 0.0
+        self.last_error = ""
+        self.last_success_at = 0.0
+        self._half_open_in_flight = False
+
+    def allow_request(self, bypass: bool = False) -> bool:
+        if bypass:
+            return True
+        now = time.time()
+        if self.state == "OPEN":
+            if now < self.opened_until:
+                return False
+            self.state = "HALF_OPEN"
+            self._half_open_in_flight = False
+        if self.state == "HALF_OPEN":
+            if self._half_open_in_flight:
+                return False
+            self._half_open_in_flight = True
+        return True
+
+    def cooldown_remaining(self) -> int:
+        if self.state != "OPEN":
+            return 0
+        return max(0, int(self.opened_until - time.time()))
+
+    def record_success(self) -> None:
+        self.state = "CLOSED"
+        self.fail_streak = 0
+        self.opened_until = 0.0
+        self.last_error = ""
+        self.last_success_at = time.time()
+        self._half_open_in_flight = False
+
+    def record_failure(
+        self,
+        reason: str,
+        *,
+        hard_trip: bool = False,
+        retry_after: Optional[float] = None,
+        max_cooldown: float = 300.0,
+    ) -> None:
+        self.last_error = reason
+        self.fail_streak += 1
+        self._half_open_in_flight = False
+        if self.state == "HALF_OPEN" or hard_trip or self.fail_streak >= self.failure_threshold:
+            backoff = min(max_cooldown, self.cooldown_seconds * (2 ** min(max(0, self.fail_streak - 1), 3)))
+            if retry_after is not None and retry_after > 0:
+                backoff = min(max_cooldown, max(backoff, retry_after))
+            self.state = "OPEN"
+            self.opened_until = time.time() + backoff
+
+    def reset(self) -> None:
+        self.state = "CLOSED"
+        self.fail_streak = 0
+        self.opened_until = 0.0
+        self._half_open_in_flight = False
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {
+            "state": self.state,
+            "fail_streak": self.fail_streak,
+            "cooldown_remaining": self.cooldown_remaining(),
+            "last_error": self.last_error,
+            "last_success_at": self.last_success_at,
+        }
+
+
+def parse_retry_after(headers: Any) -> Optional[float]:
+    """Parse HTTP Retry-After seconds if present."""
+    if not headers:
+        return None
+    val = headers.get("retry-after") or headers.get("Retry-After")
+    if not val:
+        return None
+    try:
+        secs = float(str(val).strip())
+        return secs if math.isfinite(secs) and secs > 0 else None
+    except ValueError:
+        return None
+
+
+def compute_freshness_status(
+    provider: str,
+    age_ms: int,
+    market_open: bool,
+    *,
+    poll_failing: bool = False,
+) -> str:
+    """Backend-computed strict freshness state machine."""
+    if not market_open:
+        return "MARKET_CLOSED"
+    if poll_failing:
+        return "STALE"
+    src = (provider or "").lower()
+    if src == "fyers":
+        return "LIVE" if age_ms <= 5_000 else "STALE"
+    if src == "nse":
+        return "NEAR_REAL_TIME" if age_ms <= 60_000 else "STALE"
+    if src == "yahoo":
+        return "DELAYED"
+    return "STALE"
+
+
 # --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
@@ -107,6 +224,10 @@ def make_tick(
     o: float, h: float, l: float, v: float, ts: float,
 ) -> Optional[Dict[str, Any]]:
     if not math.isfinite(ltp) or ltp <= 0:
+        return None
+    if math.isfinite(h) and math.isfinite(l) and h > 0 and l > 0 and h < l:
+        return None
+    if math.isfinite(v) and v < 0:
         return None
     if not math.isfinite(prev) or prev <= 0:
         prev = ltp
@@ -291,8 +412,7 @@ class NseProvider:
     def __init__(self) -> None:
         self._client: Any = None
         self._warmed_at = 0.0
-        self._fail_streak = 0
-        self._blocked_until = 0.0
+        self.breaker = CircuitBreaker("nse", failure_threshold=5, cooldown_seconds=30.0)
         self.last_error = ""
         self.last_success_at = 0.0
 
@@ -306,33 +426,37 @@ class NseProvider:
         }
 
     def in_cooldown(self) -> bool:
-        return time.time() < self._blocked_until
+        return self.breaker.state == "OPEN" and time.time() < self.breaker.opened_until
 
     def cooldown_remaining(self) -> int:
-        return max(0, int(self._blocked_until - time.time()))
+        return self.breaker.cooldown_remaining()
 
     def reset_cooldown(self) -> None:
-        self._fail_streak = 0
-        self._blocked_until = 0.0
+        self.breaker.reset()
 
-    def _record_failure(self, reason: str, hard_block: bool = False) -> None:
+    def _record_failure(
+        self,
+        reason: str,
+        hard_block: bool = False,
+        retry_after: Optional[float] = None,
+    ) -> None:
         self.last_error = reason
-        self._fail_streak += 1
-        if hard_block or self._fail_streak >= 2:
-            backoff = min(300.0, 30.0 * (2 ** min(self._fail_streak - 1, 4)))
-            self._blocked_until = time.time() + backoff
+        self.breaker.record_failure(reason, hard_trip=hard_block, retry_after=retry_after, max_cooldown=300.0)
 
     def _record_success(self) -> None:
-        self._fail_streak = 0
-        self._blocked_until = 0.0
         self.last_error = ""
         self.last_success_at = time.time()
+        self.breaker.record_success()
 
     async def _ensure_client(self) -> Any:
         import httpx
 
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=15.0, follow_redirects=True)
+            timeout = httpx.Timeout(connect=4.0, read=8.0, write=5.0, pool=5.0) if hasattr(httpx, "Timeout") else 12.0
+            self._client = httpx.AsyncClient(
+                timeout=timeout,
+                follow_redirects=True,
+            )
         if time.time() - self._warmed_at > 180:  # refresh cookies every 3 minutes for high reliability
             try:
                 resp = await self._client.get(self.BASE + "/", headers={**self._headers(), "Accept": "text/html,*/*"})
@@ -349,8 +473,8 @@ class NseProvider:
     async def _get_json(self, path: str, params: Dict[str, str], respect_cooldown: bool = True) -> Dict[str, Any]:
         import httpx
 
-        if respect_cooldown and self.in_cooldown():
-            raise ProviderError(f"NSE cooldown active ({self.cooldown_remaining()}s remaining): {self.last_error}")
+        if not self.breaker.allow_request(bypass=not respect_cooldown):
+            raise ProviderError(f"NSE circuit OPEN ({self.cooldown_remaining()}s remaining): {self.last_error}")
         client = await self._ensure_client()
         try:
             resp = await client.get(self.BASE + path, params=params, headers=self._headers())
@@ -359,7 +483,11 @@ class NseProvider:
             raise ProviderError(self.last_error) from exc
         if resp.status_code in (401, 403, 429):
             self._warmed_at = 0.0
-            self._record_failure(f"NSE blocked the request (HTTP {resp.status_code})", hard_block=True)
+            self._record_failure(
+                f"NSE blocked the request (HTTP {resp.status_code})",
+                hard_block=True,
+                retry_after=parse_retry_after(getattr(resp, "headers", None)),
+            )
             raise ProviderError(self.last_error)
         if resp.status_code != 200:
             self._record_failure(f"NSE HTTP {resp.status_code}")
@@ -413,20 +541,18 @@ class YahooProvider:
         self._client: Any = None
         self._crumb = ""
         self._quote_host = self.QUOTE_HOSTS[0]
-        self._blocked_until = 0.0
-        self._fail_streak = 0
+        self.breaker = CircuitBreaker("yahoo", failure_threshold=5, cooldown_seconds=25.0)
         self.last_error = ""
         self.last_success_at = 0.0
 
     def in_cooldown(self) -> bool:
-        return time.time() < self._blocked_until
+        return self.breaker.state == "OPEN" and time.time() < self.breaker.opened_until
 
     def cooldown_remaining(self) -> int:
-        return max(0, int(self._blocked_until - time.time()))
+        return self.breaker.cooldown_remaining()
 
     def reset_cooldown(self) -> None:
-        self._fail_streak = 0
-        self._blocked_until = 0.0
+        self.breaker.reset()
 
     def _alternate_host(self) -> str:
         idx = self.QUOTE_HOSTS.index(self._quote_host) if self._quote_host in self.QUOTE_HOSTS else 0
@@ -436,7 +562,12 @@ class YahooProvider:
         import httpx
 
         if self._client is None:
-            self._client = httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA})
+            timeout = httpx.Timeout(connect=4.0, read=8.0, write=5.0, pool=5.0) if hasattr(httpx, "Timeout") else 12.0
+            self._client = httpx.AsyncClient(
+                timeout=timeout,
+                follow_redirects=True,
+                headers={"User-Agent": BROWSER_UA},
+            )
         if not self._crumb:
             try:
                 await self._client.get("https://fc.yahoo.com")  # sets the consent cookie (404 body is expected)
@@ -456,18 +587,16 @@ class YahooProvider:
                     break
                 last_error = f"{host}: HTTP {resp.status_code}"
             if not self._crumb:
-                self._fail_streak += 1
-                backoff = min(300.0, 30.0 * (2 ** min(self._fail_streak - 1, 3)))
-                self._blocked_until = time.time() + backoff
                 self.last_error = f"Yahoo crumb request failed on all quote hosts ({last_error})"
+                self.breaker.record_failure(self.last_error, hard_trip=True, max_cooldown=300.0)
                 raise ProviderError(self.last_error)
         return self._client
 
     async def fetch(self, wanted: Set[str]) -> Dict[str, Dict[str, Any]]:
         import httpx
 
-        if self.in_cooldown():
-            raise ProviderError(f"Yahoo rate-limit cooldown ({self.cooldown_remaining()}s remaining): {self.last_error}")
+        if not self.breaker.allow_request():
+            raise ProviderError(f"Yahoo circuit OPEN ({self.cooldown_remaining()}s remaining): {self.last_error}")
         symbol_to_key = {self._key_to_yahoo[k]: k for k in wanted if k in self._key_to_yahoo}
         symbols: List[str] = list(symbol_to_key)
         if not symbols:
@@ -487,8 +616,8 @@ class YahooProvider:
                     if attempt == 1:
                         self._quote_host = self._alternate_host()
                         continue
-                    self._fail_streak += 1
                     self.last_error = f"Yahoo network error: {str(exc)[:90]}"
+                    self.breaker.record_failure(self.last_error)
                     raise ProviderError(self.last_error) from exc
                 if resp.status_code == 401 and attempt == 1:
                     self._crumb = ""
@@ -500,21 +629,24 @@ class YahooProvider:
                 break
             assert resp is not None
             if resp.status_code == 429:
-                self._fail_streak += 1
-                backoff = min(180.0, 20.0 * (2 ** min(self._fail_streak - 1, 3)))
-                self._blocked_until = time.time() + backoff
                 self.last_error = "Yahoo rate limit (HTTP 429)"
+                self.breaker.record_failure(
+                    self.last_error,
+                    hard_trip=True,
+                    retry_after=parse_retry_after(getattr(resp, "headers", None)),
+                    max_cooldown=180.0,
+                )
                 raise ProviderError(self.last_error)
             if resp.status_code != 200:
-                self._fail_streak += 1
                 self.last_error = f"Yahoo HTTP {resp.status_code}"
+                self.breaker.record_failure(self.last_error, hard_trip=resp.status_code >= 500)
                 raise ProviderError(self.last_error)
             out.update(parse_yahoo_quotes(resp.json(), symbol_to_key))
         if not out:
             self.last_error = "Yahoo responded but contained none of the tracked symbols"
+            self.breaker.record_failure(self.last_error)
             raise ProviderError(self.last_error)
-        self._fail_streak = 0
-        self._blocked_until = 0.0
+        self.breaker.record_success()
         self.last_error = ""
         self.last_success_at = time.time()
         return out

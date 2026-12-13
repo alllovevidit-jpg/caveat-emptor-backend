@@ -54,11 +54,13 @@ try:  # works as a package (uvicorn app.live_main:app) and as a plain script fol
     from .backtest import run_backtest
     from .market_calendar import DEFAULT_CALENDAR, IST, get_market_session
     from .news import NewsFetcher
+    from .state_store import StateStore
     from .providers import (
         BROWSER_UA,
         YAHOO_INDEX_SYMBOLS,
         NseProvider,
         YahooProvider,
+        compute_freshness_status,
         is_market_open,
         make_daily_close_tick,
         make_tick,
@@ -76,11 +78,13 @@ except ImportError:  # pragma: no cover
     from backtest import run_backtest  # type: ignore
     from market_calendar import DEFAULT_CALENDAR, IST, get_market_session  # type: ignore
     from news import NewsFetcher  # type: ignore
+    from state_store import StateStore  # type: ignore
     from providers import (  # type: ignore
         BROWSER_UA,
         YAHOO_INDEX_SYMBOLS,
         NseProvider,
         YahooProvider,
+        compute_freshness_status,
         is_market_open,
         make_daily_close_tick,
         make_tick,
@@ -94,7 +98,27 @@ except ImportError:  # pragma: no cover
         yahoo_symbol_for_constituent,
     )
 
+class JsonLogFormatter(logging.Formatter):
+    def format(self, record: logging.LogRecord) -> str:
+        payload: Dict[str, Any] = {
+            "timestamp": datetime.fromtimestamp(record.created, timezone.utc).isoformat(timespec="seconds"),
+            "level": record.levelname,
+            "component": record.name,
+            "message": record.getMessage(),
+        }
+        for field in ("provider", "symbol", "error_type"):
+            val = getattr(record, field, None)
+            if val is not None:
+                payload[field] = val
+        if record.exc_info:
+            payload["error_type"] = record.exc_info[0].__name__ if record.exc_info[0] else "Exception"
+        return json.dumps(payload, separators=(",", ":"))
+
+
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+if os.getenv("SIGNALDESK_JSON_LOGS", "").strip().lower() in ("1", "true", "yes"):
+    for _h in logging.getLogger().handlers:
+        _h.setFormatter(JsonLogFormatter())
 log = logging.getLogger("marketmind")
 
 # --------------------------------------------------------------------------- #
@@ -287,6 +311,33 @@ class MarketHub:
         self.started_at = time.time()
         self.workers: Dict[str, Dict[str, Any]] = {}
         self.is_poller_leader = True
+        self.seq = 0
+        self.ws_reconnects = 0
+        self.ws_disconnects = 0
+
+    def restore_from_store(self, store: "StateStore") -> int:
+        """Load last valid quote snapshot on boot and mark STALE/MARKET_CLOSED until fresh ticks arrive."""
+        try:
+            cached = store.load_quotes()
+        except Exception as exc:  # noqa: BLE001
+            log.warning("StateStore warm-restart skipped: %s", exc)
+            return 0
+        if not cached:
+            return 0
+        market_open = is_market_open()
+        boot_status = "STALE" if market_open else "MARKET_CLOSED"
+        restored = 0
+        for sym, tick in cached.items():
+            if sym in self.latest:
+                continue
+            self.seq += 1
+            tick["freshness_status"] = boot_status
+            tick["seq"] = self.seq
+            self.latest[sym] = tick
+            restored += 1
+        if restored:
+            log.info("StateStore restored %d cached quotes marked %s", restored, boot_status)
+        return restored
 
     def _session_start_epoch(self) -> float:
         now_ist = datetime.now(IST)
@@ -298,32 +349,75 @@ class MarketHub:
         return float(tick.get("t") or 0.0) >= self._session_start_epoch()
 
     def ingest(self, tick: Dict[str, Any]) -> None:
-        """Runs on the asyncio loop thread."""
-        old = self.latest.get(tick["s"])
+        """Runs on the asyncio loop thread. Enforces validation, monotonicity, and freshness tagging."""
+        ltp = float(tick.get("ltp") or 0.0)
+        hi = float(tick.get("h") or 0.0)
+        lo = float(tick.get("l") or 0.0)
+        vol = float(tick.get("v") or 0.0)
+        if ltp <= 0 or (hi > 0 and lo > 0 and hi < lo) or vol < 0:
+            return
+
         now = time.time()
+        market_open = is_market_open()
+        ex_ts = float(tick.get("t") or 0.0)
+        provider = str(tick.get("src") or "unknown")
+        age_ms = max(0, int((now - ex_ts) * 1000)) if ex_ts > 0 else 0
+        freshness = compute_freshness_status(
+            provider,
+            age_ms,
+            market_open,
+            poll_failing=(self.poll_failing and provider != "fyers"),
+        )
+
+        old = self.latest.get(tick["s"])
         if old is not None:
-            if tick["t"] < old["t"]:
+            if ex_ts < float(old.get("t") or 0.0):
                 return  # never let older data overwrite newer data
+            # Never overwrite a fresher LIVE quote with a DELAYED fallback quote
+            if old.get("freshness_status") == "LIVE" and freshness == "DELAYED":
+                return
             source_rank = {"fyers": 3, "nse": 2, "yahoo": 1}
             old_rank = source_rank.get(str(old.get("src", "")), 0)
-            new_rank = source_rank.get(str(tick.get("src", "")), 0)
-            if tick["t"] == old["t"] and new_rank < old_rank:
+            new_rank = source_rank.get(provider, 0)
+            if ex_ts == float(old.get("t") or 0.0) and new_rank < old_rank:
                 return
             if tick["ltp"] == old["ltp"] and tick["v"] == old["v"] and tick["pc"] == old["pc"]:
                 if new_rank > old_rank:
+                    self.seq += 1
+                    tick["exchange_ts"] = ex_ts
+                    tick["received_ts"] = now
+                    tick["provider"] = provider
+                    tick["age_ms"] = age_ms
+                    tick["freshness_status"] = freshness
+                    tick["seq"] = self.seq
                     self.latest[tick["s"]] = tick
                     self.pending[tick["s"]] = tick
-                if tick["t"] > old["t"]:
+                elif ex_ts > float(old.get("t") or 0.0):
+                    self.seq += 1
+                    tick["exchange_ts"] = ex_ts
+                    tick["received_ts"] = now
+                    tick["provider"] = provider
+                    tick["age_ms"] = age_ms
+                    tick["freshness_status"] = freshness
+                    tick["seq"] = self.seq
                     self.latest[tick["s"]] = tick
-                    if not is_market_open() or self._is_current_session_tick(tick):
+                    if not market_open or self._is_current_session_tick(tick):
                         self.updated_at = now
                         if self._is_current_session_tick(tick):
                             self.last_fresh_quote_at = now
                 return
+
+        self.seq += 1
+        tick["exchange_ts"] = ex_ts
+        tick["received_ts"] = now
+        tick["provider"] = provider
+        tick["age_ms"] = age_ms
+        tick["freshness_status"] = freshness
+        tick["seq"] = self.seq
         self.latest[tick["s"]] = tick
         self.pending[tick["s"]] = tick
         self.last_tick_at = now
-        if not is_market_open() or self._is_current_session_tick(tick):
+        if not market_open or self._is_current_session_tick(tick):
             self.updated_at = now
             if self._is_current_session_tick(tick):
                 self.last_fresh_quote_at = now
@@ -457,7 +551,7 @@ class MarketHub:
                 continue
             batch = list(self.pending.values())
             self.pending.clear()
-            await self.broadcast({"type": "ticks", "data": batch})
+            await self.broadcast({"type": "ticks", "seq": self.seq, "data": batch})
 
     async def status_loop(self) -> None:
         while True:
@@ -467,6 +561,18 @@ class MarketHub:
 
 
 hub = MarketHub()
+state_store = StateStore()
+
+
+async def quote_flusher_loop() -> None:
+    """Periodically flush latest quotes to SQLite WAL so warm restarts preserve last known state."""
+    while True:
+        await asyncio.sleep(30.0)
+        if hub.latest:
+            try:
+                await asyncio.to_thread(state_store.save_quotes, dict(hub.latest))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("quote_flusher failed: %s", exc)
 
 
 # --------------------------------------------------------------------------- #
@@ -1010,33 +1116,56 @@ async def require_key(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Missing or wrong API key.")
 
 
-async def run_supervised(name: str, coro_factory: Callable[[], Awaitable[None]]) -> None:
-    """Keep a background worker alive across unexpected exceptions with capped backoff."""
+async def run_supervised(
+    name: str,
+    coro_factory: Callable[[], Awaitable[None]],
+    expected_interval: float = 60.0,
+) -> None:
+    """Keep a background worker alive across unexpected exceptions with capped backoff and job registry."""
     restarts = 0
     while True:
         state = hub.workers.setdefault(
             name,
             {
+                "status": "starting",
                 "running": False,
                 "restarts": 0,
+                "consecutive_failures": 0,
                 "last_started_at": 0.0,
                 "last_heartbeat_at": 0.0,
+                "last_success_ts": 0.0,
+                "last_duration_ms": 0.0,
+                "expected_interval_s": float(expected_interval),
+                "is_stuck": False,
                 "last_error": "",
             },
         )
+        started = time.time()
+        state["status"] = "running"
         state["running"] = True
-        state["last_started_at"] = time.time()
-        state["last_heartbeat_at"] = state["last_started_at"]
+        state["last_started_at"] = started
+        state["last_heartbeat_at"] = started
+        state["expected_interval_s"] = float(expected_interval)
+        state["is_stuck"] = False
         try:
             await coro_factory()
+            state["status"] = "stopped"
+            state["running"] = False
+            state["last_success_ts"] = time.time()
+            state["last_duration_ms"] = round((time.time() - started) * 1000.0, 2)
+            state["consecutive_failures"] = 0
             return
         except asyncio.CancelledError:
+            state["status"] = "cancelled"
             state["running"] = False
             raise
         except Exception as exc:  # noqa: BLE001
             restarts += 1
+            state["status"] = "crashed"
             state["running"] = False
             state["restarts"] = restarts
+            state["consecutive_failures"] = int(state.get("consecutive_failures") or 0) + 1
+            state["last_duration_ms"] = round((time.time() - started) * 1000.0, 2)
             state["last_error"] = str(exc)[:160] or exc.__class__.__name__
             backoff = min(30.0, float(2 ** min(restarts, 5)))
             log.exception("Worker '%s' crashed (restart #%d in %.0fs)", name, restarts, backoff)
@@ -1064,6 +1193,7 @@ def _acquire_poller_lock() -> Optional[Any]:
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     loop = asyncio.get_running_loop()
+    hub.restore_from_store(state_store)
     lock_handle = _acquire_poller_lock()
     hub.is_poller_leader = lock_handle is not False
     if not hub.is_poller_leader:
@@ -1075,16 +1205,17 @@ async def lifespan(_: FastAPI):
         )
 
     tasks: List[asyncio.Task] = [
-        asyncio.create_task(run_supervised("flush", hub.flush_loop)),
-        asyncio.create_task(run_supervised("status", hub.status_loop)),
+        asyncio.create_task(run_supervised("flush", hub.flush_loop, expected_interval=max(2.0, FLUSH_INTERVAL))),
+        asyncio.create_task(run_supervised("status", hub.status_loop, expected_interval=5.0)),
+        asyncio.create_task(run_supervised("quote_flusher", quote_flusher_loop, expected_interval=35.0)),
     ]
     feed: Optional[FyersFeed] = None
 
     if hub.is_poller_leader:
         tasks.append(asyncio.create_task(refresh_official_universe()))
-        tasks.append(asyncio.create_task(run_supervised("calendar", calendar_loop)))
-        tasks.append(asyncio.create_task(run_supervised("extras", extras_loop)))
-        tasks.append(asyncio.create_task(run_supervised("index_history", index_history_loop)))
+        tasks.append(asyncio.create_task(run_supervised("calendar", calendar_loop, expected_interval=900.0)))
+        tasks.append(asyncio.create_task(run_supervised("extras", extras_loop, expected_interval=120.0)))
+        tasks.append(asyncio.create_task(run_supervised("index_history", index_history_loop, expected_interval=300.0)))
 
         if FYERS_APP_ID and FYERS_ACCESS_TOKEN:
             hub.fyers_configured = True
@@ -1094,9 +1225,9 @@ async def lifespan(_: FastAPI):
         else:
             log.warning("Fyers credentials not set: using the NSE / Yahoo polling feeds.")
 
-        tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop([nse, yahoo], feed=feed))))
-        tasks.append(asyncio.create_task(run_supervised("analytics", analytics_loop)))
-        tasks.append(asyncio.create_task(run_supervised("backtest", backtest_loop)))
+        tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop([nse, yahoo], feed=feed), expected_interval=max(10.0, POLL_CLOSED_SECONDS))))
+        tasks.append(asyncio.create_task(run_supervised("analytics", analytics_loop, expected_interval=max(60.0, ANALYTICS_REFRESH_SECONDS))))
+        tasks.append(asyncio.create_task(run_supervised("backtest", backtest_loop, expected_interval=max(120.0, ANALYTICS_REFRESH_SECONDS))))
 
     if API_KEY:
         log.info("API key protection is ON")
@@ -1108,8 +1239,22 @@ async def lifespan(_: FastAPI):
     finally:
         for t in tasks:
             t.cancel()
+        if tasks:
+            await asyncio.gather(*tasks, return_exceptions=True)
+        for ws in list(hub.clients):
+            try:
+                await ws.close(code=1001)
+            except Exception:
+                pass
+            hub.clients.discard(ws)
         if feed:
             feed.stop()
+        if hub.latest:
+            try:
+                state_store.save_quotes(dict(hub.latest))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Shutdown quote flush failed: %s", exc)
+        state_store.close()
         if lock_handle and lock_handle is not True:
             try:
                 fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
@@ -1216,6 +1361,49 @@ async def market_status() -> Dict[str, Any]:
     return _pipeline_health_payload()
 
 
+@app.get("/diagnostics", dependencies=[Depends(require_key)])
+async def diagnostics(request: Request) -> Dict[str, Any]:
+    """Sanitized operational diagnostics: circuit breakers, quote ages, WS stats, and job health."""
+    limiter.check(_client_id(request), "diagnostics", 30)
+    now = time.time()
+    ages = [int(t["age_ms"]) for t in hub.latest.values() if t.get("age_ms") is not None]
+    by_freshness: Dict[str, int] = {}
+    for t in hub.latest.values():
+        fs = str(t.get("freshness_status") or "UNKNOWN")
+        by_freshness[fs] = by_freshness.get(fs, 0) + 1
+
+    jobs: Dict[str, Dict[str, Any]] = {}
+    for jname, w in hub.workers.items():
+        expected = float(w.get("expected_interval_s") or 60.0)
+        hb = max(float(w.get("last_heartbeat_at") or 0.0), float(w.get("last_started_at") or 0.0))
+        stuck = bool(w.get("running") and hb > 0 and (now - hb) > max(10.0, expected * 2.0))
+        jobs[jname] = {**w, "is_stuck": stuck}
+
+    return {
+        "active_provider": hub.source(),
+        "freshness_state": hub.freshness_state(),
+        "circuit_breakers": {
+            "nse": nse.breaker.state_dict(),
+            "yahoo": yahoo.breaker.state_dict(),
+        },
+        "quotes": {
+            "total": len(hub.latest),
+            "by_freshness": by_freshness,
+            "stale_count": by_freshness.get("STALE", 0),
+            "min_age_ms": min(ages) if ages else 0,
+            "max_age_ms": max(ages) if ages else 0,
+            "avg_age_ms": round(sum(ages) / len(ages), 1) if ages else 0.0,
+        },
+        "websocket": {
+            "connected_clients": len(hub.clients),
+            "seq": hub.seq,
+            "reconnects": hub.ws_reconnects,
+            "disconnects": hub.ws_disconnects,
+        },
+        "jobs": jobs,
+    }
+
+
 @app.get("/api/v1/backtest", dependencies=[Depends(require_key)])
 async def get_backtest(request: Request) -> Dict[str, Any]:
     limiter.check(_client_id(request), "backtest", 20)
@@ -1236,19 +1424,10 @@ async def get_news(symbol: str, request: Request, name: str = "") -> Dict[str, A
     return {"symbol": f"{sym}.NS", "items": items, "error": news.last_error}
 
 
-@app.get("/api/v1/market/lookup/{symbol}", dependencies=[Depends(require_key)])
-async def lookup(symbol: str, request: Request) -> Dict[str, Any]:
-    """Live quote + analytics for any NSE symbol. The symbol is then streamed to every connected browser."""
-    limiter.check(_client_id(request), "lookup", 40)
-    sym = symbol.strip().upper()
-    if sym.endswith(".NS"):
-        sym = sym[:-3]
-    if not SYMBOL_RE.match(sym):
-        raise HTTPException(status_code=400, detail="Use an NSE ticker such as ZENSARTECH or M&M.")
-    key = f"{sym}.NS"
-    if key not in ALL_KEYS and len(hub.extra) >= MAX_EXTRA and key not in hub.extra:
-        raise HTTPException(status_code=429, detail=f"At most {MAX_EXTRA} extra symbols can be tracked.")
+_lookup_inflight: Dict[str, asyncio.Task[Dict[str, Any]]] = {}
 
+
+async def _resolve_lookup(key: str, sym: str) -> Dict[str, Any]:
     tick = hub.latest.get(key) if key in ALL_KEYS else None
     name = sym
     if tick is None:
@@ -1282,6 +1461,27 @@ async def lookup(symbol: str, request: Request) -> Dict[str, Any]:
     return {"key": key, "name": name, "tick": tick, "analytics": ana}
 
 
+@app.get("/api/v1/market/lookup/{symbol}", dependencies=[Depends(require_key)])
+async def lookup(symbol: str, request: Request) -> Dict[str, Any]:
+    """Live quote + analytics for any NSE symbol with concurrent request deduplication."""
+    limiter.check(_client_id(request), "lookup", 40)
+    sym = symbol.strip().upper()
+    if sym.endswith(".NS"):
+        sym = sym[:-3]
+    if not SYMBOL_RE.match(sym):
+        raise HTTPException(status_code=400, detail="Use an NSE ticker such as ZENSARTECH or M&M.")
+    key = f"{sym}.NS"
+    if key not in ALL_KEYS and len(hub.extra) >= MAX_EXTRA and key not in hub.extra:
+        raise HTTPException(status_code=429, detail=f"At most {MAX_EXTRA} extra symbols can be tracked.")
+
+    task = _lookup_inflight.get(key)
+    if task is None or task.done():
+        task = asyncio.create_task(_resolve_lookup(key, sym))
+        _lookup_inflight[key] = task
+        task.add_done_callback(lambda _t, k=key: _lookup_inflight.pop(k, None))
+    return await asyncio.shield(task)
+
+
 @app.websocket("/ws/market")
 async def market_socket(ws: WebSocket) -> None:
     if API_KEY and not hmac.compare_digest(ws.query_params.get("key", "").encode(), API_KEY.encode()):
@@ -1292,22 +1492,60 @@ async def market_socket(ws: WebSocket) -> None:
         return
     await ws.accept()
     hub.clients.add(ws)
+    missed_pongs = 0
+    ws_closed = False
+
+    async def _server_heartbeat() -> None:
+        nonlocal missed_pongs, ws_closed
+        while not ws_closed:
+            await asyncio.sleep(25.0)
+            if ws_closed:
+                return
+            if missed_pongs >= 2:
+                log.info("WS client missed 2 pongs; closing connection")
+                try:
+                    await ws.close(code=1001)
+                except Exception:
+                    pass
+                return
+            missed_pongs += 1
+            try:
+                await asyncio.wait_for(
+                    ws.send_text(json.dumps({"type": "ping", "seq": hub.seq}, separators=(",", ":"))),
+                    timeout=2.0,
+                )
+            except Exception:
+                return
+
+    hb_task = asyncio.create_task(_server_heartbeat())
     try:
-        await ws.send_text(json.dumps({"type": "hello", **hub.status()}))
+        await ws.send_text(json.dumps({"type": "hello", "seq": hub.seq, **hub.status()}))
         await ws.send_text(json.dumps({"type": "universe", "data": UNIVERSE_METADATA}, separators=(",", ":")))
         if hub.latest:
-            await ws.send_text(json.dumps({"type": "snapshot", "data": hub.latest}, separators=(",", ":")))
+            await ws.send_text(json.dumps({"type": "snapshot", "seq": hub.seq, "data": hub.latest}, separators=(",", ":")))
         if hub.analytics:
             await ws.send_text(json.dumps({"type": "analytics", "data": hub.analytics}, separators=(",", ":")))
         while True:
             raw = await ws.receive_text()
+            missed_pongs = 0
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
                 continue
             action = msg.get("action")
+            if action == "pong":
+                continue
             if action == "ping":
                 await ws.send_text('{"type":"pong"}')
+            elif action == "resync":
+                hub.ws_reconnects += 1
+                req_syms = msg.get("symbols")
+                if isinstance(req_syms, list) and req_syms:
+                    wanted = {str(s).upper() for s in req_syms}
+                    snap = {k: v for k, v in hub.latest.items() if k in wanted}
+                else:
+                    snap = hub.latest
+                await ws.send_text(json.dumps({"type": "snapshot", "seq": hub.seq, "data": snap}, separators=(",", ":")))
             elif action == "track" and isinstance(msg.get("symbols"), list):
                 for s in msg["symbols"][:MAX_EXTRA]:
                     key = str(s).upper()
@@ -1320,4 +1558,7 @@ async def market_socket(ws: WebSocket) -> None:
     except Exception as exc:  # noqa: BLE001
         log.debug("client socket closed: %s", exc)
     finally:
+        ws_closed = True
+        hb_task.cancel()
+        hub.ws_disconnects += 1
         hub.clients.discard(ws)

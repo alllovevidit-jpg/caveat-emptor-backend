@@ -35,7 +35,34 @@ MIN_BARS = 51  # the 50-day average needs 50 closes
 TARGET_PCT = 0.08
 STOP_PCT = 0.05
 TRADE_DAYS = 20
-DEFAULT_COST_PCT = 0.25  # round-trip brokerage, taxes and slippage, in percent
+
+
+def indian_cost_breakdown(
+    brokerage_pct: float = 0.03,
+    stt_pct: float = 0.20,
+    exchange_pct: float = 0.00594,
+    sebi_pct: float = 0.0002,
+    gst_rate: float = 0.18,
+    stamp_duty_pct: float = 0.015,
+    slippage_pct: float = 0.05,
+) -> Dict[str, float]:
+    """Configurable round-trip Indian equity delivery transaction cost breakdown (in %)."""
+    gst_pct = (brokerage_pct + exchange_pct + sebi_pct) * gst_rate
+    total = brokerage_pct + stt_pct + exchange_pct + sebi_pct + gst_pct + stamp_duty_pct + slippage_pct
+    return {
+        "brokerage_pct": round(brokerage_pct, 4),
+        "stt_pct": round(stt_pct, 4),
+        "exchange_pct": round(exchange_pct, 5),
+        "sebi_pct": round(sebi_pct, 5),
+        "gst_pct": round(gst_pct, 4),
+        "stamp_duty_pct": round(stamp_duty_pct, 4),
+        "slippage_pct": round(slippage_pct, 4),
+        "total_pct": round(total, 4),
+    }
+
+
+DEFAULT_COST_BREAKDOWN = indian_cost_breakdown()
+DEFAULT_COST_PCT = DEFAULT_COST_BREAKDOWN["total_pct"]  # ~0.308% round-trip Indian market costs + slippage
 
 BUY = ("STRONG BUY", "ACCUMULATE")
 VERDICTS = ("STRONG BUY", "ACCUMULATE", "HOLD", "SELL / BOOK PROFIT")
@@ -106,22 +133,28 @@ def score_at(closes: Sequence[float], i: int) -> Optional[Tuple[int, str]]:
 def simulate_trade(
     candles: Sequence[Candle], i: int, cost_pct: float = DEFAULT_COST_PCT
 ) -> Optional[Tuple[float, str]]:
-    """Enter at close[i]; 5% stop, 8% target, exit at close after 20 days. Stop wins if both hit the same day."""
-    if i + 1 >= len(candles):
+    """
+    No look-ahead bias: signal at T (index i) executes at T+1 (next available executable price).
+    5% stop, 8% target, exit after 20 trading days. Stop wins if both hit the same day.
+    """
+    if i + 2 >= len(candles):
         return None
-    entry = candles[i][1]
+    next_bar = candles[i + 1]
+    entry = float(next_bar[4]) if len(next_bar) >= 5 and float(next_bar[4]) > 0 else float(next_bar[1])
+    if entry <= 0:
+        return None
     stop = entry * (1 - STOP_PCT)
     target = entry * (1 + TARGET_PCT)
-    last = min(len(candles) - 1, i + TRADE_DAYS)
-    if last <= i:
+    last = min(len(candles) - 1, i + 1 + TRADE_DAYS)
+    if last <= i + 1:
         return None
-    for j in range(i + 1, last + 1):
-        _, close, high, low = candles[j]
+    for j in range(i + 2, last + 1):
+        _, close, high, low = candles[j][:4]
         if low <= stop:
             return (-STOP_PCT * 100 - cost_pct, "stop")
         if high >= target:
             return (TARGET_PCT * 100 - cost_pct, "target")
-    if last - i < TRADE_DAYS:
+    if last - (i + 1) < TRADE_DAYS:
         return None  # not enough future to judge a full trade
     return ((candles[last][1] / entry - 1) * 100 - cost_pct, "time")
 
@@ -209,17 +242,35 @@ def run_backtest(
     trade_summary: Dict[str, Any]
     if trades:
         rets = [r for r, _ in trades]
+        wins = [r for r in rets if r > 0]
+        losses = [abs(r) for r in rets if r < 0]
+        avg_win = statistics.fmean(wins) if wins else 0.0
+        avg_loss = statistics.fmean(losses) if losses else 0.0
+        equity = 1.0
+        peak = 1.0
+        max_dd = 0.0
+        for r in rets:
+            equity *= max(0.01, 1.0 + r / 100.0)
+            if equity > peak:
+                peak = equity
+            dd = (peak - equity) / peak * 100.0
+            if dd > max_dd:
+                max_dd = dd
         trade_summary = {
             "n": len(trades),
-            "win_rate": round(100.0 * sum(1 for r in rets if r > 0) / len(rets), 1),
+            "win_rate": round(100.0 * len(wins) / len(rets), 1),
             "avg_net_return": round(statistics.fmean(rets), 3),
+            "total_return_pct": round((equity - 1.0) * 100.0, 2),
+            "max_drawdown_pct": round(max_dd, 2),
+            "risk_reward": round(avg_win / avg_loss, 2) if avg_loss > 0 else None,
             "stopped_pct": round(100.0 * sum(1 for _, k in trades if k == "stop") / len(trades), 1),
             "target_pct": round(100.0 * sum(1 for _, k in trades if k == "target") / len(trades), 1),
             "timed_out_pct": round(100.0 * sum(1 for _, k in trades if k == "time") / len(trades), 1),
             "cost_pct": cost_pct,
+            "cost_breakdown": DEFAULT_COST_BREAKDOWN,
         }
     else:
-        trade_summary = {"n": 0}
+        trade_summary = {"n": 0, "cost_pct": cost_pct, "cost_breakdown": DEFAULT_COST_BREAKDOWN}
 
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

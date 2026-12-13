@@ -37,8 +37,18 @@ Candle = Tuple[float, float, float, float]  # (epoch seconds, close, high, low)
 # Pure functions
 # --------------------------------------------------------------------------- #
 
+def is_valid_candle(ts: float, c: float, h: float, lo: float) -> bool:
+    if not (math.isfinite(ts) and math.isfinite(c) and math.isfinite(h) and math.isfinite(lo)):
+        return False
+    if ts <= 0 or c <= 0 or h <= 0 or lo <= 0:
+        return False
+    if h < lo or h < c or lo > c:
+        return False
+    return True
+
+
 def parse_chart(payload: Dict[str, Any]) -> List[Candle]:
-    """Yahoo v8 chart payload -> ordered candles; rows with a missing close are dropped."""
+    """Yahoo v8 chart payload -> ordered validated candles; invalid OHLC rows are dropped."""
     try:
         result = payload["chart"]["result"][0]
         stamps = result.get("timestamp") or []
@@ -54,11 +64,15 @@ def parse_chart(payload: Dict[str, Any]) -> List[Candle]:
             c = closes[i]
             if c is None or c <= 0:
                 continue
-            h = highs[i] if highs[i] is not None else c
-            lo = lows[i] if lows[i] is not None else c
-            out.append((float(ts), float(c), float(h), float(lo)))
-        except IndexError:
+            h = highs[i] if i < len(highs) and highs[i] is not None else c
+            lo = lows[i] if i < len(lows) and lows[i] is not None else c
+            t_f, c_f, h_f, lo_f = float(ts), float(c), float(h), float(lo)
+            if not is_valid_candle(t_f, c_f, h_f, lo_f):
+                continue
+            out.append((t_f, c_f, h_f, lo_f))
+        except (IndexError, TypeError, ValueError):
             break
+    out.sort(key=lambda item: item[0])
     return out
 
 
@@ -96,8 +110,46 @@ def parse_nse_history(payload: Any) -> List[Candle]:
         high = _f(r.get("CH_TRADE_HIGH_PRICE") or r.get("HIGH")) or close
         low = _f(r.get("CH_TRADE_LOW_PRICE") or r.get("LOW")) or close
         ts = day.replace(hour=15, minute=30, tzinfo=IST).timestamp()
+        if not is_valid_candle(ts, close, high, low):
+            continue
         seen[day.strftime("%Y-%m-%d")] = (ts, close, high, low)
     return [seen[k] for k in sorted(seen)]
+
+
+def strip_incomplete_session_candle(
+    candles: Sequence[Candle],
+    market_open: bool,
+    now_ts: Optional[float] = None,
+) -> Tuple[List[Candle], bool]:
+    """Tag and exclude today's forming candle during open market hours when enough closed history exists."""
+    seq = list(candles)
+    if not market_open or len(seq) <= MIN_ANALYTIC_CANDLES:
+        return seq, False
+    today_ist = datetime.fromtimestamp(now_ts or time.time(), IST).strftime("%Y-%m-%d")
+    if _ist_day(seq[-1][0]) == today_ist:
+        return seq[:-1], True
+    return seq, False
+
+
+def detect_trading_gaps(
+    candles: Sequence[Candle],
+    holidays: Optional[Dict[str, str]] = None,
+) -> List[str]:
+    """Identify missing NSE weekday trading dates between consecutive candles without fabricating data."""
+    if len(candles) < 2:
+        return []
+    hols = holidays or {}
+    present = {_ist_day(t) for t, _, _, _ in candles}
+    start = datetime.fromtimestamp(candles[0][0], IST).date()
+    end = datetime.fromtimestamp(candles[-1][0], IST).date()
+    gaps: List[str] = []
+    cur = start + timedelta(days=1)
+    while cur < end:
+        iso = cur.isoformat()
+        if cur.weekday() < 5 and iso not in hols and iso not in present:
+            gaps.append(iso)
+        cur += timedelta(days=1)
+    return gaps
 
 
 def sma(values: Sequence[float], n: int) -> Optional[float]:

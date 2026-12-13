@@ -1,0 +1,200 @@
+"""
+Lightweight SQLite WAL state store for SignalDesk ($0/month infrastructure).
+
+Stores:
+  - Latest quote snapshots for warm restarts (marked STALE/MARKET_CLOSED on boot until fresh ticks arrive)
+  - Validated historical OHLCV candles keyed idempotently on (symbol, interval, ts)
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import math
+import os
+import sqlite3
+import threading
+import time
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+log = logging.getLogger("marketmind.store")
+
+
+class StateStore:
+    def __init__(self, db_path: Optional[str] = None) -> None:
+        self.db_path = db_path or os.getenv("SIGNALDESK_DB_PATH", "/tmp/signaldesk_state.db")
+        self._lock = threading.Lock()
+        self._conn: Optional[sqlite3.Connection] = None
+        self._init_db()
+
+    def _connect(self) -> sqlite3.Connection:
+        if self._conn is None:
+            parent = os.path.dirname(os.path.abspath(self.db_path))
+            if parent and not os.path.exists(parent):
+                os.makedirs(parent, exist_ok=True)
+            conn = sqlite3.connect(self.db_path, check_same_thread=False, timeout=10.0)
+            conn.execute("PRAGMA journal_mode=WAL;")
+            conn.execute("PRAGMA synchronous=NORMAL;")
+            conn.execute("PRAGMA temp_store=MEMORY;")
+            conn.execute("PRAGMA busy_timeout=5000;")
+            self._conn = conn
+        return self._conn
+
+    def _init_db(self) -> None:
+        with self._lock:
+            conn = self._connect()
+            conn.executescript(
+                """
+                CREATE TABLE IF NOT EXISTS quote_snapshots (
+                    symbol TEXT PRIMARY KEY,
+                    payload TEXT NOT NULL,
+                    updated_at REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS ohlcv_candles (
+                    symbol TEXT NOT NULL,
+                    interval TEXT NOT NULL,
+                    ts REAL NOT NULL,
+                    open REAL NOT NULL,
+                    high REAL NOT NULL,
+                    low REAL NOT NULL,
+                    close REAL NOT NULL,
+                    volume REAL NOT NULL DEFAULT 0,
+                    is_complete INTEGER NOT NULL DEFAULT 1,
+                    PRIMARY KEY (symbol, interval, ts)
+                );
+                CREATE INDEX IF NOT EXISTS idx_ohlcv_lookup
+                    ON ohlcv_candles (symbol, interval, ts DESC);
+                """
+            )
+            conn.commit()
+
+    def save_quotes(self, quotes: Dict[str, Dict[str, Any]]) -> int:
+        if not quotes:
+            return 0
+        now = time.time()
+        rows = [
+            (str(sym), json.dumps(tick, separators=(",", ":")), now)
+            for sym, tick in quotes.items()
+            if isinstance(tick, dict) and tick.get("ltp")
+        ]
+        if not rows:
+            return 0
+        with self._lock:
+            conn = self._connect()
+            conn.executemany(
+                """
+                INSERT INTO quote_snapshots (symbol, payload, updated_at)
+                VALUES (?, ?, ?)
+                ON CONFLICT(symbol) DO UPDATE SET
+                    payload = excluded.payload,
+                    updated_at = excluded.updated_at
+                """,
+                rows,
+            )
+            conn.commit()
+        return len(rows)
+
+    def load_quotes(self) -> Dict[str, Dict[str, Any]]:
+        out: Dict[str, Dict[str, Any]] = {}
+        with self._lock:
+            conn = self._connect()
+            cur = conn.execute("SELECT symbol, payload FROM quote_snapshots")
+            for sym, raw in cur.fetchall():
+                try:
+                    tick = json.loads(raw)
+                    if isinstance(tick, dict) and float(tick.get("ltp") or 0) > 0:
+                        out[str(sym)] = tick
+                except (ValueError, TypeError):
+                    continue
+        return out
+
+    @staticmethod
+    def validate_candle(
+        ts: float,
+        o: float,
+        h: float,
+        l: float,
+        c: float,
+        v: float,
+    ) -> bool:
+        vals = (ts, o, h, l, c, v)
+        if not all(math.isfinite(x) for x in vals):
+            return False
+        if ts <= 0 or o <= 0 or h <= 0 or l <= 0 or c <= 0 or v < 0:
+            return False
+        if h < max(o, c) or l > min(o, c) or h < l:
+            return False
+        return True
+
+    def upsert_candles(
+        self,
+        symbol: str,
+        interval: str,
+        candles: Sequence[Tuple[float, float, float, float, float, float, bool]],
+    ) -> int:
+        """
+        Idempotently upsert OHLCV candles: (ts, open, high, low, close, volume, is_complete).
+        Rejects invalid OHLCV geometry or negative volume.
+        """
+        valid_rows: List[Tuple[str, str, float, float, float, float, float, float, int]] = []
+        for ts, o, h, l, c, v, complete in candles:
+            if not self.validate_candle(ts, o, h, l, c, v):
+                continue
+            valid_rows.append((symbol, interval, float(ts), float(o), float(h), float(l), float(c), float(v), 1 if complete else 0))
+        if not valid_rows:
+            return 0
+        with self._lock:
+            conn = self._connect()
+            conn.executemany(
+                """
+                INSERT INTO ohlcv_candles (symbol, interval, ts, open, high, low, close, volume, is_complete)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT(symbol, interval, ts) DO UPDATE SET
+                    open = excluded.open,
+                    high = excluded.high,
+                    low = excluded.low,
+                    close = excluded.close,
+                    volume = excluded.volume,
+                    is_complete = excluded.is_complete
+                """,
+                valid_rows,
+            )
+            conn.commit()
+        return len(valid_rows)
+
+    def load_candles(self, symbol: str, interval: str = "1d", limit: int = 400) -> List[Dict[str, Any]]:
+        with self._lock:
+            conn = self._connect()
+            cur = conn.execute(
+                """
+                SELECT ts, open, high, low, close, volume, is_complete
+                FROM ohlcv_candles
+                WHERE symbol = ? AND interval = ?
+                ORDER BY ts DESC
+                LIMIT ?
+                """,
+                (symbol, interval, max(1, int(limit))),
+            )
+            rows = cur.fetchall()
+        rows.reverse()
+        return [
+            {
+                "ts": r[0],
+                "open": r[1],
+                "high": r[2],
+                "low": r[3],
+                "close": r[4],
+                "volume": r[5],
+                "is_complete": bool(r[6]),
+            }
+            for r in rows
+        ]
+
+    def close(self) -> None:
+        with self._lock:
+            if self._conn is not None:
+                try:
+                    self._conn.close()
+                except sqlite3.Error:
+                    pass
+                self._conn = None
