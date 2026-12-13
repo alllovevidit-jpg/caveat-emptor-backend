@@ -78,7 +78,8 @@ export function LookupDock({
           {busy ? "Fetching…" : "Fetch quote"}
         </button>
         {message && (
-          <span className={`dock-msg ${message.tone === "ok" ? "txt-up" : "txt-down"}`} role="status">
+          <span className={`dock-msg ${message.tone === "ok" ? "txt-up" : "txt-error"}`} role="status">
+            {message.tone === "bad" && <span aria-hidden="true">⚠ </span>}
             {message.text}
           </span>
         )}

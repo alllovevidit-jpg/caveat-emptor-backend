@@ -1,6 +1,6 @@
 import type React from "react";
 import { useAnimatedNumber } from "../hooks/useMotion";
-import { fmtNum, fmtPct, istTimestamp } from "../lib/format";
+import { dirClass, dirOf, fmtDirPct, fmtNum, istTimestamp } from "../lib/format";
 import { EVIDENCE_LABEL } from "../lib/quant";
 import type { Evidence, FeedState } from "../types/market";
 
@@ -122,8 +122,8 @@ export function MarketPulse({
           <div className="hero-reading-rule" />
           <div className="hero-average">
             <span className="muted small">Universe average move</span>
-            <span className={`pulse-avg-val ${avg === null ? "" : avg >= 0 ? "txt-up" : "txt-down"}`}>
-              {avg === null ? "—" : fmtPct(animAvg)}
+            <span className={`pulse-avg-val ${avg === null ? "" : dirClass(dirOf(avg))}`}>
+              {avg === null ? "—" : fmtDirPct(animAvg)}
             </span>
           </div>
         </div>

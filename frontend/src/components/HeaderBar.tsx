@@ -9,6 +9,8 @@ export function HeaderBar({
   navigateToSection,
   holdingsCount,
   onOpenPortfolio,
+  colorBlind,
+  onToggleColorBlind,
 }: {
   searchRef: React.RefObject<HTMLInputElement | null>;
   query: string;
@@ -17,6 +19,8 @@ export function HeaderBar({
   navigateToSection: (e: React.MouseEvent<HTMLAnchorElement>, id: string) => void;
   holdingsCount: number;
   onOpenPortfolio: () => void;
+  colorBlind: boolean;
+  onToggleColorBlind: () => void;
 }) {
   return (
     <header className="topbar">
@@ -76,6 +80,15 @@ export function HeaderBar({
             About
           </a>
         </nav>
+        <button
+          type="button"
+          className={`btn btn-ghost cb-toggle ${colorBlind ? "btn-cb-on" : ""}`}
+          onClick={onToggleColorBlind}
+          aria-pressed={colorBlind}
+          title="Swap up/down colours to blue and orange"
+        >
+          Colour-blind friendly
+        </button>
         <button className="btn btn-accent" onClick={onOpenPortfolio}>
           Paper portfolio
           {holdingsCount > 0 && <span className="badge">{holdingsCount}</span>}

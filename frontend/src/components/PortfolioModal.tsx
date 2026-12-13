@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fmtCurrency, fmtNum, fmtPct, tickerOf } from "../lib/format";
+import { dirClass, dirOf, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtNum, tickerOf } from "../lib/format";
 import {
   computeMaxDrawdown,
   computeSharpeRatio,
@@ -27,8 +27,8 @@ function JournalTable({ journal }: { journal: JournalEntry[] }) {
     <section className="journal">
       <div className="holding-title">
         Paper trade journal{" "}
-        <span className={`num ${realized >= 0 ? "txt-up" : "txt-down"}`}>
-          Realised {fmtCurrency(realized, { signed: true })} before costs
+        <span className={`num ${dirClass(dirOf(realized))}`}>
+          Realised {fmtDirCurrency(realized)} before costs
         </span>
       </div>
       {recent.length === 0 ? (
@@ -53,8 +53,8 @@ function JournalTable({ journal }: { journal: JournalEntry[] }) {
                   {j.side === "buy" ? "Buy" : "Sell"} {fmtNum(j.qty)} {tickerOf(j.symbol)}
                 </td>
                 <td className="col-num">{fmtCurrency(j.price)}</td>
-                <td className={`col-num ${j.realized === undefined ? "" : j.realized >= 0 ? "txt-up" : "txt-down"}`}>
-                  {j.realized === undefined ? "" : fmtCurrency(j.realized, { signed: true })}
+                <td className={`col-num ${j.realized === undefined ? "" : dirClass(dirOf(j.realized))}`}>
+                  {j.realized === undefined ? "" : fmtDirCurrency(j.realized)}
                 </td>
               </tr>
             ))}
@@ -130,8 +130,8 @@ export function PortfolioModal({
     setPriceInput("");
   };
 
-  const pnlTone = summary.pnl >= 0 ? "txt-up" : "txt-down";
-  const dayTone = summary.dayPnl >= 0 ? "txt-up" : "txt-down";
+  const pnlTone = dirClass(dirOf(summary.pnl));
+  const dayTone = dirClass(dirOf(summary.dayPnl));
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -160,13 +160,13 @@ export function PortfolioModal({
           <div className="mtile">
             <span className="mtile-label">Live profit and loss</span>
             <span className={`mtile-value ${pnlTone}`}>
-              {fmtCurrency(summary.pnl, { signed: true })} ({fmtPct(summary.pnlPct)})
+              {fmtDirCurrency(summary.pnl)} ({fmtDirPct(summary.pnlPct)})
             </span>
           </div>
           <div className="mtile">
             <span className="mtile-label">Today</span>
             <span className={`mtile-value ${dayTone}`}>
-              {fmtCurrency(summary.dayPnl, { signed: true })}
+              {fmtDirCurrency(summary.dayPnl)}
             </span>
           </div>
           <div className="mtile">
@@ -177,7 +177,7 @@ export function PortfolioModal({
           <div className="mtile">
             <span className="mtile-label">Maximum drawdown</span>
             <span className={`mtile-value ${mdd !== null && mdd < 0 ? "txt-down" : ""}`}>
-              {mdd === null ? "Needs 2+ days" : fmtPct(mdd)}
+              {mdd === null ? "Needs 2+ days" : fmtDirPct(mdd)}
             </span>
             {histStats && (
               <span className="mtile-sub">
@@ -245,7 +245,12 @@ export function PortfolioModal({
             Add position
           </button>
         </div>
-        {error && <div className="form-error">{error}</div>}
+        {error && (
+          <div className="form-error" role="alert">
+            <span className="status-icon" aria-hidden="true">⊗</span>
+            <span>Error: {error}</span>
+          </div>
+        )}
 
         {summary.rows.length === 0 ? (
           <div className="empty">No positions yet. Add one above to see live profit and loss, trailing stops and exit guidance.</div>
@@ -263,9 +268,9 @@ export function PortfolioModal({
                       <span className="muted small">{r.stock?.name}</span>
                     </button>
                     {sig && <VerdictChip verdict={sig.verdict} full />}
-                    <span className={`hold-pnl ${r.pnl >= 0 ? "txt-up" : "txt-down"}`}>
-                      {fmtCurrency(r.pnl, { signed: true })}
-                      <small>{fmtPct(r.pnlPct)}</small>
+                    <span className={`hold-pnl ${dirClass(dirOf(r.pnl))}`}>
+                      {fmtDirCurrency(r.pnl)}
+                      <small>{fmtDirPct(r.pnlPct)}</small>
                     </span>
                     <button
                       className="icon-btn"

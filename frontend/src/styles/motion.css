@@ -102,11 +102,15 @@
 }
 
 .ping-up {
-  background: radial-gradient(circle at 80% 45%, rgba(52, 211, 153, 0.16), transparent 70%);
+  background: radial-gradient(circle at 80% 45%, var(--up-soft), transparent 70%);
 }
 
 .ping-down {
-  background: radial-gradient(circle at 80% 45%, rgba(251, 113, 133, 0.16), transparent 70%);
+  background: radial-gradient(circle at 80% 45%, var(--down-soft), transparent 70%);
+}
+
+.ping-flat {
+  background: radial-gradient(circle at 80% 45%, var(--flat-soft), transparent 70%);
 }
 
 @keyframes tickFlash {

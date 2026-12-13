@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useRef, useState } from "react";
 import { groupOf } from "../data/universe";
-import { fmtCurrency, fmtINR, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
+import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtINR, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, EVIDENCE_LABEL, isBuy, sizePosition } from "../lib/quant";
 import type { Evidence, FeedState, Row } from "../types/market";
@@ -25,11 +25,12 @@ export interface TileProps {
 
 /** Subtle restrained tint rather than loud neon gradients. */
 function cardToneStyle(pct: number, live: boolean): React.CSSProperties {
-  if (!live) return {};
+  if (!live || Math.abs(pct) < 0.005) return {};
   const k = Math.min(Math.abs(pct) / 4, 1);
-  const rgb = pct >= 0 ? "52,211,153" : "251,113,133";
+  const mixPct = (3.5 + k * 8).toFixed(1);
+  const toneVar = pct > 0 ? "var(--up)" : "var(--down)";
   return {
-    background: `linear-gradient(160deg, rgba(${rgb},${(0.035 + k * 0.08).toFixed(3)}), rgba(18,26,43,0.96) 55%)`,
+    background: `linear-gradient(160deg, color-mix(in srgb, ${toneVar} ${mixPct}%, var(--card)), var(--card) 58%)`,
   };
 }
 
@@ -53,7 +54,7 @@ export const Tile = memo(function Tile({
   const live = Boolean(quote);
   const price = row.price;
   const pct = row.pct;
-  const up = pct >= 0;
+  const toneDir = dirOf(pct);
   const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
   const staleQuote = freshness.kind === "stale";
   const rangePos = quote && quote.high > quote.low ? clamp((price - quote.low) / (quote.high - quote.low), 0, 1) : null;
@@ -77,7 +78,7 @@ export const Tile = memo(function Tile({
 
   return (
     <div
-      className={`tile-card ${live ? (up ? "tile-up" : "tile-down") : "tile-loading"} ${active ? "tile-active" : ""}`}
+      className={`tile-card ${live ? `tile-${toneDir}` : "tile-loading"} ${active ? "tile-active" : ""}`}
       style={cardToneStyle(pct, live)}
       role="button"
       tabIndex={0}
@@ -137,8 +138,8 @@ export const Tile = memo(function Tile({
       <div className="tile-mid">
         <span className="tile-price">{live ? fmtCurrency(price) : <span className="shimmer" />}</span>
         {live && (
-          <span className={`pill ${up ? "pill-up" : "pill-down"}`}>
-            {up ? "▲" : "▼"} {fmtPct(pct)}
+          <span className={`pill pill-${toneDir}`}>
+            {fmtDirPct(pct)}
           </span>
         )}
       </div>
@@ -200,7 +201,7 @@ export const Tile = memo(function Tile({
         <div className="hold-row" onClick={(e) => e.stopPropagation()}>
           <span className="hold-info">
             Held <b>{fmtNum(heldQty)}</b>
-            {heldPnlPct !== null && <span className={heldPnlPct >= 0 ? "txt-up" : "txt-down"}> {fmtPct(heldPnlPct)}</span>}
+            {heldPnlPct !== null && <span className={dirClass(dirOf(heldPnlPct))}> {fmtDirPct(heldPnlPct)}</span>}
           </span>
           <span className="hold-btns">
             <span className="paper-tag" title="Paper trading: no order is sent to any broker">
@@ -227,7 +228,7 @@ export const Tile = memo(function Tile({
 export const ListRow = memo(function ListRow({ row, unavailable, starred, held, feed, nowMs, active, onOpen, onStar }: TileProps) {
   const { stock, quote, signal } = row;
   const live = Boolean(quote);
-  const up = row.pct >= 0;
+  const dir = dirOf(row.pct);
   const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
   return (
     <div
@@ -270,7 +271,7 @@ export const ListRow = memo(function ListRow({ row, unavailable, starred, held, 
         </span>
       </span>
       <span className="lrow-price col-num">{live ? fmtCurrency(row.price) : <span className="shimmer" />}</span>
-      <span className={`lrow-pct col-num ${live ? (up ? "txt-up" : "txt-down") : ""}`}>{live ? fmtPct(row.pct) : ""}</span>
+      <span className={`lrow-pct col-num ${live ? dirClass(dir) : ""}`}>{live ? fmtDirPct(row.pct) : ""}</span>
     </div>
   );
 });

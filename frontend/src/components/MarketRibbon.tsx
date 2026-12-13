@@ -1,5 +1,5 @@
 import { INDICES } from "../data/universe";
-import { ago, fmtINR, fmtPct, istTimestamp } from "../lib/format";
+import { ago, dirClass, dirOf, fmtDirPct, fmtINR, istTimestamp } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import type { ConnStatus, FeedState, Quote } from "../types/market";
 
@@ -63,7 +63,7 @@ export function MarketRibbon({
         <div className="ribbon-scroll">
           {INDICES.map(({ key, label }) => {
             const q = quotes[key];
-            const up = (q?.changePct ?? 0) >= 0;
+            const d = dirOf(q?.changePct ?? 0);
             const freshness = classifyQuoteFreshness(q, feed, now);
             return (
               <div
@@ -79,8 +79,8 @@ export function MarketRibbon({
                 {q ? (
                   <>
                     <span className="ribbon-value">{fmtINR(q.ltp)}</span>
-                    <span className={`ribbon-delta ${up ? "txt-up" : "txt-down"}`}>
-                      {up ? "▲" : "▼"} {fmtPct(q.changePct)}
+                    <span className={`ribbon-delta ${dirClass(d)}`}>
+                      {fmtDirPct(q.changePct)}
                     </span>
                     {freshness.kind === "stale" && <span className="ribbon-fresh fresh-stale">Stale</span>}
                     {freshness.kind === "delayed" && <span className="ribbon-fresh fresh-delayed">Delayed</span>}

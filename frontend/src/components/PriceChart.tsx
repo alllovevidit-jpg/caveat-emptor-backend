@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { subscribeChart, tickHistory, type ChartPoint } from "../lib/chartBus";
-import { fmtCurrency, fmtINR, fmtNum, fmtPct, IST_OFFSET } from "../lib/format";
+import { fmtCurrency, fmtDirPct, fmtINR, fmtNum, IST_OFFSET } from "../lib/format";
 
 export type ChartMode = "live" | "hist";
 
@@ -37,9 +37,21 @@ export const PriceChart = memo(function PriceChart({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const color = up ? "#34D399" : "#FB7185";
-    const fillTop = up ? "rgba(52,211,153,0.22)" : "rgba(251,113,133,0.22)";
-    const fillBottom = up ? "rgba(52,211,153,0)" : "rgba(251,113,133,0)";
+    const styles = getComputedStyle(document.documentElement);
+    const readTone = () => {
+      const s = getComputedStyle(document.documentElement);
+      const upC = s.getPropertyValue("--up").trim() || "#3ddc97";
+      const downC = s.getPropertyValue("--down").trim() || "#ff5d5d";
+      const c = up ? upC : downC;
+      return {
+        color: c,
+        downColor: downC,
+        bg: s.getPropertyValue("--bg").trim() || "#070b12",
+        muted: s.getPropertyValue("--muted").trim() || "#94a7ba",
+      };
+    };
+    let tone = readTone();
+    void styles;
     const padL = 12;
     const padR = 84;
     const padT = 18;
@@ -143,7 +155,7 @@ export const PriceChart = memo(function PriceChart({
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = color;
+      ctx.strokeStyle = tone.color;
       ctx.lineWidth = 2;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
@@ -152,8 +164,8 @@ export const PriceChart = memo(function PriceChart({
       ctx.lineTo(X(t0), padT + ph);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
-      grad.addColorStop(0, fillTop);
-      grad.addColorStop(1, fillBottom);
+      grad.addColorStop(0, `${tone.color}38`);
+      grad.addColorStop(1, `${tone.color}00`);
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.restore();
@@ -163,20 +175,20 @@ export const PriceChart = memo(function PriceChart({
         const sy = Y(stopLevel);
         ctx.save();
         ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = "#FB7185";
+        ctx.strokeStyle = tone.downColor;
         ctx.lineWidth = 1.4;
         ctx.beginPath();
         ctx.moveTo(padL, sy);
         ctx.lineTo(w - padR, sy);
         ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = "#FB7185";
+        ctx.fillStyle = tone.downColor;
         ctx.textAlign = "left";
         ctx.fillText(`Stop ${fmtCurrency(stopLevel)}`, padL + 4, sy - 9);
       }
 
       // Time axis
-      ctx.fillStyle = "#94A3B8";
+      ctx.fillStyle = tone.muted;
       ctx.textBaseline = "top";
       ctx.textAlign = "left";
       ctx.fillText(label(t0), padL, h - padB + 10);
@@ -190,14 +202,14 @@ export const PriceChart = memo(function PriceChart({
         const last = pts[pts.length - 1];
         const lx = X(last.time);
         const ly = Y(last.value);
-        ctx.fillStyle = color;
+        ctx.fillStyle = tone.color;
         ctx.beginPath();
         ctx.arc(lx, ly, 3.8, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.roundRect(w - padR + 4, ly - 10, padR - 6, 20, 5);
         ctx.fill();
-        ctx.fillStyle = "#0B0F17";
+        ctx.fillStyle = tone.bg;
         ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
@@ -230,15 +242,15 @@ export const PriceChart = memo(function PriceChart({
         ctx.stroke();
         ctx.restore();
 
-        ctx.fillStyle = "#0B0F17";
-        ctx.strokeStyle = color;
+        ctx.fillStyle = tone.bg;
+        ctx.strokeStyle = tone.color;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        const text = `${fmtCurrency(hp.value)}  (${fmtPct(deltaPct)})  ·  ${label(hp.time)}`;
+        const text = `${fmtCurrency(hp.value)}  (${fmtDirPct(deltaPct)})  ·  ${label(hp.time)}`;
         ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
         const tw = ctx.measureText(text).width + 20;
         const bx = Math.min(Math.max(hx - tw / 2, padL), w - padR - tw);
@@ -277,6 +289,11 @@ export const PriceChart = memo(function PriceChart({
     canvas.addEventListener("mouseleave", onLeave);
     const ro = new ResizeObserver(schedule);
     ro.observe(wrap);
+    const mo = new MutationObserver(() => {
+      tone = readTone();
+      schedule();
+    });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-cb"] });
 
     const unsubscribe =
       mode === "live"
@@ -302,6 +319,7 @@ export const PriceChart = memo(function PriceChart({
       cancelAnimationFrame(initRaf);
       unsubscribe();
       ro.disconnect();
+      mo.disconnect();
       canvas.removeEventListener("mousemove", onMove);
       canvas.removeEventListener("mouseleave", onLeave);
       if (raf) cancelAnimationFrame(raf);

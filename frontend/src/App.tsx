@@ -18,7 +18,7 @@ import { StockDrawer } from "./components/StockDrawer";
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { lookupSymbol, useBacktest, useMarketSocket, WS_URL } from "./hooks/useMarketSocket";
 import { usePersistentState, useScrollReveal } from "./hooks/useMotion";
-import { fmtCurrency, fmtNum, fmtPct, istDate, tickerOf } from "./lib/format";
+import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, tickerOf } from "./lib/format";
 import {
   average,
   computeSignal,
@@ -53,6 +53,7 @@ const LS_VIEW = "marketmind.view.v2";
 const LS_CUSTOM = "marketmind.custom.v1";
 const LS_RISK = "marketmind.riskbudget.v1";
 const LS_JOURNAL = "marketmind.journal.v1";
+const LS_COLOR_BLIND = "marketmind.colorblind.v1";
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err: Error | null }> {
   state: { err: Error | null } = { err: null };
@@ -89,6 +90,11 @@ function SignalDeskApp() {
   const [watch, setWatch] = usePersistentState<string[]>(LS_WATCH, STARTER_WATCH);
   const [view, setView] = usePersistentState<ViewMode>(LS_VIEW, "board");
   const [riskBudget, setRiskBudget] = usePersistentState<number>(LS_RISK, DEFAULT_RISK_BUDGET);
+  const [colorBlind, setColorBlind] = usePersistentState<boolean>(LS_COLOR_BLIND, false);
+
+  useEffect(() => {
+    document.documentElement.dataset.cb = colorBlind ? "true" : "false";
+  }, [colorBlind]);
 
   const [tab, setTab] = useState<SignalFilter>("all");
   const [group, setGroup] = useState<string>("All");
@@ -532,23 +538,34 @@ function SignalDeskApp() {
         navigateToSection={navigateToSection}
         holdingsCount={holdings.length}
         onOpenPortfolio={() => setShowPortfolio(true)}
+        colorBlind={colorBlind}
+        onToggleColorBlind={() => setColorBlind((prev) => !prev)}
       />
 
       {status === "offline" && (
-        <div className="notice">
-          Connection lost{WS_URL.includes("onrender.com") ? " (backend may be asleep on free tier)" : ""}. Retrying automatically…
+        <div className="notice" role="status">
+          <span className="status-icon" aria-hidden="true">⊗</span>
+          <span>
+            Connection lost{WS_URL.includes("onrender.com") ? " (backend may be asleep on free tier)" : ""}. Retrying automatically…
+          </span>
         </div>
       )}
 
       {feed.lastPollError && feed.pollFailing && (
-        <div className="notice notice-warn">
-          Latest refresh failed ({feed.lastPollError}); retaining last valid quotes marked stale until the feed recovers.
+        <div className="notice notice-warn" role="status">
+          <span className="status-icon" aria-hidden="true">⚠</span>
+          <span>
+            Warning: Latest refresh failed ({feed.lastPollError}); retaining last valid quotes marked stale until the feed recovers.
+          </span>
         </div>
       )}
 
       {feed.source === "none" && status === "live" && (
-        <div className="notice">
-          Connected to the backend, but no market data provider returned prices yet. Check backend logs or provider rate limits.
+        <div className="notice" role="status">
+          <span className="status-icon" aria-hidden="true">⚠</span>
+          <span>
+            Connected to the backend, but no market data provider returned prices yet. Check backend logs or provider rate limits.
+          </span>
         </div>
       )}
 
@@ -599,7 +616,7 @@ function SignalDeskApp() {
             <div className="rail-list">
               {visible.slice(0, 80).map((r) => {
                 const isSel = selected === r.stock.symbol;
-                const up = r.pct >= 0;
+                const d = dirOf(r.pct);
                 return (
                   <button
                     key={r.stock.symbol}
@@ -612,8 +629,8 @@ function SignalDeskApp() {
                     </span>
                     <span className="rail-q">
                       <span className="rail-p">{r.quote ? fmtCurrency(r.price) : "—"}</span>
-                      <span className={r.quote ? (up ? "txt-up" : "txt-down") : "muted small"}>
-                        {r.quote ? fmtPct(r.pct) : "—"}
+                      <span className={r.quote ? dirClass(d) : "muted small"}>
+                        {r.quote ? fmtDirPct(r.pct) : "—"}
                       </span>
                     </span>
                   </button>
@@ -751,8 +768,8 @@ function SignalDeskApp() {
                       <h2>{grp.name}</h2>
                       <span className="muted small num">{fmtNum(grp.rows.length)}</span>
                       {grp.avg !== null && (
-                        <span className={`section-avg ${grp.avg >= 0 ? "txt-up" : "txt-down"}`}>
-                          {fmtPct(grp.avg)}
+                        <span className={`section-avg ${dirClass(dirOf(grp.avg))}`}>
+                          {fmtDirPct(grp.avg)}
                         </span>
                       )}
                     </header>

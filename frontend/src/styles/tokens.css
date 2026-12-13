@@ -33,16 +33,22 @@
   --accent-indigo: #818cf8;
   --accent-soft: rgba(56, 189, 248, 0.13);
 
-  --up: #34d399;
+  --up: #3ddc97;
   --up-strong: #10b981;
-  --up-soft: rgba(52, 211, 153, 0.13);
+  --up-soft: rgba(61, 220, 151, 0.14);
 
-  --down: #fb7185;
+  --down: #ff5d5d;
   --down-strong: #ef4444;
-  --down-soft: rgba(251, 113, 133, 0.13);
+  --down-soft: rgba(255, 93, 93, 0.14);
+
+  --flat: #94a7ba;
+  --flat-soft: rgba(148, 163, 184, 0.14);
 
   --warn: #fbbf24;
   --warn-soft: rgba(251, 191, 36, 0.14);
+
+  --error: #f472b6;
+  --error-soft: rgba(244, 114, 182, 0.14);
 
   /* Typography */
   --font-sans: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -101,4 +107,15 @@
   --shadow-sm: 0 4px 14px rgba(2, 6, 23, 0.28);
   --shadow-md: 0 12px 32px rgba(2, 6, 23, 0.42);
   --shadow-lg: 0 24px 60px rgba(2, 6, 23, 0.65);
+}
+
+/* Colour-blind friendly mode (blue / orange with distinct lightness) */
+:root[data-cb="true"] {
+  --up: #7dd3fc;
+  --up-strong: #38bdf8;
+  --up-soft: rgba(125, 211, 252, 0.14);
+
+  --down: #f97316;
+  --down-strong: #ea580c;
+  --down-soft: rgba(249, 115, 22, 0.14);
 }

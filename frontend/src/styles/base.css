@@ -111,6 +111,18 @@ a {
   color: var(--down);
 }
 
+.txt-flat {
+  color: var(--flat);
+}
+
+.txt-warn {
+  color: var(--warn);
+}
+
+.txt-error {
+  color: var(--error);
+}
+
 .txt-cyan {
   color: var(--accent);
 }
@@ -139,5 +151,5 @@ a {
   overflow: auto;
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--down);
+  color: var(--error);
 }

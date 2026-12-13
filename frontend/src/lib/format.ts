@@ -1,5 +1,7 @@
 export const IST_OFFSET = 19800;
 export const MINUS = "\u2212";
+export const EN_DASH = "\u2013";
+export type Direction = "up" | "down" | "flat";
 
 const INR_FMT = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const INT_FMT = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
@@ -32,7 +34,29 @@ export const fmtCurrency = (n: number, opts?: { signed?: boolean }): string => {
 
 export const fmtPct = (n: number, decimals = 2): string => {
   if (!Number.isFinite(n)) return "—";
+  if (Math.abs(n) < 0.005 && decimals === 2) return `${formatDecimal(0, decimals)}%`;
   return `${n >= 0 ? "+" : MINUS}${formatDecimal(n, decimals)}%`;
+};
+
+export const dirOf = (n: number): Direction => {
+  if (!Number.isFinite(n) || Math.abs(n) < 0.005) return "flat";
+  return n > 0 ? "up" : "down";
+};
+
+export const dirGlyph = (d: Direction): string => (d === "up" ? "▲" : d === "down" ? "▼" : EN_DASH);
+
+export const dirClass = (d: Direction): string => (d === "up" ? "txt-up" : d === "down" ? "txt-down" : "txt-flat");
+
+export const fmtDirPct = (n: number, decimals = 2): string => {
+  if (!Number.isFinite(n)) return "—";
+  const d = dirOf(n);
+  return `${dirGlyph(d)} ${fmtPct(n, decimals)}`;
+};
+
+export const fmtDirCurrency = (n: number): string => {
+  if (!Number.isFinite(n)) return "—";
+  const d = dirOf(n);
+  return `${dirGlyph(d)} ${d === "flat" ? fmtCurrency(0) : fmtCurrency(n, { signed: true })}`;
 };
 
 export const fmtCompact = (n: number): string => {

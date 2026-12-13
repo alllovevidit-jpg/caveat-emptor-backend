@@ -52,7 +52,7 @@ export const verdictShort = (v: Verdict): string => (v === "SELL / BOOK PROFIT" 
 export const verdictClass = (v: Verdict): string =>
   v === "STRONG BUY" ? "v-strong" : v === "ACCUMULATE" ? "v-accum" : v === "HOLD" ? "v-hold" : "v-sell";
 export const verdictColor = (v: Verdict): string =>
-  v === "STRONG BUY" ? "#34D399" : v === "ACCUMULATE" ? "#38BDF8" : v === "HOLD" ? "#FBBF24" : "#FB7185";
+  v === "STRONG BUY" ? "var(--up)" : v === "ACCUMULATE" ? "var(--accent)" : v === "HOLD" ? "var(--warn)" : "var(--down)";
 
 export function computeSignal(q: Quote | undefined, a: Analytics | undefined): Signal | null {
   if (!q || q.ltp <= 0) return null;

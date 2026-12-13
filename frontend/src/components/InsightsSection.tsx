@@ -1,4 +1,4 @@
-import { ago, fmtCrore, fmtCurrency, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
+import { ago, dirClass, dirOf, fmtCrore, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
 import { COST_NOTE, evidenceOf } from "../lib/quant";
 import type { Backtest, ConnStatus, FeedState, Row } from "../types/market";
 
@@ -27,7 +27,7 @@ export function MoverList({
               </span>
               <span className="mover-right">
                 <span className="mover-price">{r.quote ? fmtCurrency(r.price) : "—"}</span>
-                {r.quote && <span className={r.pct >= 0 ? "txt-up" : "txt-down"}>{fmtPct(r.pct)}</span>}
+                {r.quote && <span className={dirClass(dirOf(r.pct))}>{fmtDirPct(r.pct)}</span>}
               </span>
             </button>
           </li>
@@ -51,29 +51,36 @@ export function SectorBars({
     <section className="panel reveal">
       <h2 className="panel-title">Sector performance</h2>
       <ul className="sbars">
-        {items.map((i) => (
-          <li key={i.name}>
-            <button
-              className={`sbar ${activeGroup === i.name ? "sbar-active" : ""}`}
-              onClick={() => onPick(i.name)}
-              title={`${i.name} (${i.count} constituents) — click to filter`}
-            >
-              <span className="sbar-name">{i.name}</span>
-              <span className="sbar-track">
-                <span className="sbar-mid" />
-                {i.avg !== null && (
-                  <span
-                    className={`sbar-fill ${i.avg >= 0 ? "sbar-up" : "sbar-down"}`}
-                    style={i.avg >= 0 ? { left: "50%", width: `${(i.avg / max) * 50}%` } : { right: "50%", width: `${(-i.avg / max) * 50}%` }}
-                  />
-                )}
-              </span>
-              <span className={`sbar-val ${i.avg === null ? "" : i.avg >= 0 ? "txt-up" : "txt-down"}`}>
-                {i.avg === null ? "—" : fmtPct(i.avg)}
-              </span>
-            </button>
-          </li>
-        ))}
+        {items.map((i) => {
+          const d = i.avg === null ? "flat" : dirOf(i.avg);
+          return (
+            <li key={i.name}>
+              <button
+                className={`sbar ${activeGroup === i.name ? "sbar-active" : ""}`}
+                onClick={() => onPick(i.name)}
+                title={`${i.name} (${i.count} constituents) — click to filter`}
+              >
+                <span className="sbar-name">{i.name}</span>
+                <span className="sbar-track">
+                  <span className="sbar-mid" />
+                  {i.avg !== null && (
+                    <span
+                      className={`sbar-fill sbar-${d}`}
+                      style={
+                        i.avg >= 0
+                          ? { left: "50%", width: `${(i.avg / max) * 50}%` }
+                          : { right: "50%", width: `${(-i.avg / max) * 50}%` }
+                      }
+                    />
+                  )}
+                </span>
+                <span className={`sbar-val ${i.avg === null ? "" : dirClass(d)}`}>
+                  {i.avg === null ? "—" : fmtDirPct(i.avg)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
       </ul>
     </section>
   );
@@ -94,7 +101,7 @@ export function ActiveList({ rows, onPick }: { rows: Row[]; onPick: (symbol: str
               </span>
               <span className="mover-right">
                 <span className="mover-price">{fmtCrore(r.price * (r.quote?.volume ?? 0))}</span>
-                <span className={r.pct >= 0 ? "txt-up" : "txt-down"}>{fmtPct(r.pct)}</span>
+                <span className={dirClass(dirOf(r.pct))}>{fmtDirPct(r.pct)}</span>
               </span>
             </button>
           </li>
@@ -135,9 +142,9 @@ export function TrackRecordPanel({ data, error }: { data: Backtest | null; error
                 return (
                   <tr key={v}>
                     <td>{v === "SELL / BOOK PROFIT" ? "SELL" : v}</td>
-                    <td className={`col-num ${(b.mean ?? 0) >= 0 ? "txt-up" : "txt-down"}`}>{b.mean === null ? "n/a" : fmtPct(b.mean)}</td>
-                    <td className={`col-num ${(b.excess ?? 0) >= 0 ? "txt-up" : "txt-down"}`}>
-                      {b.excess === null ? "n/a" : fmtPct(b.excess)}
+                    <td className={`col-num ${b.mean === null ? "" : dirClass(dirOf(b.mean))}`}>{b.mean === null ? "n/a" : fmtDirPct(b.mean)}</td>
+                    <td className={`col-num ${b.excess === null ? "" : dirClass(dirOf(b.excess))}`}>
+                      {b.excess === null ? "n/a" : fmtDirPct(b.excess)}
                       {b.significant ? " ✓" : ""}
                     </td>
                     <td className="col-num">{b.hit === null ? "n/a" : `${fmtNum(b.hit, 0)}%`}</td>
@@ -281,7 +288,10 @@ export function DataHealthPanel({
       </ul>
       {feed.lastPollError && feed.pollFailing && (
         <p className="health-warning">
-          Refresh failing ({feed.lastPollError}). Existing prices are retained and marked stale until fresh quotes arrive.
+          <span className="status-icon" aria-hidden="true">⚠</span>
+          <span>
+            Warning: Refresh failing ({feed.lastPollError}). Existing prices are retained and marked stale until fresh quotes arrive.
+          </span>
         </p>
       )}
       {feed.detail && <p className="health-note">{feed.detail}</p>}
@@ -293,12 +303,18 @@ export function DataHealthPanel({
       )}
       {feed.delayed && (
         <p className="health-warning">
-          Yahoo prices are provider-delayed. Polling more frequently cannot remove that delay; use a configured broker feed for streaming prices.
+          <span className="status-icon" aria-hidden="true">⚠</span>
+          <span>
+            Warning: Yahoo prices are provider-delayed. Polling more frequently cannot remove that delay; use a configured broker feed for streaming prices.
+          </span>
         </p>
       )}
       {feed.estimatedTimestampCount > 0 && (
         <p className="health-warning">
-          For {feed.estimatedTimestampCount} quotes, the provider omitted a valid timestamp; the UI marks receipt time instead.
+          <span className="status-icon" aria-hidden="true">⚠</span>
+          <span>
+            Warning: For {feed.estimatedTimestampCount} quotes, the provider omitted a valid timestamp; the UI marks receipt time instead.
+          </span>
         </p>
       )}
       <p className="health-note">

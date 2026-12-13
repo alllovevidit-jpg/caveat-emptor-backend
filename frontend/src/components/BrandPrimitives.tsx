@@ -250,11 +250,11 @@ export function StockAvatar({ symbol }: { symbol: string }) {
   );
 }
 
-export function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" }) {
+export function Stat({ label, value, tone }: { label: string; value: string; tone?: "up" | "down" | "flat" }) {
   return (
     <div className="stat">
       <span className="stat-label">{label}</span>
-      <span className={`stat-value ${tone === "up" ? "txt-up" : tone === "down" ? "txt-down" : ""}`}>{value}</span>
+      <span className={`stat-value ${tone === "up" ? "txt-up" : tone === "down" ? "txt-down" : tone === "flat" ? "txt-flat" : ""}`}>{value}</span>
     </div>
   );
 }

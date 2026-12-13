@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { groupOf } from "../data/universe";
 import { useNews } from "../hooks/useMarketSocket";
-import { fmtCompact, fmtCurrency, fmtINR, fmtNum, fmtPct, istClock, tickerOf, timeAgo } from "../lib/format";
+import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtINR, fmtNum, istClock, tickerOf, timeAgo } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
 import type { Analytics, FeedState, PortfolioRow, Quote, Signal, Stock } from "../types/market";
@@ -94,7 +94,8 @@ export function StockDrawer({
   onPortfolio,
 }: DrawerProps) {
   const live = Boolean(quote);
-  const up = (quote?.changePct ?? 0) >= 0;
+  const dir = dirOf(quote?.changePct ?? 0);
+  const up = dir !== "down";
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
   type Range = "1d" | "1w" | "1m";
   const [picked, setSpan] = useState<Range | null>(null);
@@ -149,9 +150,8 @@ export function StockDrawer({
           <div className="drawer-price-row">
             <span className="drawer-price">{live ? fmtCurrency(quote!.ltp) : <span className="shimmer shimmer-lg" />}</span>
             {live && (
-              <span className={`chg ${up ? "txt-up" : "txt-down"}`}>
-                {up ? "▲ " : "▼ "}
-                {fmtCurrency(quote!.change, { signed: true })} ({fmtPct(quote!.changePct)})
+              <span className={`chg ${dirClass(dir)}`}>
+                {fmtDirCurrency(quote!.change)} ({fmtDirPct(quote!.changePct)})
               </span>
             )}
           </div>
@@ -238,7 +238,7 @@ export function StockDrawer({
                 </div>
                 <div className="range-track">
                   {prevMark !== null && <span className="range-prev" style={{ left: `${prevMark * 100}%` }} title="Previous close" />}
-                  <span className={`range-now ${up ? "range-up" : "range-down"}`} style={{ left: `${range * 100}%` }} />
+                  <span className={`range-now range-${dir}`} style={{ left: `${range * 100}%` }} />
                 </div>
               </div>
               <div className="stats">
@@ -251,7 +251,7 @@ export function StockDrawer({
                 {ana?.sma50 != null && <Stat label="50-day average" value={fmtINR(ana.sma50)} />}
                 {ana?.atr != null && <Stat label="Daily range (ATR)" value={fmtINR(ana.atr)} />}
                 {ana?.vol != null && <Stat label="Volatility (yearly)" value={`${fmtNum(ana.vol, 1)}%`} />}
-                {ana?.ret6 != null && <Stat label="6-month change" value={fmtPct(ana.ret6)} tone={ana.ret6 >= 0 ? "up" : "down"} />}
+                {ana?.ret6 != null && <Stat label="6-month change" value={fmtDirPct(ana.ret6)} tone={dirOf(ana.ret6)} />}
                 {ana?.macdHist != null && (
                   <Stat label="MACD momentum" value={ana.macdHist >= 0 ? "Rising" : "Falling"} tone={ana.macdHist >= 0 ? "up" : "down"} />
                 )}
@@ -325,8 +325,8 @@ export function StockDrawer({
                 <Stat label="Average price" value={fmtCurrency(row.holding.avgPrice)} />
                 <Stat
                   label="Profit or loss"
-                  value={`${fmtCurrency(row.pnl, { signed: true })} (${fmtPct(row.pnlPct)})`}
-                  tone={row.pnl >= 0 ? "up" : "down"}
+                  value={`${fmtDirCurrency(row.pnl)} (${fmtDirPct(row.pnlPct)})`}
+                  tone={dirOf(row.pnl)}
                 />
                 <Stat label="Trailing stop (3.5%)" value={fmtCurrency(row.stopPrice)} tone={row.stopHit ? "down" : undefined} />
               </div>
