@@ -5,6 +5,7 @@ import { fmtNum } from "../lib/format";
 import type { ConnStatus, FeedState, ThemeMode } from "../types/market";
 import { AboutSection } from "./AboutSection";
 import { DataHealthPanel } from "./InsightsSection";
+import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
 interface DiagnosticsPayload {
   active_provider?: string;
@@ -182,13 +183,13 @@ export function SystemHealthView({
                   <>
                     <li>
                       <span>Stale quotes</span>
-                      <b className={diag.quotes.stale_count > 0 ? "hl-warn" : "hl-ok"}>
-                        {fmtNum(diag.quotes.stale_count)} / {fmtNum(diag.quotes.total)}
+                      <b className={(diag.quotes.stale_count ?? 0) > 0 ? "hl-warn" : "hl-ok"}>
+                        {fmtNum(diag.quotes.stale_count ?? 0)} / {fmtNum(diag.quotes.total ?? 0)}
                       </b>
                     </li>
                     <li>
                       <span>Avg quote age</span>
-                      <b>{diag.quotes.avg_age_ms > 0 ? `${fmtNum(diag.quotes.avg_age_ms / 1000, 1)}s` : "—"}</b>
+                      <b>{(diag.quotes.avg_age_ms ?? 0) > 0 ? `${fmtNum((diag.quotes.avg_age_ms ?? 0) / 1000, 1)}s` : "—"}</b>
                     </li>
                   </>
                 )}
@@ -196,16 +197,16 @@ export function SystemHealthView({
                   <li>
                     <span>WS clients / seq</span>
                     <b>
-                      {fmtNum(diag.websocket.connected_clients)} active · seq #{fmtNum(diag.websocket.seq)}
+                      {fmtNum(diag.websocket.connected_clients ?? 0)} active · seq #{fmtNum(diag.websocket.seq ?? 0)}
                     </b>
                   </li>
                 )}
-                {diag.jobs && (
+                {diag.jobs && typeof diag.jobs === "object" && (
                   <li>
                     <span>Background workers</span>
-                    <b className={Object.values(diag.jobs).some((j) => j.is_stuck) ? "hl-bad" : "hl-ok"}>
-                      {Object.values(diag.jobs).filter((j) => j.running).length} running ·{" "}
-                      {Object.values(diag.jobs).filter((j) => j.is_stuck).length} stuck
+                    <b className={Object.values(diag.jobs).some((j) => j?.is_stuck) ? "hl-bad" : "hl-ok"}>
+                      {Object.values(diag.jobs).filter((j) => j?.running).length} running ·{" "}
+                      {Object.values(diag.jobs).filter((j) => j?.is_stuck).length} stuck
                     </b>
                   </li>
                 )}
@@ -215,7 +216,9 @@ export function SystemHealthView({
         </div>
       </div>
 
-      <AboutSection />
+      <PanelErrorBoundary title="About SignalDesk">
+        <AboutSection />
+      </PanelErrorBoundary>
     </div>
   );
 }

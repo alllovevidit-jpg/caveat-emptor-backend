@@ -19,6 +19,7 @@ import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, isBuy, sizePosition } from "../lib/quant";
 import type { Analytics, FeedState, PortfolioRow, Row } from "../types/market";
 import { ScoreRing, StarIcon, Stat, StockAvatar, VerdictChip } from "./BrandPrimitives";
+import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PriceChart, type ChartMode } from "./PriceChart";
 
 export function WorkbenchView({
@@ -435,26 +436,28 @@ export function WorkbenchView({
             )}
           </article>
 
-          <article className="panel">
-            <h2 className="panel-title">Latest Headlines</h2>
-            {newsLoading && <p className="muted small">Loading headlines…</p>}
-            {!newsLoading && newsItems.length === 0 && (
-              <p className="muted small">{newsError || "No recent headlines available."}</p>
-            )}
-            <ul className="news-list">
-              {newsItems.map((n) => (
-                <li key={n.url}>
-                  <a href={n.url} target="_blank" rel="noopener noreferrer">
-                    {n.title}
-                  </a>
-                  <span className="muted small">
-                    {n.source}
-                    {n.ts ? ` · ${timeAgo(n.ts, nowMs)}` : ""}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          </article>
+          <PanelErrorBoundary title="Latest Headlines">
+            <article className="panel">
+              <h2 className="panel-title">Latest Headlines</h2>
+              {newsLoading && <p className="muted small">Loading headlines…</p>}
+              {!newsLoading && newsItems.length === 0 && (
+                <p className="muted small">{newsError || "No recent headlines available."}</p>
+              )}
+              <ul className="news-list">
+                {newsItems.map((n) => (
+                  <li key={n.url}>
+                    <a href={n.url} target="_blank" rel="noopener noreferrer">
+                      {n.title}
+                    </a>
+                    <span className="muted small">
+                      {n.source}
+                      {n.ts ? ` · ${timeAgo(n.ts, nowMs)}` : ""}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </PanelErrorBoundary>
         </aside>
       </div>
     </div>

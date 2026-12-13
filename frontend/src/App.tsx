@@ -6,6 +6,7 @@ import { CommandPalette } from "./components/CommandPalette";
 import { MoverList, SectorBars } from "./components/InsightsSection";
 import { KeyboardHelpDialog } from "./components/KeyboardHelpDialog";
 import { OverviewWorkspace } from "./components/OverviewWorkspace";
+import { PanelErrorBoundary } from "./components/PanelErrorBoundary";
 import { StockTable, Tile } from "./components/StockCards";
 import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
@@ -805,57 +806,62 @@ function SignalDeskApp() {
             )}
 
             {workspace === "overview" && (
-              <OverviewWorkspace
-                quotes={quotes}
-                analytics={analytics}
-                selectedIndexKey={selectedIndexKey}
-                onSelectIndex={setSelectedIndexKey}
-                advances={stats.advances}
-                declines={stats.declines}
-                unchanged={stats.unchanged}
-                avg={stats.avg}
-                total={trackedCount}
-                growth={stats.growth}
-                sells={stats.sells}
-                aboveSma20={stats.aboveSma20}
-                aboveSma50={stats.aboveSma50}
-                smaTotal={stats.smaTotal}
-                nearHighs={stats.nearHighs}
-                nearLows={stats.nearLows}
-                gainers={stats.gainers}
-                losers={stats.losers}
-                active={stats.active}
-                sectors={stats.sectors}
-                evidence={evidence}
-                feed={feed}
-                onOpenStock={open}
-                onWorkbenchStock={openWorkbench}
-                onDrillSector={drillSector}
-                onNavigate={navigateWorkspace}
-              />
+              <PanelErrorBoundary title="Market Overview">
+                <OverviewWorkspace
+                  quotes={quotes}
+                  analytics={analytics}
+                  selectedIndexKey={selectedIndexKey}
+                  onSelectIndex={setSelectedIndexKey}
+                  advances={stats.advances}
+                  declines={stats.declines}
+                  unchanged={stats.unchanged}
+                  avg={stats.avg}
+                  total={trackedCount}
+                  growth={stats.growth}
+                  sells={stats.sells}
+                  aboveSma20={stats.aboveSma20}
+                  aboveSma50={stats.aboveSma50}
+                  smaTotal={stats.smaTotal}
+                  nearHighs={stats.nearHighs}
+                  nearLows={stats.nearLows}
+                  gainers={stats.gainers}
+                  losers={stats.losers}
+                  active={stats.active}
+                  sectors={stats.sectors}
+                  evidence={evidence}
+                  feed={feed}
+                  onOpenStock={open}
+                  onWorkbenchStock={openWorkbench}
+                  onDrillSector={drillSector}
+                  onNavigate={navigateWorkspace}
+                />
+              </PanelErrorBoundary>
             )}
 
             {workspace === "workbench" && workbenchRow && (
-              <WorkbenchView
-                stockRow={workbenchRow}
-                allRows={rows}
-                ana={analytics[workbenchRow.stock.symbol]}
-                holdingRow={holdingBySym.get(workbenchRow.stock.symbol)}
-                starred={watchSet.has(workbenchRow.stock.symbol)}
-                feed={feed}
-                sectorAvgPct={stats.sectors.find((s) => s.name === groupOf(workbenchRow.stock))?.avg ?? null}
-                riskBudget={riskBudget}
-                setRiskBudget={setRiskBudget}
-                onSelectStock={openWorkbench}
-                onStar={toggleWatch}
-                onTrade={applyTrade}
-                onPortfolio={() => navigateWorkspace("portfolio")}
-                onEnsureHistory={ensureStockHistory}
-              />
+              <PanelErrorBoundary title="Stock Workbench">
+                <WorkbenchView
+                  stockRow={workbenchRow}
+                  allRows={rows}
+                  ana={analytics[workbenchRow.stock.symbol]}
+                  holdingRow={holdingBySym.get(workbenchRow.stock.symbol)}
+                  starred={watchSet.has(workbenchRow.stock.symbol)}
+                  feed={feed}
+                  sectorAvgPct={stats.sectors.find((s) => s.name === groupOf(workbenchRow.stock))?.avg ?? null}
+                  riskBudget={riskBudget}
+                  setRiskBudget={setRiskBudget}
+                  onSelectStock={openWorkbench}
+                  onStar={toggleWatch}
+                  onTrade={applyTrade}
+                  onPortfolio={() => navigateWorkspace("portfolio")}
+                  onEnsureHistory={ensureStockHistory}
+                />
+              </PanelErrorBoundary>
             )}
 
             {(workspace === "screener" || workspace === "heatmap") && (
-              <section
+              <PanelErrorBoundary title="Stock Screener">
+                <section
                 ref={screenerSectionRef}
                 id={workspace === "heatmap" ? "heatmap" : "market-board"}
                 aria-label={workspace === "heatmap" ? "NIFTY 500 Sector Heatmap" : "NIFTY 500 Stock Screener"}
@@ -1106,7 +1112,8 @@ function SignalDeskApp() {
                     </section>
                   ))
                 )}
-              </section>
+                </section>
+              </PanelErrorBoundary>
             )}
 
             {workspace === "research" && (
@@ -1121,16 +1128,18 @@ function SignalDeskApp() {
                 </header>
 
                 <div className="res-grid">
-                  <Suspense
-                    fallback={
-                      <section className="panel" aria-busy="true">
-                        <h2 className="panel-title">Signal track record</h2>
-                        <p className="muted small">Loading track record…</p>
-                      </section>
-                    }
-                  >
-                    <TrackRecordPanel data={backtest} error={btError} />
-                  </Suspense>
+                  <PanelErrorBoundary title="Signal track record">
+                    <Suspense
+                      fallback={
+                        <section className="panel" aria-busy="true">
+                          <h2 className="panel-title">Signal track record</h2>
+                          <p className="muted small">Loading track record…</p>
+                        </section>
+                      }
+                    >
+                      <TrackRecordPanel data={backtest} error={btError} />
+                    </Suspense>
+                  </PanelErrorBoundary>
 
                   <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
                     <section className="res-card">
@@ -1165,48 +1174,52 @@ function SignalDeskApp() {
 
             {workspace === "portfolio" && (
               <section id="portfolio" aria-label="Paper Portfolio & Risk Simulation">
-                <Suspense
-                  fallback={
-                    <div className="panel" role="status" aria-busy="true">
-                      <p className="muted">Loading portfolio workspace…</p>
-                    </div>
-                  }
-                >
-                  <PortfolioModal
-                    inline
-                    summary={summary}
-                    history={history}
-                    stocks={stocks}
-                    quotes={quotes}
-                    analytics={analytics}
-                    signals={signals}
-                    journal={journal}
-                    histStats={histStats}
-                    onTrade={applyTrade}
-                    onExport={exportBackup}
-                    onImport={importBackup}
-                    onClose={() => navigateWorkspace("overview")}
-                    onOpen={(symbol) => openWorkbench(symbol)}
-                  />
-                </Suspense>
+                <PanelErrorBoundary title="Paper Portfolio">
+                  <Suspense
+                    fallback={
+                      <div className="panel" role="status" aria-busy="true">
+                        <p className="muted">Loading portfolio workspace…</p>
+                      </div>
+                    }
+                  >
+                    <PortfolioModal
+                      inline
+                      summary={summary}
+                      history={history}
+                      stocks={stocks}
+                      quotes={quotes}
+                      analytics={analytics}
+                      signals={signals}
+                      journal={journal}
+                      histStats={histStats}
+                      onTrade={applyTrade}
+                      onExport={exportBackup}
+                      onImport={importBackup}
+                      onClose={() => navigateWorkspace("overview")}
+                      onOpen={(symbol) => openWorkbench(symbol)}
+                    />
+                  </Suspense>
+                </PanelErrorBoundary>
               </section>
             )}
 
             {workspace === "about" && (
-              <SystemHealthView
-                feed={feed}
-                status={status}
-                priced={stats.priced}
-                total={trackedCount}
-                withHistory={stats.withHistory}
-                missing={feed.missing}
-                stale={feed.stale}
-                theme={theme}
-                onSetTheme={setTheme}
-                colorBlind={colorBlind}
-                onToggleColorBlind={() => setColorBlind((prev) => !prev)}
-                onOpenHelp={() => setShowHelp(true)}
-              />
+              <PanelErrorBoundary title="Data Health & Settings">
+                <SystemHealthView
+                  feed={feed}
+                  status={status}
+                  priced={stats.priced}
+                  total={trackedCount}
+                  withHistory={stats.withHistory}
+                  missing={feed.missing}
+                  stale={feed.stale}
+                  theme={theme}
+                  onSetTheme={setTheme}
+                  colorBlind={colorBlind}
+                  onToggleColorBlind={() => setColorBlind((prev) => !prev)}
+                  onOpenHelp={() => setShowHelp(true)}
+                />
+              </PanelErrorBoundary>
             )}
 
             <div className="t-footer">
@@ -1231,61 +1244,65 @@ function SignalDeskApp() {
       />
 
       {selectedRow && (
-        <StockDrawer
-          key={selectedRow.stock.symbol}
-          stock={selectedRow.stock}
-          quote={selectedRow.quote}
-          ana={analytics[selectedRow.stock.symbol]}
-          signal={selectedRow.signal}
-          row={holdingBySym.get(selectedRow.stock.symbol)}
-          starred={watchSet.has(selectedRow.stock.symbol)}
-          feed={feed}
-          index={selectedIndex < 0 ? 0 : selectedIndex}
-          count={visible.length}
-          riskBudget={riskBudget}
-          setRiskBudget={setRiskBudget}
-          onClose={() => setSelected(null)}
-          onStep={stepSelected}
-          onStar={toggleWatch}
-          onEnsureHistory={ensureStockHistory}
-          onOpenWorkbench={openWorkbench}
-          sectorAvgPct={stats.sectors.find((s) => s.name === groupOf(selectedRow.stock))?.avg ?? null}
-          onPortfolio={() => {
-            setSelected(null);
-            navigateWorkspace("portfolio");
-          }}
-        />
+        <PanelErrorBoundary title="Stock Details" onRetry={() => setSelected(null)}>
+          <StockDrawer
+            key={selectedRow.stock.symbol}
+            stock={selectedRow.stock}
+            quote={selectedRow.quote}
+            ana={analytics[selectedRow.stock.symbol]}
+            signal={selectedRow.signal}
+            row={holdingBySym.get(selectedRow.stock.symbol)}
+            starred={watchSet.has(selectedRow.stock.symbol)}
+            feed={feed}
+            index={selectedIndex < 0 ? 0 : selectedIndex}
+            count={visible.length}
+            riskBudget={riskBudget}
+            setRiskBudget={setRiskBudget}
+            onClose={() => setSelected(null)}
+            onStep={stepSelected}
+            onStar={toggleWatch}
+            onEnsureHistory={ensureStockHistory}
+            onOpenWorkbench={openWorkbench}
+            sectorAvgPct={stats.sectors.find((s) => s.name === groupOf(selectedRow.stock))?.avg ?? null}
+            onPortfolio={() => {
+              setSelected(null);
+              navigateWorkspace("portfolio");
+            }}
+          />
+        </PanelErrorBoundary>
       )}
 
       {showPortfolio && workspace !== "portfolio" && (
-        <Suspense
-          fallback={
-            <div className="modal-backdrop" role="status" aria-busy="true">
-              <div className="modal">
-                <p className="muted">Loading portfolio manager…</p>
+        <PanelErrorBoundary title="Paper Portfolio" onRetry={() => setShowPortfolio(false)}>
+          <Suspense
+            fallback={
+              <div className="modal-backdrop" role="status" aria-busy="true">
+                <div className="modal">
+                  <p className="muted">Loading portfolio manager…</p>
+                </div>
               </div>
-            </div>
-          }
-        >
-          <PortfolioModal
-            summary={summary}
-            history={history}
-            stocks={stocks}
-            quotes={quotes}
-            analytics={analytics}
-            signals={signals}
-            journal={journal}
-            histStats={histStats}
-            onTrade={applyTrade}
-            onExport={exportBackup}
-            onImport={importBackup}
-            onClose={() => setShowPortfolio(false)}
-            onOpen={(symbol) => {
-              setShowPortfolio(false);
-              openWorkbench(symbol);
-            }}
-          />
-        </Suspense>
+            }
+          >
+            <PortfolioModal
+              summary={summary}
+              history={history}
+              stocks={stocks}
+              quotes={quotes}
+              analytics={analytics}
+              signals={signals}
+              journal={journal}
+              histStats={histStats}
+              onTrade={applyTrade}
+              onExport={exportBackup}
+              onImport={importBackup}
+              onClose={() => setShowPortfolio(false)}
+              onOpen={(symbol) => {
+                setShowPortfolio(false);
+                openWorkbench(symbol);
+              }}
+            />
+          </Suspense>
+        </PanelErrorBoundary>
       )}
 
       {showHelp && <KeyboardHelpDialog onClose={() => setShowHelp(false)} />}

@@ -3,6 +3,7 @@ import type {
   Analytics,
   AnaWire,
   Backtest,
+  BtBucket,
   CustomStock,
   Evidence,
   HistStats,
@@ -468,5 +469,59 @@ export function parseBackup(text: string): { ok: true; data: BackupFile } | { ok
   return {
     ok: true,
     data: { app: "signaldesk", version: 1, exportedAt: String(o.exportedAt ?? ""), holdings, history, journal: journal.slice(-500), watch, custom, riskBudget },
+  };
+}
+
+const optNum = (x: unknown): number | null => (typeof x === "number" && Number.isFinite(x) ? x : null);
+
+export function parseBacktest(raw: unknown): Backtest | null {
+  if (!isRecord(raw)) return null;
+  if (!isRecord(raw.buckets) || !isRecord(raw.trades)) return null;
+
+  const buckets: Record<string, Record<string, BtBucket>> = {};
+  for (const [verdict, horizonsObj] of Object.entries(raw.buckets)) {
+    if (!isRecord(horizonsObj)) continue;
+    const hMap: Record<string, BtBucket> = {};
+    for (const [horizon, bRaw] of Object.entries(horizonsObj)) {
+      if (!isRecord(bRaw)) continue;
+      hMap[horizon] = {
+        n: isNum(bRaw.n) ? bRaw.n : 0,
+        mean: optNum(bRaw.mean),
+        median: optNum(bRaw.median),
+        hit: optNum(bRaw.hit),
+        excess: optNum(bRaw.excess),
+        se: optNum(bRaw.se),
+        days: isNum(bRaw.days) ? bRaw.days : Number(horizon) || 0,
+        significant: Boolean(bRaw.significant),
+      };
+    }
+    buckets[verdict] = hMap;
+  }
+
+  const tr = raw.trades;
+  const trades: Backtest["trades"] = {
+    n: isNum(tr.n) ? tr.n : 0,
+    win_rate: optNum(tr.win_rate) ?? undefined,
+    avg_net_return: optNum(tr.avg_net_return) ?? undefined,
+    total_return_pct: optNum(tr.total_return_pct) ?? undefined,
+    max_drawdown_pct: optNum(tr.max_drawdown_pct) ?? undefined,
+    risk_reward: optNum(tr.risk_reward),
+    stopped_pct: optNum(tr.stopped_pct) ?? undefined,
+    target_pct: optNum(tr.target_pct) ?? undefined,
+    timed_out_pct: optNum(tr.timed_out_pct) ?? undefined,
+    cost_pct: optNum(tr.cost_pct) ?? undefined,
+  };
+
+  return {
+    generated_at: typeof raw.generated_at === "string" ? raw.generated_at : "",
+    stocks: isNum(raw.stocks) ? raw.stocks : 0,
+    observations: isNum(raw.observations) ? raw.observations : 0,
+    horizons: Array.isArray(raw.horizons) ? raw.horizons.filter(isNum) : [],
+    baseline: isRecord(raw.baseline) ? (raw.baseline as Backtest["baseline"]) : {},
+    buckets,
+    execution_model: typeof raw.execution_model === "string" ? raw.execution_model : undefined,
+    trades,
+    verdict_text: typeof raw.verdict_text === "string" ? raw.verdict_text : "",
+    caveats: Array.isArray(raw.caveats) ? raw.caveats.filter((c): c is string => typeof c === "string") : [],
   };
 }

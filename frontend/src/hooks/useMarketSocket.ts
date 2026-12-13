@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { currentIstSessionStartEpoch } from "../lib/format";
 import { clearPriorSessionIntradayHistory, pushChartPoint } from "../lib/chartBus";
 import { fromWire } from "../lib/freshness";
-import { isRecord, parseUniverse } from "../lib/quant";
+import { isRecord, parseBacktest, parseUniverse } from "../lib/quant";
 import type {
   Analytics,
   AnaWire,
@@ -353,9 +353,21 @@ export function useMarketSocket(customKeys: string[]) {
           const parsed = parseUniverse(msg.data);
           if (parsed.length >= 450) setUniverse(parsed);
           else console.error(`SignalDesk: rejected incomplete backend universe (${parsed.length} symbols)`);
-        } else if (msg.type === "snapshot") for (const w of Object.values(msg.data as Record<string, WireTick>)) ingestWire(w);
-        else if (msg.type === "ticks") for (const w of msg.data as WireTick[]) ingestWire(w);
-        else if (msg.type === "analytics") mergeAnalytics(msg.data as Record<string, AnaWire>);
+        } else if (msg.type === "snapshot" && isRecord(msg.data)) {
+          for (const w of Object.values(msg.data)) {
+            if (isRecord(w) && typeof w.s === "string" && typeof w.ltp === "number") {
+              ingestWire(w as unknown as WireTick);
+            }
+          }
+        } else if (msg.type === "ticks" && Array.isArray(msg.data)) {
+          for (const w of msg.data) {
+            if (isRecord(w) && typeof w.s === "string" && typeof w.ltp === "number") {
+              ingestWire(w as unknown as WireTick);
+            }
+          }
+        } else if (msg.type === "analytics" && isRecord(msg.data)) {
+          mergeAnalytics(msg.data as Record<string, AnaWire>);
+        }
       };
 
       ws.onerror = () => ws?.close();
@@ -433,14 +445,21 @@ export function useBacktest(): { data: Backtest | null; error: string } {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const load = async () => {
       try {
-        const bt = await apiGet<Backtest>("/api/v1/backtest");
+        const raw = await apiGet<unknown>("/api/v1/backtest");
         if (!alive) return;
+        const bt = parseBacktest(raw);
+        if (!bt) {
+          setData(null);
+          setError("Evidence is temporarily unavailable.");
+          timer = setTimeout(load, 45 * 1000);
+          return;
+        }
         setData(bt);
         setError("");
         timer = setTimeout(load, 30 * 60 * 1000);
       } catch (e) {
         if (!alive) return;
-        setError(e instanceof Error ? e.message : "Backtest unavailable.");
+        setError(e instanceof Error ? e.message : "Evidence is temporarily unavailable.");
         timer = setTimeout(load, 45 * 1000);
       }
     };
@@ -463,8 +482,13 @@ export function useNews(symbol: string, name: string): { items: NewsItem[]; load
   } | null>(null);
   useEffect(() => {
     let alive = true;
-    apiGet<{ items: NewsItem[]; error: string }>(`/api/v1/market/news/${encodeURIComponent(symbol)}?name=${encodeURIComponent(name)}`)
-      .then((r) => alive && setState({ key: requestKey, items: r.items, loading: false, error: r.items.length === 0 ? r.error : "" }))
+    apiGet<unknown>(`/api/v1/market/news/${encodeURIComponent(symbol)}?name=${encodeURIComponent(name)}`)
+      .then((r) => {
+        if (!alive) return;
+        const items = isRecord(r) && Array.isArray(r.items) ? (r.items as NewsItem[]).filter((n) => isRecord(n) && typeof n.url === "string" && typeof n.title === "string") : [];
+        const err = isRecord(r) && typeof r.error === "string" ? r.error : "";
+        setState({ key: requestKey, items, loading: false, error: items.length === 0 ? err : "" });
+      })
       .catch((e: unknown) =>
         alive &&
         setState({

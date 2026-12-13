@@ -8,6 +8,7 @@ import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
 import type { Analytics, FeedState, PortfolioRow, Quote, Signal, Stock } from "../types/market";
 import { ScoreRing, StarIcon, Stat, VerdictChip } from "./BrandPrimitives";
+import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PriceChart, type ChartMode } from "./PriceChart";
 
 function RsiGauge({ rsi }: { rsi: number }) {
@@ -427,7 +428,9 @@ export function StockDrawer({
           )}
 
           {/* 4. News */}
-          <NewsList symbol={stock.symbol} name={stock.name} />
+          <PanelErrorBoundary title="Latest headlines">
+            <NewsList symbol={stock.symbol} name={stock.name} />
+          </PanelErrorBoundary>
 
           {/* 5. Portfolio actions */}
           {signal && isBuy(signal.verdict) && quote && sizing && (
