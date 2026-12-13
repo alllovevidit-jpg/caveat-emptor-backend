@@ -1029,6 +1029,12 @@
   font-weight: 600;
 }
 
+.signal-disclaimer {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+
 .empty,
 .cold-start-card {
   margin-top: 16px;
@@ -2013,19 +2019,112 @@
   line-height: var(--lh-ui);
 }
 
-/* About SignalDesk & Collaborative Owners */
+/* About SignalDesk & Trust Section */
 .about-panel {
   max-width: 1420px;
   margin: 28px auto 0;
   padding: 28px 30px;
   width: calc(100% - 40px);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  background: var(--card);
+}
+
+.about-header h2 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(24px, 2.4vw, 32px);
+  line-height: var(--lh-heading);
+  color: var(--text-strong);
+}
+
+.about-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.2fr);
-  gap: 28px;
-  align-items: start;
-  background:
-    radial-gradient(520px 260px at 8% 12%, rgba(56, 189, 248, 0.08), transparent 65%),
-    var(--card);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.trust-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  border-radius: var(--radius-md);
+  background: rgba(7, 11, 18, 0.56);
+  border: 1px solid var(--border-strong);
+}
+
+.trust-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--accent);
+}
+
+.trust-head h3 {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.trust-card p {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-soft);
+  line-height: var(--lh-ui);
+}
+
+.trust-card code {
+  font-family: var(--mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-2);
+  color: var(--text-strong);
+}
+
+.trust-caveat {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--warn-soft);
+  border: 1px solid color-mix(in srgb, var(--warn) 34%, transparent);
+  color: #fde68a !important;
+  font-weight: 600;
+}
+
+.foot-meta {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+}
+
+.foot-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.foot-links a {
+  color: var(--accent);
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+}
+
+.foot-links a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 .section-eyebrow {
@@ -2955,6 +3054,10 @@
 }
 
 @media (max-width: 900px) {
+  .about-grid {
+    grid-template-columns: 1fr;
+  }
+
   .pulse-main {
     grid-template-columns: 1fr;
   }

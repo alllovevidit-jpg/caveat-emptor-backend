@@ -852,6 +852,10 @@ function SignalDeskApp() {
               </div>
             )}
 
+            <p className="signal-disclaimer">
+              Educational research tool only — not investment advice or a broker; quotes may be delayed.
+            </p>
+
             {isColdStartWaking ? (
               <div className="cold-start-card" role="status" aria-busy="true">
                 <p className="cold-start-title">Waking the data server. The first load can take up to a minute.</p>
