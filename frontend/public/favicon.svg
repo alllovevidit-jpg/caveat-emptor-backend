@@ -1,12 +1,16 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="signal" x1="10" y1="50" x2="53" y2="15" gradientUnits="userSpaceOnUse">
+    <linearGradient id="sd-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#13253c"/>
+      <stop offset="1" stop-color="#0b1523"/>
+    </linearGradient>
+    <linearGradient id="sd-bars" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
       <stop stop-color="#63d8ed"/>
-      <stop offset="1" stop-color="#a99aff"/>
+      <stop offset="1" stop-color="#9b8cff"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="18" fill="#0b1421"/>
-  <path d="M14 47V39M14 31V25M28 47V36M28 29V19M42 47V32M42 25V16" stroke="url(#signal)" stroke-linecap="round" stroke-width="4"/>
-  <path d="m12 26 15 8 13-13 12 4" fill="none" stroke="#eef4fa" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
-  <circle cx="52" cy="25" r="3" fill="#63d8ed"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)" stroke="#63d8ed" stroke-opacity="0.35" stroke-width="2"/>
+  <path d="M14 48V34M26.5 48V25M39 48V31M51.5 48V18" stroke="url(#sd-bars)" stroke-linecap="round" stroke-width="4.5"/>
+  <path d="M13 27L26.5 18L39 24.5L51.5 13" fill="none" stroke="#eef8ff" stroke-linecap="round" stroke-linejoin="round" stroke-width="3.6"/>
+  <circle cx="51.5" cy="13" r="4.5" fill="#5ce2ad"/>
 </svg>

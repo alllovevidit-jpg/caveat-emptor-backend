@@ -1796,18 +1796,18 @@ const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, held
         <span className={`fresh-badge ${freshness.cssClass}`} title={freshness.title}>
           {freshness.badge}
         </span>
-        <span
-          className={`tile-time ${staleQuote ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}
-          title={
-            quote?.timestampEstimated
-              ? "The provider did not supply a valid market timestamp; this is when the backend received the quote."
-              : freshness.title
-          }
-        >
-          {quote
-            ? `${quoteSourceName(quote.source, quote.exchange)} · ${quote.timestampEstimated ? "Recv" : ""} ${istTimestamp(quote.ts)} IST`
-            : unavailable ? "No provider quote" : "Waiting for quote"}
-        </span>
+      </div>
+      <div
+        className={`tile-time ${staleQuote ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}
+        title={
+          quote?.timestampEstimated
+            ? "The provider did not supply a valid market timestamp; this is when the backend received the quote."
+            : freshness.title
+        }
+      >
+        {quote
+          ? `${quoteSourceName(quote.source, quote.exchange)} · ${quote.timestampEstimated ? "Recv " : ""}${istTimestamp(quote.ts)} IST`
+          : unavailable ? "No provider quote" : "Waiting for quote"}
       </div>
 
       <div className="tile-mid">
@@ -2197,7 +2197,7 @@ function Pulse({
           ? "Fyers live + polled"
           : "NSE polled near real-time";
   return (
-    <section className="pulse scroll-reveal" id="market-overview" aria-label="Market breadth">
+    <section className="pulse hero-enter" id="market-overview" aria-label="Market breadth">
       <div className="pulse-main">
         <div className="hero-copy">
           <div className="pulse-kicker"><span className="hero-kicker-dot" /> SIGNALDESK <span>·</span> INDIA</div>
@@ -3254,7 +3254,7 @@ function DataHealthPanel({
       ? "Open"
       : "Closed";
   return (
-    <section className="panel scroll-reveal">
+    <section className="panel" data-reveal="">
       <h2 className="panel-title">Data &amp; methodology</h2>
       <ul className="health">
         <li>
@@ -3634,6 +3634,28 @@ function SignalDeskApp() {
       window.removeEventListener("scroll", updateProgress);
       window.removeEventListener("resize", updateProgress);
     };
+  }, []);
+
+  useEffect(() => {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>("[data-reveal]"));
+    if (targets.length === 0) return;
+    if (typeof IntersectionObserver === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      for (const el of targets) el.setAttribute("data-reveal", "in");
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) {
+            entry.target.setAttribute("data-reveal", "in");
+            io.unobserve(entry.target);
+          }
+        }
+      },
+      { threshold: 0.06, rootMargin: "0px 0px -24px 0px" }
+    );
+    for (const el of targets) io.observe(el);
+    return () => io.disconnect();
   }, []);
 
   const navigateToSection = (event: React.MouseEvent<HTMLAnchorElement>, id: string) => {
@@ -4057,6 +4079,14 @@ function SignalDeskApp() {
     { id: "sell", label: "⚠️ Sell alerts", count: stats.sells },
   ];
 
+  const hasActiveFilters = query.trim() !== "" || group !== "All" || filter !== "all" || sort !== "default";
+  const resetFilters = () => {
+    setQuery("");
+    setGroup("All");
+    setFilter("all");
+    setSort("default");
+  };
+
   return (
     <div className="app">
       <div className="scroll-progress" ref={scrollProgressRef} aria-hidden="true">
@@ -4068,19 +4098,19 @@ function SignalDeskApp() {
 
       <header className="topbar">
         <div className="topbar-inner">
-          <div className="brand">
+          <a className="brand" href="#market-overview" onClick={(event) => navigateToSection(event, "market-overview")}>
             <span className="brand-mark" aria-hidden="true">
-              <svg viewBox="0 0 32 32" width="23" height="23" fill="none">
-                <path d="M6 23V18M6 13V9M14 25V17M14 12V6M22 22V16M22 11V7" stroke="#071019" strokeWidth="2" strokeLinecap="round" />
-                <rect x="3.5" y="13" width="5" height="5" rx="1.5" fill="#071019" />
-                <rect x="11.5" y="12" width="5" height="5" rx="1.5" fill="#071019" />
-                <rect x="19.5" y="11" width="5" height="5" rx="1.5" fill="#071019" />
-                <path d="m5 10 8 3 8-5 6 2" stroke="white" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-                <circle cx="27" cy="10" r="2" fill="white" />
+              <svg viewBox="0 0 28 28" width="20" height="20" fill="none">
+                <path d="M6 21V15M11.5 21V11M17 21V13.5M22.5 21V7.5" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" />
+                <path d="M5.5 11.5L11.5 7.5L17 10.5L22.5 5.5" stroke="#eef8ff" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="22.5" cy="5.5" r="2.1" fill="#5ce2ad" />
               </svg>
             </span>
-            <span className="brand-name">SignalDesk</span>
-          </div>
+            <span className="brand-lockup">
+              <span className="brand-name">SignalDesk</span>
+              <span className="brand-sub">India Equity Research</span>
+            </span>
+          </a>
           <label className="search">
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true">
               <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" strokeWidth="2" />
@@ -4088,11 +4118,21 @@ function SignalDeskApp() {
             </svg>
             <input
               ref={searchRef}
-              placeholder="Search by company or symbol"
+              placeholder="Search NIFTY 500 by company or symbol…"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search stocks"
             />
+            {query && (
+              <button
+                type="button"
+                className="search-clear"
+                onClick={() => setQuery("")}
+                aria-label="Clear search"
+              >
+                ✕
+              </button>
+            )}
             <kbd>/</kbd>
           </label>
           <nav className="top-nav" aria-label="Main navigation">
@@ -4205,6 +4245,11 @@ function SignalDeskApp() {
               <span className="muted small count">
                 {flat.length} of {universe.length} stocks
               </span>
+              {hasActiveFilters && (
+                <button type="button" className="reset-pill" onClick={resetFilters}>
+                  Reset filters ✕
+                </button>
+              )}
               <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort stocks">
                 <option value="default">{view === "board" ? "Group by sector" : "Company, A to Z"}</option>
                 <option value="score">Highest quant score</option>
@@ -4281,7 +4326,7 @@ function SignalDeskApp() {
           </div>
         </div>
 
-        <aside className="side" id="market-insights" aria-label="Market insights and data health">
+        <aside className="side" id="market-insights" aria-label="Market insights and data health" data-reveal="">
           <MoverList title="Top gainers" rows={gainers} empty="Waiting for market quotes." onPick={open} />
           <MoverList title="Top losers" rows={losers} empty="Waiting for market quotes." onPick={open} />
           <MoverList title="Watchlist" rows={watchRows} empty="Star a stock to keep it here." onPick={open} />
@@ -4301,32 +4346,37 @@ function SignalDeskApp() {
         </aside>
       </main>
 
-      <section className="panel about-panel" id="about" aria-labelledby="about-title">
+      <section className="panel about-panel" id="about" aria-labelledby="about-title" data-reveal="">
         <div className="about-copy">
-          <span className="section-eyebrow">ABOUT SIGNALDESK · COLLABORATIVE OWNERSHIP</span>
-          <h2 id="about-title">Market context, built with discipline.</h2>
+          <span className="section-eyebrow">ABOUT SIGNALDESK · STUDENT-BUILT PROJECT</span>
+          <h2 id="about-title">Built by students, for clearer market context.</h2>
           <p>
-            SignalDesk is collaboratively owned by <strong>Vidit Pandey</strong> and <strong>Vedant Shekhar Tripathi</strong>. It brings
-            Indian equity breadth, rule-based technical indicators, signal track records, and source-verified quote freshness into one
-            transparent research workspace for retail investors.
+            SignalDesk is created and maintained by <strong>Vidit Pandey</strong> (Owner &amp; Lead Coder) alongside{" "}
+            <strong>Vedant Shekhar Tripathi</strong> (Co-Owner). We are students who love coding, exploring financial data, and
+            building practical tools that help everyday investors read NIFTY 500 breadth, rule-based indicators, and real quote
+            timestamps without hype or guesswork.
           </p>
           <div className="about-pillars" aria-label="Platform highlights">
-            <span className="about-pillar">NIFTY 500 Coverage</span>
-            <span className="about-pillar">Source &amp; IST Provenance</span>
-            <span className="about-pillar">Empirical Signal Backtest</span>
+            <span className="about-pillar">NIFTY 500 Universe</span>
+            <span className="about-pillar">Verified IST Timestamps</span>
+            <span className="about-pillar">Honest Signal Backtesting</span>
           </div>
         </div>
         <div className="about-owners">
-          <span className="about-owners-heading">Collaborative Owners</span>
+          <span className="about-owners-heading">Owners</span>
           <div className="about-owners-grid">
-            <article className="owner-card">
+            <article className="owner-card owner-card-lead">
               <div className="owner-head">
                 <span className="about-avatar" aria-hidden="true">VP</span>
                 <div className="owner-meta">
                   <strong className="owner-name">Vidit Pandey</strong>
-                  <span className="owner-role">Co-Owner · Engineering &amp; Architecture</span>
+                  <span className="owner-role">Owner · Lead Coder</span>
                 </div>
               </div>
+              <p className="owner-bio">
+                Main owner and primary coder behind SignalDesk—built the live market feed pipeline, technical analytics, and interface
+                as a student passionate about coding useful tools.
+              </p>
               <div className="owner-links">
                 <a
                   className="owner-link owner-link-primary"
@@ -4351,21 +4401,25 @@ function SignalDeskApp() {
 
             <article className="owner-card">
               <div className="owner-head">
-                <span className="about-avatar owner-avatar-alt" aria-hidden="true">VST</span>
+                <span className="about-avatar owner-avatar-alt" aria-hidden="true">VT</span>
                 <div className="owner-meta">
                   <strong className="owner-name">Vedant Shekhar Tripathi</strong>
-                  <span className="owner-role">Co-Owner · Product &amp; Market Research</span>
+                  <span className="owner-role">Co-Owner · Product &amp; Support</span>
                 </div>
               </div>
+              <p className="owner-bio">
+                Co-owner of SignalDesk—contributed ideas, retail-investor feedback, and steady support to shape this student-built
+                project into a clearer, more helpful workspace.
+              </p>
               <div className="owner-links">
-                <span className="owner-badge">SignalDesk Co-Owner</span>
+                <span className="owner-badge">Collaborative Co-Owner</span>
               </div>
             </article>
           </div>
         </div>
       </section>
 
-      <footer className="site-foot" role="contentinfo" aria-label="Risk disclaimer">
+      <footer className="site-foot" role="contentinfo" aria-label="Risk disclaimer" data-reveal="">
         <div className="disclaimer-card">
           <div className="disclaimer-head">
             <span className="disclaimer-eyebrow">IMPORTANT DISCLAIMER · INVEST AT YOUR OWN RISK</span>
