@@ -61,7 +61,7 @@ function layout({ title, desc, path: p, body, jsonld }) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script></head>
-<body><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a></p></footer></main></body></html>`;
+<body><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a> · <a href="/about/">About</a> · <a href="/team/">Team</a> · <a href="/privacy/">Privacy</a></p></footer></main></body></html>`;
 }
 
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: `${SITE}${u}` })) });
@@ -121,10 +121,50 @@ function indexPages() {
     body: `<h1>All NIFTY 500 stocks (A–Z)</h1><ul class="grid">${sorted.map((s) => `<li><a href="/stocks/${s.slug}/" title="${esc(s.name)}">${esc(s.symbol)}</a></li>`).join("")}</ul>` }));
 }
 
-if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
-stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
+function trustPages() {
+  write("about", layout({
+    title: `About ${BRAND} — Source-Aware NIFTY 500 Research Terminal`,
+    desc: `${BRAND} is an independent, free dashboard for the NIFTY 500 showing live market breadth, price action, and technical indicators with explicit data provenance.`,
+    path: "/about/",
+    jsonld: { "@context": "https://schema.org", "@type": "AboutPage", name: `About ${BRAND}`, url: `${SITE}/about/`, dateModified: TODAY },
+    body: `<nav class="bc"><a href="/">Home</a> › About</nav>
+<h1>About ${BRAND}</h1>
+<p>${BRAND} is an independent, free dashboard for the NIFTY 500. It brings live prices, market breadth and technical indicators into one place, and it tells you where every number comes from.</p>
+<div class="card"><h2>Data sources</h2><p>NSE (live polling) · Yahoo Finance (delayed fallback). Quote provenance is stamped directly in the interface.</p></div>
+<p><a class="cta" href="/#about">Open About in live terminal</a></p>`,
+  }));
 
-const urls = ["/", "/stocks/", "/sectors/", ...Object.keys(sectors).map((k) => `/sectors/${k}/`), ...stocks.map((s) => `/stocks/${s.slug}/`)];
+  write("team", layout({
+    title: `Team — ${BRAND}`,
+    desc: `The people behind ${BRAND}: Vidit Pandey (Owner) and Vedant Shekhar Tripathi (Co-owner).`,
+    path: "/team/",
+    jsonld: { "@context": "https://schema.org", "@type": "ContactPage", name: `${BRAND} Team`, url: `${SITE}/team/`, dateModified: TODAY },
+    body: `<nav class="bc"><a href="/">Home</a> › Team</nav>
+<h1>The people behind ${BRAND}</h1>
+<p>Questions, data issues or feedback? Write to either of us.</p>
+<div class="card"><h2>Vidit Pandey — Owner</h2><p>Email: <a href="mailto:alllovevidit@gmail.com">alllovevidit@gmail.com</a> · GitHub: <a href="https://github.com/alllovevidit-jpg">github.com/alllovevidit-jpg</a></p></div>
+<div class="card"><h2>Vedant Shekhar Tripathi — Co-owner</h2><p>Email: <a href="mailto:vedantshekhartripathi@gmail.com">vedantshekhartripathi@gmail.com</a> · LinkedIn: <a href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/">linkedin.com/in/vedant-shekhar-tripathi-b808b4358</a></p></div>
+<p><a class="cta" href="/#team">Open Team in live terminal</a></p>`,
+  }));
+
+  write("privacy", layout({
+    title: `Privacy & Terms — ${BRAND}`,
+    desc: `How ${BRAND} handles browser-local storage, server API requests, third-party hosts, and educational research terms.`,
+    path: "/privacy/",
+    jsonld: { "@context": "https://schema.org", "@type": "WebPage", name: `${BRAND} Privacy`, url: `${SITE}/privacy/`, dateModified: TODAY },
+    body: `<nav class="bc"><a href="/">Home</a> › Privacy</nav>
+<h1>Privacy &amp; Terms</h1>
+<div class="card"><h2>What stays on your device</h2><p>Watchlists, paper holdings, trade logs, research notes, and UI preferences are stored locally in your browser's <code>localStorage</code> (<code>marketmind.*</code>).</p></div>
+<div class="card"><h2>What our servers receive</h2><p>Market API requests transmit standard HTTP headers, requested symbols, and client IP metadata needed for quote streaming and rate limiting.</p></div>
+<div class="card"><h2>Third parties</h2><p>Frontend hosted on Vercel, backend hosted on Render, market quotes sourced via NSE and Yahoo Finance.</p></div>
+<p><a class="cta" href="/#privacy">Open Privacy in live terminal</a></p>`,
+  }));
+}
+
+if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
+stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages(); trustPages();
+
+const urls = ["/", "/stocks/", "/sectors/", "/about/", "/team/", "/privacy/", ...Object.keys(sectors).map((k) => `/sectors/${k}/`), ...stocks.map((s) => `/stocks/${s.slug}/`)];
 fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`SEO: ${stocks.length} stock pages, ${Object.keys(sectors).length} sector pages, ${urls.length} sitemap URLs -> ${SITE}`);

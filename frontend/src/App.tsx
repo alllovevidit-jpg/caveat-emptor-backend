@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { DisclaimerFooter } from "./components/AboutSection";
+import { DisclaimerFooter, type NavTarget } from "./components/AboutSection";
 import { AlertBanner } from "./components/AlertBanner";
 import { BrandLogo } from "./components/BrandPrimitives";
 import { CommandPalette } from "./components/CommandPalette";
@@ -110,15 +110,19 @@ function readInitialUrlState(): { workspace: WorkspaceView; sym: string } {
     const normalized = qSym.endsWith(".NS") || qSym.endsWith(".BO") ? qSym : `${qSym}.NS`;
     return { workspace: "workbench", sym: normalized };
   }
+  const path = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+  if (path === "/about" || path === "/team" || path === "/privacy") {
+    return { workspace: "about", sym: "RELIANCE.NS" };
+  }
   const h = window.location.hash.replace(/^#/, "").toLowerCase();
   if (h === "market-board" || h === "screener") return { workspace: "screener", sym: "RELIANCE.NS" };
   if (h === "heatmap") return { workspace: "heatmap", sym: "RELIANCE.NS" };
   if (h === "workbench") return { workspace: "workbench", sym: "RELIANCE.NS" };
-  if (h === "signal-track-record" || h === "research" || h === "market-insights") {
+  if (h === "signal-track-record" || h === "research" || h === "market-insights" || h === "data-methodology") {
     return { workspace: "research", sym: "RELIANCE.NS" };
   }
   if (h === "portfolio") return { workspace: "portfolio", sym: "RELIANCE.NS" };
-  if (h === "about") return { workspace: "about", sym: "RELIANCE.NS" };
+  if (h === "about" || h === "team" || h === "privacy" || h === "terms") return { workspace: "about", sym: "RELIANCE.NS" };
   return { workspace: "overview", sym: "RELIANCE.NS" };
 }
 
@@ -188,12 +192,92 @@ function SignalDeskApp() {
     return () => ro.disconnect();
   }, []);
 
-  const navigateWorkspace = useCallback((next: WorkspaceView) => {
+  const pendingAnchorRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const applyHash = () => {
+      const h = window.location.hash.replace(/^#/, "").toLowerCase();
+      const path = window.location.pathname.replace(/\/+$/, "").toLowerCase();
+      const initialAnchor = h || (path === "/team" ? "team" : path === "/privacy" ? "privacy" : path === "/about" ? "about" : "");
+      if (!initialAnchor) return;
+      pendingAnchorRef.current = initialAnchor;
+      const targetWorkspace: WorkspaceView | null =
+        initialAnchor === "market-board" || initialAnchor === "screener"
+          ? "screener"
+          : initialAnchor === "heatmap"
+            ? "heatmap"
+            : initialAnchor === "workbench"
+              ? "workbench"
+              : initialAnchor === "signal-track-record" ||
+                  initialAnchor === "research" ||
+                  initialAnchor === "market-insights" ||
+                  initialAnchor === "data-methodology"
+                ? "research"
+                : initialAnchor === "portfolio"
+                  ? "portfolio"
+                  : initialAnchor === "about" ||
+                      initialAnchor === "team" ||
+                      initialAnchor === "privacy" ||
+                      initialAnchor === "terms"
+                    ? "about"
+                    : null;
+      if (targetWorkspace) {
+        setWorkspace(targetWorkspace);
+        window.requestAnimationFrame(() => {
+          const el = document.getElementById(initialAnchor);
+          if (el) {
+            pendingAnchorRef.current = null;
+            el.scrollIntoView({ behavior: "smooth", block: "start" });
+          }
+        });
+      }
+    };
+    applyHash();
+    window.addEventListener("hashchange", applyHash);
+    return () => window.removeEventListener("hashchange", applyHash);
+  }, []);
+
+  useEffect(() => {
+    const anchor = pendingAnchorRef.current;
+    if (!anchor) return;
+    let tries = 0;
+    let raf = 0;
+    const scrollIfReady = () => {
+      const el = document.getElementById(anchor);
+      if (el) {
+        pendingAnchorRef.current = null;
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      if (++tries < 20) raf = window.requestAnimationFrame(scrollIfReady);
+    };
+    raf = window.requestAnimationFrame(scrollIfReady);
+    return () => window.cancelAnimationFrame(raf);
+  }, [workspace]);
+
+  const navigateWorkspace = useCallback((next: WorkspaceView, anchor?: string) => {
+    pendingAnchorRef.current = anchor ?? null;
     setWorkspace(next);
-    if (typeof window !== "undefined") {
+    if (typeof window !== "undefined" && !anchor) {
       window.scrollTo({ top: 0, behavior: "auto" });
+    } else if (typeof document !== "undefined" && anchor) {
+      window.requestAnimationFrame(() => {
+        const el = document.getElementById(anchor);
+        if (el) {
+          pendingAnchorRef.current = null;
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+      });
     }
   }, []);
+
+  const navigateTarget = useCallback(
+    (target: NavTarget) => {
+      navigateWorkspace(target.workspace, target.anchor);
+    },
+    [navigateWorkspace],
+  );
 
   const baseUniverse = universe.length >= 450 ? universe : ULTIMATE_INDIAN_MARKET_UNIVERSE;
 
@@ -1227,12 +1311,13 @@ function SignalDeskApp() {
                   colorBlind={colorBlind}
                   onToggleColorBlind={() => setColorBlind((prev) => !prev)}
                   onOpenHelp={() => setShowHelp(true)}
+                  onNavigate={navigateTarget}
                 />
               </PanelErrorBoundary>
             )}
 
             <div className="t-footer">
-              <DisclaimerFooter />
+              <DisclaimerFooter onNavigate={navigateTarget} />
             </div>
           </main>
         </div>

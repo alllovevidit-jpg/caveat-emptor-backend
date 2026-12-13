@@ -1,308 +1,454 @@
-import { useState } from "react";
-import { OwnerCrest } from "./BrandPrimitives";
+import { BrandLogo, OwnerCrest } from "./BrandPrimitives";
+import { ExternalLink } from "./Button";
+import type { WorkspaceView } from "../types/market";
 
-type TeamTab = "all" | "owner" | "co-owner";
+export interface NavTarget {
+  workspace: WorkspaceView;
+  anchor?: string;
+}
 
-export function AboutSection() {
-  const [teamTab, setTeamTab] = useState<TeamTab>("all");
+const LOCAL_STORAGE_KEYS: ReadonlyArray<{ key: string; purpose: string }> = [
+  { key: "marketmind.portfolio.v2", purpose: "Simulated paper holdings (units and average buy price)" },
+  { key: "marketmind.portfolio.history.v2", purpose: "Simulated buy/sell trade log" },
+  { key: "marketmind.journal.v1", purpose: "Personal research notes attached to paper trades" },
+  { key: "marketmind.watchlist.v2", purpose: "Starred NIFTY 500 symbols" },
+  { key: "marketmind.view.v2", purpose: "Board vs. List screener layout preference" },
+  { key: "marketmind.custom.v1", purpose: "Custom on-demand tickers added via lookup" },
+  { key: "marketmind.riskbudget.v1", purpose: "Position-sizing risk budget percentage" },
+  { key: "marketmind.colorblind.v1", purpose: "Colour-blind safe palette toggle" },
+  { key: "marketmind.theme.v1", purpose: "Dark or light terminal theme selection" },
+  { key: "marketmind.sidebar.collapsed.v1", purpose: "Desktop navigation sidebar collapse state" },
+];
+
+function scrollToSection(anchor: string) {
+  if (typeof document === "undefined") return;
+  const el = document.getElementById(anchor);
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+export function AboutSection({
+  lastRefreshIst,
+  onNavigate,
+}: {
+  lastRefreshIst?: string | null;
+  onNavigate?: (target: NavTarget) => void;
+}) {
+  const jump = (workspace: WorkspaceView, anchor: string) => {
+    if (onNavigate) {
+      onNavigate({ workspace, anchor });
+    } else {
+      scrollToSection(anchor);
+    }
+  };
 
   return (
-    <section className="panel about-panel reveal" id="about" aria-labelledby="about-title">
-      <div className="about-header">
-        <div className="about-header-copy">
-          <span className="section-eyebrow">ABOUT SIGNALDESK · TRUST &amp; GOVERNANCE</span>
-          <h2 id="about-title">Institutional market visibility without noise or hidden tracking.</h2>
-          <p className="about-subhead">
-            SignalDesk brings real-time NIFTY 500 breadth, verifiable exchange provenance, and local risk analytics into one calm
-            research terminal.
-          </p>
-        </div>
-        <div className="about-pillars" aria-label="Platform principles">
-          <span className="about-pillar">NIFTY 500 Coverage</span>
-          <span className="about-pillar">Source-Stamped Quotes</span>
-          <span className="about-pillar">Zero Tracking Cookies</span>
-          <span className="about-pillar">Browser-Local Portfolio</span>
-        </div>
-      </div>
-
-      <div className="about-grid">
-        <article className="trust-card">
-          <div className="trust-head">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <rect x="3" y="4" width="18" height="16" rx="2" />
-              <path d="M7 14l3-3 3 2.5 4-4.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <h3>What SignalDesk is</h3>
-          </div>
-          <p>
-            SignalDesk is an independent equity research workspace built for Indian retail investors tracking the NIFTY 500 and
-            headline NSE indices. It pairs live market breadth with transparent multi-day technical context and simulated risk
-            diagnostics.
-          </p>
-        </article>
-
-        <article className="trust-card">
-          <div className="trust-head">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <h3>Where the data comes from</h3>
-          </div>
-          <p>
-            Prices stream from live NSE polling (or configured broker feeds) with Yahoo Finance as a ~15-minute delayed fallback.
-            Every quote displays an explicit provenance badge (<code>Live</code>, <code>Near RT</code>, <code>Delayed</code>,{" "}
-            <code>Last session</code>, or <code>Stale</code>) alongside its IST exchange timestamp.{" "}
-            <a className="link" href="#data-methodology">
-              Inspect Data &amp; Methodology
-            </a>
-            .
-          </p>
-        </article>
-
-        <article className="trust-card">
-          <div className="trust-head">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <path d="M4 17l5-5 4 3 7-8" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M16 7h4v4" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-            <h3>How signals work</h3>
-          </div>
-          <p>
-            Rule-based scores synthesize 14-day RSI, 20-day and 50-day SMAs, Bollinger %B, 30-day momentum, and 52-week range
-            positioning.{" "}
-            <a className="link" href="#signal-track-record">
-              Review Historical Backtest Evidence
-            </a>
-            .
-          </p>
-          <p className="trust-caveat">
-            Empirical caveat: these technical labels summarize recent price action and have not demonstrated a reliable trading edge
-            in the current out-of-sample backtest.
-          </p>
-        </article>
-
-        <article className="trust-card" id="privacy">
-          <div className="trust-head">
-            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-              <rect x="5" y="11" width="14" height="10" rx="2" />
-              <path d="M8 11V7a4 4 0 0 1 8 0v4" strokeLinecap="round" />
-            </svg>
-            <h3>Privacy &amp; zero-tracking architecture</h3>
-          </div>
-          <p>
-            Paper portfolio holdings, trade journals, custom watchlists, risk budgets, and accessibility settings are stored locally
-            in your browser&apos;s <code>localStorage</code> (<code>marketmind.*</code>)—nothing is uploaded to a user database or
-            transmitted to any broker.
-          </p>
-          <p>
-            SignalDesk uses zero advertising networks, zero cross-site tracking cookies, and zero behavioral analytics scripts.
-            Outward requests strictly fetch public market prices, historical daily candles, backtest aggregates, and public
-            financial headlines from the SignalDesk API. You can export or wipe all local state anytime inside Paper Portfolio.
-          </p>
-        </article>
-      </div>
-
-      <div className="limits-banner" role="note" aria-label="Regulatory limits and disclaimer">
-        <div className="limits-icon" aria-hidden="true">
-          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M12 3l9 16H3L12 3z" strokeLinejoin="round" />
-            <path d="M12 10v4M12 17h.01" strokeLinecap="round" />
-          </svg>
-        </div>
-        <div>
-          <strong>Educational Research Scope Only:</strong> SignalDesk is not a SEBI-registered investment adviser, research
-          analyst, or executing broker. Market feeds may lag or enter fallback states during upstream outages, and no real orders or
-          demat credentials are ever handled here.
-        </div>
-      </div>
-
-      <div className="leadership-shell" aria-labelledby="leadership-heading">
-        <div className="leadership-head">
-          <div>
-            <span className="about-owners-heading" id="leadership-heading">
-              Leadership &amp; Engineering
-            </span>
-            <p className="about-owners-sub">
-              Independent team behind SignalDesk&apos;s market ingestion engine, research interface, and product stewardship.
+    <div className="trust-workspace">
+      <section className="panel about-panel reveal" id="about" aria-labelledby="about-title">
+        <div className="about-split">
+          <div className="about-intro">
+            <span className="section-eyebrow">ABOUT SIGNALDESK</span>
+            <h2 id="about-title">A research dashboard that shows its work.</h2>
+            <p className="about-lead">
+              SignalDesk is an independent, free dashboard for the NIFTY 500. It brings live prices, market breadth and technical
+              indicators into one place, and it tells you where every number comes from.
             </p>
           </div>
-          <div className="leadership-tabs" role="tablist" aria-label="Filter leadership profiles">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={teamTab === "all"}
-              className={`leadership-tab ${teamTab === "all" ? "leadership-tab-on" : ""}`}
-              onClick={() => setTeamTab("all")}
-            >
-              Both Profiles (2)
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={teamTab === "owner"}
-              className={`leadership-tab ${teamTab === "owner" ? "leadership-tab-on" : ""}`}
-              onClick={() => setTeamTab("owner")}
-            >
-              Owner · Vidit Pandey
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={teamTab === "co-owner"}
-              className={`leadership-tab ${teamTab === "co-owner" ? "leadership-tab-on" : ""}`}
-              onClick={() => setTeamTab("co-owner")}
-            >
-              Co-Owner · Vedant Tripathi
-            </button>
+
+          <div className="about-principles" aria-label="Platform design principles">
+            <article className="principle-card">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
+                <circle cx="12" cy="12" r="9" />
+              </svg>
+              <h3>Honest by design</h3>
+              <p>
+                Reports out-of-sample backtest results net of simulated costs and states clearly when signals show no live edge.
+              </p>
+            </article>
+
+            <article className="principle-card">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <h3>Source-aware data</h3>
+              <p>
+                Stamps every quote as Live, Near RT, Delayed, Last session, or Stale alongside its verified exchange timestamp.
+              </p>
+            </article>
+
+            <article className="principle-card">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M4 17l5-5 4 3 7-8" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M16 7h4v4" strokeLinecap="round" strokeLinejoin="round" />
+              </svg>
+              <h3>Plain-language signals</h3>
+              <p>
+                Translates RSI, moving averages, Bollinger %B, 30-day momentum, and 52-week range into clear technical labels.
+              </p>
+            </article>
+
+            <article className="principle-card">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 0 1 8 0v4" strokeLinecap="round" />
+              </svg>
+              <h3>Private by default</h3>
+              <p>
+                Stores your watchlist, paper portfolio, trade journal, and preferences strictly in this browser&apos;s storage.
+              </p>
+            </article>
+
+            <article className="principle-card">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M12 3l9 16H3L12 3z" strokeLinejoin="round" />
+                <path d="M12 10v4M12 17h.01" strokeLinecap="round" />
+              </svg>
+              <h3>Not advice</h3>
+              <p>
+                Built for research and educational context only, never personalized recommendations or live order execution.
+              </p>
+            </article>
+
+            <article className="principle-card">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
+                <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
+                <path d="M14 4l-4 16" strokeLinecap="round" />
+              </svg>
+              <h3>Open source</h3>
+              <p>
+                Inspection-friendly codebase and public issue tracker hosted on{" "}
+                <ExternalLink href="https://github.com/alllovevidit-jpg/market-mind-backend">GitHub</ExternalLink>.
+              </p>
+            </article>
           </div>
         </div>
 
-        <div className={`about-owners-grid ${teamTab !== "all" ? "about-owners-grid-single" : ""}`} role="tabpanel">
-          {(teamTab === "all" || teamTab === "owner") && (
-            <article className="owner-card owner-card-lead">
-              <div className="owner-top-row">
-                <div className="owner-head">
-                  <OwnerCrest initials="VP" variant="primary" />
-                  <div className="owner-meta">
-                    <div className="owner-title-line">
-                      <strong className="owner-name">Vidit Pandey</strong>
-                      <span className="owner-badge owner-badge-primary">Owner · Lead Architect</span>
-                    </div>
-                    <span className="owner-role">Lead Architect &amp; Systems Engineer</span>
-                  </div>
-                </div>
-              </div>
-              <p className="owner-bio">
-                Led system architecture, FastAPI WebSocket market streaming, automated NSE/Yahoo ingestion, and core quantitative
-                signal pipelines, while driving frontend terminal craftsmanship and deployment infrastructure.
-              </p>
-              <div className="owner-tags" aria-label="Owner focus areas">
-                <span className="owner-tag">System Architecture</span>
-                <span className="owner-tag">Live Feed Engine</span>
-                <span className="owner-tag">Quant &amp; UI Lead</span>
-              </div>
-              <div className="owner-contact-row">
-                <span className="owner-contact-label">Direct Email</span>
-                <a className="owner-email" href="mailto:alllovevidit@gmail.com">
-                  alllovevidit@gmail.com
-                </a>
-              </div>
-              <div className="owner-links">
-                <a
-                  className="owner-link owner-link-primary"
-                  href="https://github.com/alllovevidit-jpg"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
-                >
-                  GitHub <span aria-hidden="true">↗</span>
-                </a>
-                <a
-                  className="owner-link"
-                  href="https://www.linkedin.com/in/vidit-pandey-095194309/"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="View Vidit Pandey's LinkedIn profile (opens in a new tab)"
-                >
-                  LinkedIn <span aria-hidden="true">↗</span>
-                </a>
-                <a
-                  className="owner-link"
-                  href="https://github.com/alllovevidit-jpg/market-mind-backend/issues"
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  Report a data issue <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </article>
-          )}
-
-          {(teamTab === "all" || teamTab === "co-owner") && (
-            <article className="owner-card owner-card-co">
-              <div className="owner-top-row">
-                <div className="owner-head">
-                  <OwnerCrest initials="VT" variant="secondary" />
-                  <div className="owner-meta">
-                    <div className="owner-title-line">
-                      <strong className="owner-name">Vedant Shekhar Tripathi</strong>
-                      <span className="owner-badge owner-badge-secondary">Co-Owner</span>
-                    </div>
-                    <span className="owner-role owner-role-co">Co-Architect · Analytics, Risk &amp; Product</span>
-                  </div>
-                </div>
-              </div>
-              <p className="owner-bio">
-                Co-architected the NIFTY 500 market data model, backtest validation logic, and paper-portfolio risk sizing
-                workflows, while leading equity research accuracy, accessibility standards, and user feedback operations.
-              </p>
-              <div className="owner-tags" aria-label="Co-Owner focus areas">
-                <span className="owner-tag">Market Data Model</span>
-                <span className="owner-tag">Backtest &amp; Risk UX</span>
-                <span className="owner-tag">QA &amp; Product Strategy</span>
-              </div>
-              <div className="owner-contact-row">
-                <span className="owner-contact-label">Direct Email</span>
-                <a className="owner-email" href="mailto:vedantshekhartripathi@gmail.com">
-                  vedantshekhartripathi@gmail.com
-                </a>
-              </div>
-              <div className="owner-links">
-                <a
-                  className="owner-link owner-link-secondary"
-                  href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label="View Vedant Shekhar Tripathi's LinkedIn profile (opens in a new tab)"
-                >
-                  LinkedIn <span aria-hidden="true">↗</span>
-                </a>
-                <a
-                  className="owner-link"
-                  href="mailto:vedantshekhartripathi@gmail.com?subject=SignalDesk%20Feedback"
-                >
-                  Send Feedback <span aria-hidden="true">↗</span>
-                </a>
-              </div>
-            </article>
-          )}
+        <div className="about-sources-strip" aria-label="Data sources and refresh status">
+          <span>Data: NSE (live polling) · Yahoo Finance (delayed fallback)</span>
+          <span className="num">Last data refresh: {lastRefreshIst ? `${lastRefreshIst} IST` : "Waiting for feed"}</span>
+          <span className="confirm-placeholder">[CONFIRM: any additional data provider or licence wording]</span>
         </div>
-      </div>
-    </section>
+
+        <nav className="about-link-row" aria-label="About section quick links">
+          <button type="button" className="about-inline-link" onClick={() => jump("research", "data-methodology")}>
+            Methodology
+          </button>
+          <a
+            className="about-inline-link"
+            href="#privacy"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection("privacy");
+            }}
+          >
+            Privacy
+          </a>
+          <ExternalLink
+            className="about-inline-link"
+            href="https://github.com/alllovevidit-jpg/market-mind-backend/issues"
+          >
+            Report a data issue
+          </ExternalLink>
+          <a
+            className="about-inline-link"
+            href="#team"
+            onClick={(e) => {
+              e.preventDefault();
+              scrollToSection("team");
+            }}
+          >
+            Contact
+          </a>
+        </nav>
+      </section>
+
+      <section className="panel team-panel reveal" id="team" aria-labelledby="team-title">
+        <div className="team-header">
+          <span className="section-eyebrow">TEAM</span>
+          <h2 id="team-title">The people behind SignalDesk</h2>
+          <p className="team-subhead">Questions, data issues or feedback? Write to either of us.</p>
+        </div>
+
+        <div className="team-grid">
+          <article className="team-card team-card-lead">
+            <div className="team-card-head">
+              <OwnerCrest initials="VP" variant="primary" />
+              <div className="team-identity">
+                <div className="team-name-row">
+                  <h3 className="team-name">Vidit Pandey</h3>
+                  <span className="team-pill team-pill-primary">Owner</span>
+                </div>
+                <p className="team-bio confirm-placeholder">[CONFIRM: one-sentence bio for Vidit]</p>
+              </div>
+            </div>
+
+            <dl className="team-meta">
+              <div className="team-meta-row">
+                <dt>Email</dt>
+                <dd>
+                  <a className="team-meta-link num" href="mailto:alllovevidit@gmail.com">
+                    alllovevidit@gmail.com
+                  </a>
+                </dd>
+              </div>
+              <div className="team-meta-row">
+                <dt>GitHub</dt>
+                <dd>
+                  <ExternalLink className="team-meta-link num" href="https://github.com/alllovevidit-jpg">
+                    github.com/alllovevidit-jpg
+                  </ExternalLink>
+                </dd>
+              </div>
+            </dl>
+
+            <div className="team-actions">
+              <a className="btn btn-primary btn-md" href="mailto:alllovevidit@gmail.com">
+                Email Vidit
+              </a>
+              <ExternalLink
+                className="btn btn-secondary btn-md"
+                href="https://github.com/alllovevidit-jpg"
+                aria-label="Vidit Pandey GitHub profile"
+              >
+                GitHub
+              </ExternalLink>
+            </div>
+          </article>
+
+          <article className="team-card team-card-co">
+            <div className="team-card-head">
+              <OwnerCrest initials="VT" variant="secondary" />
+              <div className="team-identity">
+                <div className="team-name-row">
+                  <h3 className="team-name">Vedant Shekhar Tripathi</h3>
+                  <span className="team-pill team-pill-secondary">Co-owner</span>
+                </div>
+                <p className="team-bio confirm-placeholder">[CONFIRM: one-sentence bio for Vedant]</p>
+              </div>
+            </div>
+
+            <dl className="team-meta">
+              <div className="team-meta-row">
+                <dt>Email</dt>
+                <dd>
+                  <a className="team-meta-link num" href="mailto:vedantshekhartripathi@gmail.com">
+                    vedantshekhartripathi@gmail.com
+                  </a>
+                </dd>
+              </div>
+              <div className="team-meta-row">
+                <dt>LinkedIn</dt>
+                <dd>
+                  <ExternalLink
+                    className="team-meta-link"
+                    href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
+                  >
+                    linkedin.com/in/vedant-shekhar-tripathi-b808b4358
+                  </ExternalLink>
+                </dd>
+              </div>
+            </dl>
+
+            <div className="team-actions">
+              <a className="btn btn-primary btn-md" href="mailto:vedantshekhartripathi@gmail.com">
+                Email Vedant
+              </a>
+              <ExternalLink
+                className="btn btn-secondary btn-md"
+                href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
+                aria-label="Vedant Shekhar Tripathi LinkedIn profile"
+              >
+                LinkedIn
+              </ExternalLink>
+            </div>
+          </article>
+        </div>
+
+        <p className="team-general-note">
+          Prefer a single address for general feedback? Use &ldquo;Report a data issue&rdquo; above.
+        </p>
+      </section>
+
+      <section className="panel privacy-panel reveal" id="privacy" aria-labelledby="privacy-title">
+        <div className="privacy-header">
+          <span className="section-eyebrow">PRIVACY &amp; TERMS</span>
+          <h2 id="privacy-title">Privacy</h2>
+          <p className="privacy-subhead">
+            A plain record of what stays in your browser, what requests reach our servers, and which third-party hosts serve this app.
+          </p>
+        </div>
+
+        <div className="privacy-grid">
+          <article className="privacy-card">
+            <h3>What stays on your device</h3>
+            <p>
+              Watchlists, paper holdings, trade logs, research notes, risk budgets, and UI preferences stay inside your browser&apos;s{" "}
+              <code>localStorage</code> and are never uploaded to a user database.
+            </p>
+            <details className="privacy-details">
+              <summary>Inspect all {LOCAL_STORAGE_KEYS.length} browser storage keys</summary>
+              <ul className="privacy-key-list">
+                {LOCAL_STORAGE_KEYS.map((item) => (
+                  <li key={item.key}>
+                    <code>{item.key}</code>
+                    <span>{item.purpose}</span>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          </article>
+
+          <article className="privacy-card">
+            <h3>What our servers receive</h3>
+            <p>
+              Market REST and WebSocket requests include standard HTTP headers, requested ticker symbols, and client IP metadata
+              required to stream quotes and protect the API with rate limits. No user accounts or logins exist.
+            </p>
+            <p className="confirm-placeholder">[CONFIRM: retention period for server request and error logs]</p>
+          </article>
+
+          <article className="privacy-card">
+            <h3>What we do not do</h3>
+            <p>
+              SignalDesk uses zero <code>sessionStorage</code>, zero <code>IndexedDB</code>, zero cookies, zero ad-tech scripts, and
+              zero third-party analytics trackers. No broker or demat credentials are ever collected.
+            </p>
+            <p className="confirm-placeholder">
+              [CONFIRM: each statement above is true in production; add analytics disclosure if any tracker is enabled]
+            </p>
+          </article>
+
+          <article className="privacy-card">
+            <h3>Third parties</h3>
+            <p>
+              The web interface is hosted on Vercel and the market API runs on Render (<code>market-mind-backend-aipk.onrender.com</code>),
+              fetching market quotes from NSE and Yahoo Finance. The Inter UI font is self-hosted; <code>index.html</code> currently loads the{" "}
+              <code>Sora</code> heading font stylesheet from Google Fonts.
+            </p>
+          </article>
+
+          <article className="privacy-card">
+            <h3>Your choices</h3>
+            <p>
+              Export a JSON backup or clear local portfolio data anytime inside Paper Portfolio, or clear site data in your browser
+              settings. Blocking Google Fonts falls back cleanly to system geometric sans-serif headings.
+            </p>
+          </article>
+
+          <article className="privacy-card">
+            <h3>Contact for privacy questions</h3>
+            <p>
+              Write to{" "}
+              <a className="link" href="mailto:alllovevidit@gmail.com">
+                alllovevidit@gmail.com
+              </a>{" "}
+              or{" "}
+              <a className="link" href="mailto:vedantshekhartripathi@gmail.com">
+                vedantshekhartripathi@gmail.com
+              </a>
+              , or open an issue on{" "}
+              <ExternalLink className="link" href="https://github.com/alllovevidit-jpg/market-mind-backend/issues">
+                GitHub
+              </ExternalLink>
+              .
+            </p>
+          </article>
+        </div>
+
+        <div className="privacy-meta">
+          <span className="num">Last updated: 14 Dec 2026</span>
+          <span className="confirm-placeholder">
+            [CONFIRM WITH A QUALIFIED PERSON: compliance wording under India&apos;s Digital Personal Data Protection Act, 2023]
+          </span>
+        </div>
+
+        <article className="terms-card" id="terms" aria-labelledby="terms-title">
+          <h3 id="terms-title">Terms and disclaimer</h3>
+          <p>
+            SignalDesk is provided for education and information only. Market feeds may lag, switch to delayed fallback sources, or become
+            stale during upstream outages. Simulated backtests and paper portfolios do not guarantee future results and do not constitute
+            investment advice, research recommendations, or a solicitation to buy or sell any security.
+          </p>
+          <p className="confirm-placeholder">
+            [CONFIRM: regulatory status wording (for example whether the owners are SEBI-registered)]
+          </p>
+        </article>
+      </section>
+    </div>
   );
 }
 
-export function DisclaimerFooter() {
+export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarget) => void }) {
+  const handleNav = (event: React.MouseEvent<HTMLAnchorElement>, workspace: WorkspaceView, anchor?: string) => {
+    if (!onNavigate) return;
+    if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onNavigate({ workspace, anchor });
+  };
+
   return (
-    <footer className="site-foot reveal" role="contentinfo" aria-label="Risk disclaimer">
+    <footer className="site-foot reveal" role="contentinfo" aria-label="Site navigation and risk disclaimer">
       <div className="disclaimer-card">
-        <div className="disclaimer-head">
-          <span className="disclaimer-eyebrow">IMPORTANT DISCLAIMER · INVEST AT YOUR OWN RISK</span>
+        <div className="foot-top">
+          <div className="foot-brand">
+            <BrandLogo size="footer" />
+          </div>
+
+          <div className="foot-columns">
+            <div className="foot-col">
+              <h4>Product</h4>
+              <a href="#overview" onClick={(e) => handleNav(e, "overview")}>
+                Overview
+              </a>
+              <a href="#market-board" onClick={(e) => handleNav(e, "screener", "market-board")}>
+                Market
+              </a>
+              <a href="#signal-track-record" onClick={(e) => handleNav(e, "research", "signal-track-record")}>
+                Evidence
+              </a>
+            </div>
+
+            <div className="foot-col">
+              <h4>Company</h4>
+              <a href="#about" onClick={(e) => handleNav(e, "about", "about")}>
+                About
+              </a>
+              <a href="#team" onClick={(e) => handleNav(e, "about", "team")}>
+                Team
+              </a>
+              <ExternalLink href="https://github.com/alllovevidit-jpg/market-mind-backend">GitHub</ExternalLink>
+            </div>
+
+            <div className="foot-col">
+              <h4>Legal</h4>
+              <a href="#privacy" onClick={(e) => handleNav(e, "about", "privacy")}>
+                Privacy
+              </a>
+              <a href="#terms" onClick={(e) => handleNav(e, "about", "terms")}>
+                Terms and disclaimer
+              </a>
+            </div>
+
+            <div className="foot-col">
+              <h4>Directories</h4>
+              <a href="/stocks/">Stocks A to Z</a>
+              <a href="/sectors/">Sectors</a>
+            </div>
+          </div>
         </div>
-        <p>
-          SignalDesk is an independent market research and educational context dashboard—not a SEBI-registered investment advisor,
-          research analyst, broker, or portfolio management service. All technical scores, moving-average/RSI readings, historical
-          backtest metrics, and paper-portfolio calculations are strictly informational and merely describe market context; they do not
-          constitute investment advice or a solicitation to buy or sell any security.
-        </p>
-        <p>
-          Investments in the securities market are subject to market risks. Market feeds may be delayed, cached, or temporarily
-          unavailable during provider outages. Past performance and simulated backtests do not guarantee future results. Every investor
-          should verify live prices directly with their broker or exchange, conduct independent due diligence, and invest strictly at
-          their own risk.
-        </p>
-        <div className="foot-meta">
-          <nav className="foot-links" aria-label="Footer links">
-            <a href="/stocks/">Stocks</a>
-            <a href="/sectors/">Sectors</a>
-            <a href="#data-methodology">Methodology</a>
-            <a href="#privacy">Privacy</a>
-            <a href="https://github.com/alllovevidit-jpg" target="_blank" rel="noreferrer">
-              GitHub
-            </a>
-          </nav>
-          <span className="muted small num">Last updated: 13 Dec 2026</span>
+
+        <div className="foot-bottom">
+          <p className="foot-disclaimer">
+            Educational research tool. Not investment advice. Prices may be delayed. SignalDesk is not a SEBI-registered investment advisor,
+            research analyst, broker, or portfolio management service; market feeds may lag or enter fallback states during outages, and past or
+            simulated backtest results do not guarantee future performance. Verify live prices directly with your broker or exchange before
+            making decisions.
+          </p>
+          <div className="foot-legal-meta num">
+            <span>Last updated 14 Dec 2026</span>
+            <span>© 2026 SignalDesk</span>
+          </div>
         </div>
       </div>
     </footer>

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useClock } from "../hooks/useClock";
 import { apiGet } from "../hooks/useMarketSocket";
-import { fmtNum } from "../lib/format";
+import { fmtNum, istTimestamp } from "../lib/format";
 import type { ConnStatus, FeedState, ThemeMode } from "../types/market";
-import { AboutSection } from "./AboutSection";
+import { AboutSection, type NavTarget } from "./AboutSection";
 import { DataHealthPanel } from "./InsightsSection";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 
@@ -41,6 +41,7 @@ export function SystemHealthView({
   colorBlind,
   onToggleColorBlind,
   onOpenHelp,
+  onNavigate,
 }: {
   feed: FeedState;
   status: ConnStatus;
@@ -54,6 +55,7 @@ export function SystemHealthView({
   colorBlind: boolean;
   onToggleColorBlind: () => void;
   onOpenHelp: () => void;
+  onNavigate?: (target: NavTarget) => void;
 }) {
   const nowMs = useClock();
   const [diag, setDiag] = useState<DiagnosticsPayload | null>(null);
@@ -217,7 +219,10 @@ export function SystemHealthView({
       </div>
 
       <PanelErrorBoundary title="About SignalDesk">
-        <AboutSection />
+        <AboutSection
+          lastRefreshIst={feed.receivedAt > 0 ? istTimestamp(feed.receivedAt) : null}
+          onNavigate={onNavigate}
+        />
       </PanelErrorBoundary>
     </div>
   );
