@@ -181,7 +181,7 @@ export function OwnerCrest({ initials, variant = "primary" }: { initials: "VP" |
           dominantBaseline="central"
           fill="#F1F5F9"
           fontFamily="'Sora', 'Inter Variable', system-ui, sans-serif"
-          fontSize="17"
+          fontSize="16"
           fontWeight="700"
           letterSpacing="0.06em"
         >
@@ -214,7 +214,7 @@ export function ScoreRing({ score, verdict, size = 34 }: { score: number; verdic
   } as React.CSSProperties;
   return (
     <span className="ring" style={style} title={`Quant score ${score} out of 99`}>
-      <span className="ring-in" style={{ fontSize: size * 0.34 }}>
+      <span className="ring-in" style={{ fontSize: Math.max(12, Math.round(size * 0.36)) }}>
         {score}
       </span>
     </span>

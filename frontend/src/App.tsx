@@ -18,7 +18,7 @@ import { StockDrawer } from "./components/StockDrawer";
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { lookupSymbol, useBacktest, useMarketSocket, WS_URL } from "./hooks/useMarketSocket";
 import { usePersistentState, useScrollReveal } from "./hooks/useMotion";
-import { fmtINR, fmtPct, istDate, tickerOf } from "./lib/format";
+import { fmtCurrency, fmtNum, fmtPct, istDate, tickerOf } from "./lib/format";
 import {
   average,
   computeSignal,
@@ -269,7 +269,7 @@ function SignalDeskApp() {
       if (r.stopHit && !alerted.current.has(r.holding.symbol)) {
         alerted.current.add(r.holding.symbol);
         new Notification(`${tickerOf(r.holding.symbol)} crossed trailing stop`, {
-          body: `Last ₹${fmtINR(r.ltp)} · Stop ₹${fmtINR(r.stopPrice)} · P&L ${fmtPct(r.pnlPct)}`,
+          body: `Last ${fmtCurrency(r.ltp)} · Stop ${fmtCurrency(r.stopPrice)} · P&L ${fmtPct(r.pnlPct)}`,
         });
       }
     }
@@ -618,7 +618,7 @@ function SignalDeskApp() {
                       <span className="rail-name">{r.stock.name}</span>
                     </span>
                     <span className="rail-q">
-                      <span className="rail-p">{r.quote ? `₹${fmtINR(r.price)}` : "—"}</span>
+                      <span className="rail-p">{r.quote ? fmtCurrency(r.price) : "—"}</span>
                       <span className={r.quote ? (up ? "txt-up" : "txt-down") : "muted small"}>
                         {r.quote ? fmtPct(r.pct) : "—"}
                       </span>
@@ -756,7 +756,7 @@ function SignalDeskApp() {
                   {grp.name && (
                     <header className="section-head">
                       <h2>{grp.name}</h2>
-                      <span className="muted small">{grp.rows.length}</span>
+                      <span className="muted small num">{fmtNum(grp.rows.length)}</span>
                       {grp.avg !== null && (
                         <span className={`section-avg ${grp.avg >= 0 ? "txt-up" : "txt-down"}`}>
                           {fmtPct(grp.avg)}
@@ -797,11 +797,11 @@ function SignalDeskApp() {
                         <span>Stock</span>
                         <span>Industry</span>
                         <span>Signal</span>
-                        <span>Score</span>
-                        <span>RSI</span>
+                        <span className="col-num">Score</span>
+                        <span className="col-num">RSI</span>
                         <span>Source &amp; time</span>
-                        <span>Price</span>
-                        <span>Day %</span>
+                        <span className="col-num">Price</span>
+                        <span className="col-num">Day %</span>
                       </div>
                       {grp.rows.map((r) => {
                         const held = holdingBySym.get(r.stock.symbol);

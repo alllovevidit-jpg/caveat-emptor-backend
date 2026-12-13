@@ -1,6 +1,6 @@
 import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { subscribeChart, tickHistory, type ChartPoint } from "../lib/chartBus";
-import { fmtINR, fmtPct, IST_OFFSET } from "../lib/format";
+import { fmtCurrency, fmtINR, fmtNum, fmtPct, IST_OFFSET } from "../lib/format";
 
 export type ChartMode = "live" | "hist";
 
@@ -41,9 +41,9 @@ export const PriceChart = memo(function PriceChart({
     const fillTop = up ? "rgba(52,211,153,0.22)" : "rgba(251,113,133,0.22)";
     const fillBottom = up ? "rgba(52,211,153,0)" : "rgba(251,113,133,0)";
     const padL = 12;
-    const padR = 76;
+    const padR = 84;
     const padT = 18;
-    const padB = 28;
+    const padB = 30;
     let raf = 0;
     let hoverX: number | null = null;
     let cancelled = false;
@@ -109,7 +109,7 @@ export const PriceChart = memo(function PriceChart({
       const Y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * ph;
 
       // Subtle dashed price grid lines
-      ctx.font = "11px 'Inter Variable', system-ui, sans-serif";
+      ctx.font = "12px 'Inter Variable', system-ui, sans-serif";
       ctx.lineWidth = 1;
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
@@ -126,7 +126,7 @@ export const PriceChart = memo(function PriceChart({
         ctx.stroke();
         ctx.restore();
         ctx.fillStyle = "#94A3B8";
-        ctx.fillText(v.toLocaleString("en-IN", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }), w - padR + 8, y);
+        ctx.fillText(fmtNum(v, decimals), w - padR + 8, y);
       }
 
       // Clipped reveal sweep for crisp draw-in without axis jitter
@@ -172,7 +172,7 @@ export const PriceChart = memo(function PriceChart({
         ctx.restore();
         ctx.fillStyle = "#FB7185";
         ctx.textAlign = "left";
-        ctx.fillText(`Stop ₹${fmtINR(stopLevel)}`, padL + 4, sy - 9);
+        ctx.fillText(`Stop ${fmtCurrency(stopLevel)}`, padL + 4, sy - 9);
       }
 
       // Time axis
@@ -198,7 +198,7 @@ export const PriceChart = memo(function PriceChart({
         ctx.roundRect(w - padR + 4, ly - 10, padR - 6, 20, 5);
         ctx.fill();
         ctx.fillStyle = "#0B0F17";
-        ctx.font = "600 11px 'Inter Variable', system-ui, sans-serif";
+        ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.fillText(fmtINR(last.value), w - padR + 8, ly);
@@ -238,8 +238,8 @@ export const PriceChart = memo(function PriceChart({
         ctx.fill();
         ctx.stroke();
 
-        const text = `₹${fmtINR(hp.value)}  (${fmtPct(deltaPct)})  ·  ${label(hp.time)}`;
-        ctx.font = "600 11px 'Inter Variable', system-ui, sans-serif";
+        const text = `${fmtCurrency(hp.value)}  (${fmtPct(deltaPct)})  ·  ${label(hp.time)}`;
+        ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
         const tw = ctx.measureText(text).width + 20;
         const bx = Math.min(Math.max(hx - tw / 2, padL), w - padR - tw);
         ctx.fillStyle = "#1E293B";

@@ -1,6 +1,6 @@
 import React, { memo, useEffect, useRef, useState } from "react";
 import { groupOf } from "../data/universe";
-import { fmtINR, fmtPct, istTimestamp, tickerOf } from "../lib/format";
+import { fmtCurrency, fmtINR, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, EVIDENCE_LABEL, isBuy, sizePosition } from "../lib/quant";
 import type { Evidence, FeedState, Row } from "../types/market";
@@ -145,7 +145,7 @@ export const Tile = memo(function Tile({
       </div>
 
       <div className="tile-mid">
-        <span className="tile-price">{live ? `₹${fmtINR(price)}` : <span className="shimmer" />}</span>
+        <span className="tile-price">{live ? fmtCurrency(price) : <span className="shimmer" />}</span>
         {live && (
           <span className={`pill ${up ? "pill-up" : "pill-down"}`}>
             {up ? "▲" : "▼"} {fmtPct(pct)}
@@ -153,7 +153,7 @@ export const Tile = memo(function Tile({
         )}
       </div>
 
-      <div className="tile-range" title={quote ? `Today's range ₹${fmtINR(quote.low)} to ₹${fmtINR(quote.high)}` : undefined}>
+      <div className="tile-range" title={quote ? `Today's range ${fmtCurrency(quote.low)} to ${fmtCurrency(quote.high)}` : undefined}>
         <span className="tile-range-track">
           {rangePos !== null && <span className="tile-range-dot" style={{ left: `${rangePos * 100}%` }} />}
         </span>
@@ -164,10 +164,10 @@ export const Tile = memo(function Tile({
           <>
             <VerdictChip verdict={signal.verdict} prelim={signal.partial} />
             <span className="tile-metrics">
-              <span title="Quant score out of 99">Q {signal.score}/99</span>
-              <span title="RSI (14 day)">RSI {signal.rsi !== null ? signal.rsi.toFixed(1) : "—"}</span>
+              <span title="Quant score out of 99">Q {fmtNum(signal.score)}/99</span>
+              <span title="RSI (14 day)">RSI {signal.rsi !== null ? fmtNum(signal.rsi, 1) : "—"}</span>
             </span>
-            <ScoreRing score={signal.score} verdict={signal.verdict} size={30} />
+            <ScoreRing score={signal.score} verdict={signal.verdict} size={34} />
           </>
         ) : (
           <span className="vchip v-none">{live ? "Analysing" : ""}</span>
@@ -188,17 +188,17 @@ export const Tile = memo(function Tile({
           <div className="tgt-grid">
             <span className="tgt">
               <span className="tgt-l">Rule target (+8%)</span>
-              <span className="txt-up">₹{fmtINR(signal.target)}</span>
+              <span className="txt-up">{fmtCurrency(signal.target)}</span>
             </span>
             <span className="tgt">
               <span className="tgt-l">Rule stop (−5%)</span>
-              <span className="txt-down">₹{fmtINR(signal.stop)}</span>
+              <span className="txt-down">{fmtCurrency(signal.stop)}</span>
             </span>
             {isBuy(signal.verdict) && (
               <span className="tgt">
                 <span className="tgt-l">Safe qty</span>
                 <span title="Includes costs, slippage allowance and a liquidity cap">
-                  {sizePosition(riskBudget, price, signal.stop, signal.atr, quote?.volume ?? 0).qty.toLocaleString("en-IN")}
+                  {fmtNum(sizePosition(riskBudget, price, signal.stop, signal.atr, quote?.volume ?? 0).qty)}
                 </span>
               </span>
             )}
@@ -209,7 +209,7 @@ export const Tile = memo(function Tile({
       {live && (
         <div className="hold-row" onClick={(e) => e.stopPropagation()}>
           <span className="hold-info">
-            Held <b>{heldQty}</b>
+            Held <b>{fmtNum(heldQty)}</b>
             {heldPnlPct !== null && <span className={heldPnlPct >= 0 ? "txt-up" : "txt-down"}> {fmtPct(heldPnlPct)}</span>}
           </span>
           <span className="hold-btns">
@@ -271,16 +271,16 @@ export const ListRow = memo(function ListRow({ row, unavailable, starred, held, 
       </div>
       <span className="lrow-sector">{stock.sector}</span>
       <span className="lrow-verdict">{signal ? <VerdictChip verdict={signal.verdict} prelim={signal.partial} /> : null}</span>
-      <span className="lrow-score">{signal ? <ScoreRing score={signal.score} verdict={signal.verdict} size={28} /> : null}</span>
-      <span className="lrow-rsi">{signal?.rsi != null ? `RSI ${signal.rsi.toFixed(0)}` : ""}</span>
+      <span className="lrow-score col-num">{signal ? <ScoreRing score={signal.score} verdict={signal.verdict} size={32} /> : null}</span>
+      <span className="lrow-rsi col-num">{signal?.rsi != null ? `RSI ${fmtNum(signal.rsi, 0)}` : ""}</span>
       <span className="lrow-source-wrap" title={freshness.title}>
         <span className={`fresh-badge ${freshness.cssClass}`}>{freshness.badge}</span>
-        <span className={`lrow-source ${freshness.kind === "stale" ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}>
+        <span className={`lrow-source num ${freshness.kind === "stale" ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}>
           {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
         </span>
       </span>
-      <span className="lrow-price">{live ? `₹${fmtINR(row.price)}` : <span className="shimmer" />}</span>
-      <span className={`lrow-pct ${live ? (up ? "txt-up" : "txt-down") : ""}`}>{live ? fmtPct(row.pct) : ""}</span>
+      <span className="lrow-price col-num">{live ? fmtCurrency(row.price) : <span className="shimmer" />}</span>
+      <span className={`lrow-pct col-num ${live ? (up ? "txt-up" : "txt-down") : ""}`}>{live ? fmtPct(row.pct) : ""}</span>
     </div>
   );
 });

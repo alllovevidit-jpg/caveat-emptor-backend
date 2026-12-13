@@ -1,22 +1,54 @@
 export const IST_OFFSET = 19800;
+export const MINUS = "\u2212";
 
-export const fmtINR = (n: number): string =>
-  n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const INR_FMT = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const INT_FMT = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 0 });
+const DEC1_FMT = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const DEC2_FMT = new Intl.NumberFormat("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-export const fmtPct = (n: number): string => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`;
+function formatDecimal(n: number, decimals = 0): string {
+  const abs = Math.abs(n);
+  if (decimals === 2) return DEC2_FMT.format(abs);
+  if (decimals === 1) return DEC1_FMT.format(abs);
+  return INT_FMT.format(abs);
+}
 
-export const fmtCompact = (n: number): string => {
-  if (!isFinite(n) || n <= 0) return "—";
-  if (n >= 1e7) return `${(n / 1e7).toFixed(2)} Cr`;
-  if (n >= 1e5) return `${(n / 1e5).toFixed(2)} L`;
-  if (n >= 1e3) return `${(n / 1e3).toFixed(1)} K`;
-  return String(Math.round(n));
+export const fmtNum = (n: number, decimals = 0): string => {
+  if (!Number.isFinite(n)) return "—";
+  return `${n < 0 ? MINUS : ""}${formatDecimal(n, decimals)}`;
 };
 
-export const fmtCrore = (n: number): string =>
-  n >= 1e7
-    ? `₹${(n / 1e7).toLocaleString("en-IN", { maximumFractionDigits: 0 })} Cr`
-    : `₹${(n / 1e5).toFixed(1)} L`;
+export const fmtINR = (n: number): string => {
+  if (!Number.isFinite(n)) return "—";
+  return `${n < 0 ? MINUS : ""}${INR_FMT.format(Math.abs(n))}`;
+};
+
+export const fmtCurrency = (n: number, opts?: { signed?: boolean }): string => {
+  if (!Number.isFinite(n)) return "—";
+  const body = `₹${INR_FMT.format(Math.abs(n))}`;
+  if (opts?.signed) return `${n >= 0 ? "+" : MINUS}${body}`;
+  return `${n < 0 ? MINUS : ""}${body}`;
+};
+
+export const fmtPct = (n: number, decimals = 2): string => {
+  if (!Number.isFinite(n)) return "—";
+  return `${n >= 0 ? "+" : MINUS}${formatDecimal(n, decimals)}%`;
+};
+
+export const fmtCompact = (n: number): string => {
+  if (!Number.isFinite(n) || n <= 0) return "—";
+  if (n >= 1e7) return `${DEC2_FMT.format(n / 1e7)} Cr`;
+  if (n >= 1e5) return `${DEC2_FMT.format(n / 1e5)} L`;
+  if (n >= 1e3) return `${DEC1_FMT.format(n / 1e3)} K`;
+  return INT_FMT.format(Math.round(n));
+};
+
+export const fmtCrore = (n: number): string => {
+  if (!Number.isFinite(n)) return "—";
+  const sign = n < 0 ? MINUS : "";
+  const abs = Math.abs(n);
+  return abs >= 1e7 ? `${sign}₹${INT_FMT.format(Math.round(abs / 1e7))} Cr` : `${sign}₹${DEC1_FMT.format(abs / 1e5)} L`;
+};
 
 export const tickerOf = (symbol: string): string => symbol.replace(/\.NS$/, "");
 

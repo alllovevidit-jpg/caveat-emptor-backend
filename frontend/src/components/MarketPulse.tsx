@@ -1,6 +1,6 @@
 import type React from "react";
 import { useAnimatedNumber } from "../hooks/useMotion";
-import { fmtPct, istTimestamp } from "../lib/format";
+import { fmtNum, fmtPct, istTimestamp } from "../lib/format";
 import { EVIDENCE_LABEL } from "../lib/quant";
 import type { Evidence, FeedState } from "../types/market";
 
@@ -74,8 +74,8 @@ export function MarketPulse({
           ? "Fyers live + polled"
           : "NSE polled near real-time";
 
-  const advPct = ((advances / sum) * 100).toFixed(1);
-  const decPct = ((declines / sum) * 100).toFixed(1);
+  const advPct = fmtNum((advances / sum) * 100, 1);
+  const decPct = fmtNum((declines / sum) * 100, 1);
 
   return (
     <section className="pulse hero-enter" id="market-overview" aria-label="Market breadth">
@@ -112,7 +112,7 @@ export function MarketPulse({
           <div className="hero-reading-top">
             <span className="hero-reading-label">{breadthLabel}</span>
             <span className="hero-reading-count">
-              {animLive} / {total}
+              {fmtNum(animLive)} / {fmtNum(total)}
             </span>
           </div>
           <div className="pulse-mood">{mood}</div>
@@ -142,20 +142,20 @@ export function MarketPulse({
 
       <div className="pulse-stats">
         <span className="pulse-stat txt-up">
-          <b>{animAdv}</b> advancing
+          <b>{fmtNum(animAdv)}</b> advancing
         </span>
         <span className="pulse-stat txt-down">
-          <b>{animDec}</b> declining
+          <b>{fmtNum(animDec)}</b> declining
         </span>
         <span className="pulse-sep" aria-hidden="true" />
         <span className="pulse-stat txt-cyan">
-          <b>{animGrowth}</b> momentum setups
+          <b>{fmtNum(animGrowth)}</b> momentum setups
         </span>
         <span className="pulse-stat txt-down">
-          <b>{animSells}</b> sell alerts
+          <b>{fmtNum(animSells)}</b> sell alerts
         </span>
         <span className="pulse-stat muted">
-          <b>{animScored}</b> scored
+          <b>{fmtNum(animScored)}</b> scored
         </span>
       </div>
       <p className="hero-methodology">

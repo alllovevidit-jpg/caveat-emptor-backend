@@ -1,4 +1,4 @@
-import { fmtINR, fmtPct, IST_OFFSET } from "./format";
+import { fmtCurrency, fmtNum, fmtPct, IST_OFFSET } from "./format";
 import type {
   Analytics,
   AnaWire,
@@ -97,20 +97,20 @@ export function computeSignal(q: Quote | undefined, a: Analytics | undefined): S
           : "SELL / BOOK PROFIT";
 
   const catalysts: string[] = [];
-  if (hi52 !== null && price >= hi52 * 0.98) catalysts.push(`Trading near its 52-week high of ₹${fmtINR(hi52)}`);
-  else if (lo52 !== null && price <= lo52 * 1.03) catalysts.push(`Trading near its 52-week low of ₹${fmtINR(lo52)}`);
-  if (rsi !== null && rsi >= 70) catalysts.push(`Overbought: RSI at ${rsi.toFixed(0)}`);
-  else if (rsi !== null && rsi <= 30) catalysts.push(`Oversold: RSI at ${rsi.toFixed(0)}`);
+  if (hi52 !== null && price >= hi52 * 0.98) catalysts.push(`Trading near its 52-week high of ${fmtCurrency(hi52)}`);
+  else if (lo52 !== null && price <= lo52 * 1.03) catalysts.push(`Trading near its 52-week low of ${fmtCurrency(lo52)}`);
+  if (rsi !== null && rsi >= 70) catalysts.push(`Overbought: RSI at ${fmtNum(rsi, 0)}`);
+  else if (rsi !== null && rsi <= 30) catalysts.push(`Oversold: RSI at ${fmtNum(rsi, 0)}`);
   if (sma20 !== null && sma50 !== null) {
     if (price > sma20 && price > sma50) catalysts.push("Uptrend: above its 20-day and 50-day averages");
     else if (price < sma20 && price < sma50) catalysts.push("Downtrend: below its 20-day and 50-day averages");
   }
   if (ret30 !== null && Math.abs(ret30) >= 10) {
-    catalysts.push(`${ret30 > 0 ? "Up" : "Down"} ${Math.abs(ret30).toFixed(1)}% in the last month`);
+    catalysts.push(`${ret30 > 0 ? "Up" : "Down"} ${fmtNum(Math.abs(ret30), 1)}% in the last month`);
   }
   if (q.prevClose > 0 && q.open > 0) {
     const gap = ((q.open - q.prevClose) / q.prevClose) * 100;
-    if (Math.abs(gap) >= 1.5) catalysts.push(`Gapped ${gap > 0 ? "up" : "down"} ${Math.abs(gap).toFixed(1)}% at the open`);
+    if (Math.abs(gap) >= 1.5) catalysts.push(`Gapped ${gap > 0 ? "up" : "down"} ${fmtNum(Math.abs(gap), 1)}% at the open`);
   }
   if (Math.abs(q.changePct) >= 3) catalysts.push(`Sharp move today: ${fmtPct(q.changePct)}`);
 
@@ -144,15 +144,15 @@ export function preliminarySignal(q: Quote, hi52: number | null, lo52: number | 
   const score = Math.round(clamp(s, 8, 92));
   const verdict: Verdict = score >= 62 ? "ACCUMULATE" : score <= 38 ? "SELL / BOOK PROFIT" : "HOLD";
   const catalysts: string[] = [];
-  if (Math.abs(q.changePct) >= 2) catalysts.push(`${q.changePct > 0 ? "Up" : "Down"} ${Math.abs(q.changePct).toFixed(1)}% in the latest session`);
+  if (Math.abs(q.changePct) >= 2) catalysts.push(`${q.changePct > 0 ? "Up" : "Down"} ${fmtNum(Math.abs(q.changePct), 1)}% in the latest session`);
   if (dayPos >= 0.85 && q.high > q.low) catalysts.push("Closing near the top of the day's range");
   else if (dayPos <= 0.15 && q.high > q.low) catalysts.push("Closing near the bottom of the day's range");
   if (q.prevClose > 0 && q.open > 0) {
     const gap = ((q.open - q.prevClose) / q.prevClose) * 100;
-    if (Math.abs(gap) >= 1.5) catalysts.push(`Gapped ${gap > 0 ? "up" : "down"} ${Math.abs(gap).toFixed(1)}% at the open`);
+    if (Math.abs(gap) >= 1.5) catalysts.push(`Gapped ${gap > 0 ? "up" : "down"} ${fmtNum(Math.abs(gap), 1)}% at the open`);
   }
-  if (hi52 !== null && price >= hi52 * 0.98) catalysts.push(`Trading near its 52-week high of ₹${fmtINR(hi52)}`);
-  else if (lo52 !== null && price <= lo52 * 1.03) catalysts.push(`Trading near its 52-week low of ₹${fmtINR(lo52)}`);
+  if (hi52 !== null && price >= hi52 * 0.98) catalysts.push(`Trading near its 52-week high of ${fmtCurrency(hi52)}`);
+  else if (lo52 !== null && price <= lo52 * 1.03) catalysts.push(`Trading near its 52-week low of ${fmtCurrency(lo52)}`);
   return {
     score,
     verdict,

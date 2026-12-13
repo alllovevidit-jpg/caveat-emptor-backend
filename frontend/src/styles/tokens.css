@@ -50,6 +50,18 @@
   --font-body: var(--font-sans);
   --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 
+  /* Type Scale: 12 / 13 / 14 / 16 / 20 / 24 / 32 / 48 */
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-md: 16px;
+  --text-lg: 20px;
+  --text-xl: 24px;
+  --text-2xl: 32px;
+  --text-3xl: 48px;
+  --lh-ui: 1.4;
+  --lh-heading: 1.2;
+
   /* Spacing Scale: 4, 8, 12, 16, 24, 32, 48 */
   --space-1: 4px;
   --space-2: 8px;

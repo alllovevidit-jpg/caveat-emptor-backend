@@ -25,8 +25,15 @@ body {
     var(--bg);
   color: var(--ink);
   font-family: var(--font-body);
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: var(--text-base);
+  line-height: var(--lh-ui);
+}
+
+h1,
+h2,
+h3,
+h4 {
+  line-height: var(--lh-heading);
 }
 
 #root {
@@ -83,7 +90,17 @@ a {
 }
 
 .small {
-  font-size: 12px;
+  font-size: var(--text-xs);
+}
+
+.num,
+.mono {
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+.col-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .txt-up {

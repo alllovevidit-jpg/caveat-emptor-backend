@@ -1,4 +1,4 @@
-import { ago, fmtCrore, fmtINR, fmtPct, istTimestamp, tickerOf } from "../lib/format";
+import { ago, fmtCrore, fmtCurrency, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
 import { COST_NOTE, evidenceOf } from "../lib/quant";
 import type { Backtest, ConnStatus, FeedState, Row } from "../types/market";
 
@@ -26,7 +26,7 @@ export function MoverList({
                 <span className="mover-name">{r.stock.name}</span>
               </span>
               <span className="mover-right">
-                <span className="mover-price">{r.quote ? `₹${fmtINR(r.price)}` : "—"}</span>
+                <span className="mover-price">{r.quote ? fmtCurrency(r.price) : "—"}</span>
                 {r.quote && <span className={r.pct >= 0 ? "txt-up" : "txt-down"}>{fmtPct(r.pct)}</span>}
               </span>
             </button>
@@ -117,9 +117,15 @@ export function TrackRecordPanel({ data, error }: { data: Backtest | null; error
             <thead>
               <tr>
                 <th>Signal</th>
-                <th title="Average return 10 trading days later">10d avg</th>
-                <th title="Return minus the average stock on the same day">vs market</th>
-                <th title="Share of cases that were positive">Up %</th>
+                <th className="col-num" title="Average return 10 trading days later">
+                  10d avg
+                </th>
+                <th className="col-num" title="Return minus the average stock on the same day">
+                  vs market
+                </th>
+                <th className="col-num" title="Share of cases that were positive">
+                  Up %
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -129,26 +135,27 @@ export function TrackRecordPanel({ data, error }: { data: Backtest | null; error
                 return (
                   <tr key={v}>
                     <td>{v === "SELL / BOOK PROFIT" ? "SELL" : v}</td>
-                    <td className={(b.mean ?? 0) >= 0 ? "txt-up" : "txt-down"}>{b.mean === null ? "n/a" : fmtPct(b.mean)}</td>
-                    <td className={(b.excess ?? 0) >= 0 ? "txt-up" : "txt-down"}>
+                    <td className={`col-num ${(b.mean ?? 0) >= 0 ? "txt-up" : "txt-down"}`}>{b.mean === null ? "n/a" : fmtPct(b.mean)}</td>
+                    <td className={`col-num ${(b.excess ?? 0) >= 0 ? "txt-up" : "txt-down"}`}>
                       {b.excess === null ? "n/a" : fmtPct(b.excess)}
                       {b.significant ? " ✓" : ""}
                     </td>
-                    <td>{b.hit === null ? "n/a" : `${b.hit.toFixed(0)}%`}</td>
+                    <td className="col-num">{b.hit === null ? "n/a" : `${fmtNum(b.hit, 0)}%`}</td>
                   </tr>
                 );
               })}
             </tbody>
           </table>
           {data.trades.n > 0 && (
-            <p className="muted small">
-              Simulated buy trades (5% stop, 8% target, 20 days max, {COST_NOTE}): {data.trades.n.toLocaleString("en-IN")} trades, average{" "}
-              {fmtPct(data.trades.avg_net_return ?? 0)}, {data.trades.win_rate?.toFixed(0)}% won, {data.trades.stopped_pct?.toFixed(0)}% hit the stop.
+            <p className="muted small num">
+              Simulated buy trades (5% stop, 8% target, 20 days max, {COST_NOTE}): {fmtNum(data.trades.n)} trades, average{" "}
+              {fmtPct(data.trades.avg_net_return ?? 0)}, {fmtNum(data.trades.win_rate ?? 0, 0)}% won,{" "}
+              {fmtNum(data.trades.stopped_pct ?? 0, 0)}% hit the stop.
             </p>
           )}
-          <p className="muted small">
-            ✓ means the gap versus the market is more than 2 standard errors from zero. Tested on {data.stocks} stocks, {data.observations.toLocaleString("en-IN")} stock-days.{" "}
-            {data.caveats.join(" ")}
+          <p className="muted small num">
+            ✓ means the gap versus the market is more than 2 standard errors from zero. Tested on {fmtNum(data.stocks)} stocks,{" "}
+            {fmtNum(data.observations)} stock-days. {data.caveats.join(" ")}
           </p>
         </>
       )}

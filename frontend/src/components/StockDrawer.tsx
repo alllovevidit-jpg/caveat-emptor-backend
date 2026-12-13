@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { groupOf } from "../data/universe";
 import { useNews } from "../hooks/useMarketSocket";
-import { fmtCompact, fmtINR, fmtPct, istClock, tickerOf, timeAgo } from "../lib/format";
+import { fmtCompact, fmtCurrency, fmtINR, fmtNum, fmtPct, istClock, tickerOf, timeAgo } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
 import type { Analytics, FeedState, PortfolioRow, Quote, Signal, Stock } from "../types/market";
@@ -147,10 +147,11 @@ export function StockDrawer({
           </div>
 
           <div className="drawer-price-row">
-            <span className="drawer-price">{live ? `₹${fmtINR(quote!.ltp)}` : <span className="shimmer shimmer-lg" />}</span>
+            <span className="drawer-price">{live ? fmtCurrency(quote!.ltp) : <span className="shimmer shimmer-lg" />}</span>
             {live && (
               <span className={`chg ${up ? "txt-up" : "txt-down"}`}>
-                {up ? "▲ +" : "▼ −"}₹{fmtINR(Math.abs(quote!.change))} ({fmtPct(quote!.changePct)})
+                {up ? "▲ " : "▼ "}
+                {fmtCurrency(quote!.change, { signed: true })} ({fmtPct(quote!.changePct)})
               </span>
             )}
           </div>
@@ -180,7 +181,7 @@ export function StockDrawer({
                 {signal.rsi !== null && (
                   <div className="quant-rsi">
                     <span className="muted small">RSI (14 day)</span>
-                    <span className="quant-rsi-val">{signal.rsi.toFixed(1)}</span>
+                    <span className="quant-rsi-val">{fmtNum(signal.rsi, 1)}</span>
                   </div>
                 )}
               </div>
@@ -222,8 +223,8 @@ export function StockDrawer({
           <p className="muted small chart-note">
             {stopLevel !== null
               ? row
-                ? `Red dashed line: your 3.5% trailing stop at ₹${fmtINR(stopLevel)}.`
-                : `Red dashed line: suggested stop at ₹${fmtINR(stopLevel)}, ${signal?.stopBasis}.`
+                ? `Red dashed line: your 3.5% trailing stop at ${fmtCurrency(stopLevel)}.`
+                : `Red dashed line: suggested stop at ${fmtCurrency(stopLevel)}, ${signal?.stopBasis}.`
               : "A stop-loss line appears once price history is loaded."}
             {effective === "live" && live && !feed.marketOpen ? " The market is closed, so the live chart fills in after 9:15 IST." : ""}
           </p>
@@ -232,8 +233,8 @@ export function StockDrawer({
             <>
               <div className="range">
                 <div className="range-head">
-                  <span>Day's low ₹{fmtINR(quote!.low)}</span>
-                  <span>Day's high ₹{fmtINR(quote!.high)}</span>
+                  <span>Day's low {fmtCurrency(quote!.low)}</span>
+                  <span>Day's high {fmtCurrency(quote!.high)}</span>
                 </div>
                 <div className="range-track">
                   {prevMark !== null && <span className="range-prev" style={{ left: `${prevMark * 100}%` }} title="Previous close" />}
@@ -246,10 +247,10 @@ export function StockDrawer({
                 <Stat label="Volume" value={fmtCompact(quote!.volume)} />
                 {ana?.hi52 != null && <Stat label="52-week high" value={fmtINR(ana.hi52)} />}
                 {ana?.lo52 != null && <Stat label="52-week low" value={fmtINR(ana.lo52)} />}
-                {ana?.beta != null && <Stat label="Beta vs Nifty 50" value={ana.beta.toFixed(2)} />}
+                {ana?.beta != null && <Stat label="Beta vs Nifty 50" value={fmtNum(ana.beta, 2)} />}
                 {ana?.sma50 != null && <Stat label="50-day average" value={fmtINR(ana.sma50)} />}
                 {ana?.atr != null && <Stat label="Daily range (ATR)" value={fmtINR(ana.atr)} />}
-                {ana?.vol != null && <Stat label="Volatility (yearly)" value={`${ana.vol.toFixed(1)}%`} />}
+                {ana?.vol != null && <Stat label="Volatility (yearly)" value={`${fmtNum(ana.vol, 1)}%`} />}
                 {ana?.ret6 != null && <Stat label="6-month change" value={fmtPct(ana.ret6)} tone={ana.ret6 >= 0 ? "up" : "down"} />}
                 {ana?.macdHist != null && (
                   <Stat label="MACD momentum" value={ana.macdHist >= 0 ? "Rising" : "Falling"} tone={ana.macdHist >= 0 ? "up" : "down"} />
@@ -257,10 +258,10 @@ export function StockDrawer({
                 {ana?.pctB != null && (
                   <Stat
                     label="Bollinger %B"
-                    value={`${ana.pctB.toFixed(2)}${ana.pctB > 1 ? " (stretched up)" : ana.pctB < 0 ? " (stretched down)" : ""}`}
+                    value={`${fmtNum(ana.pctB, 2)}${ana.pctB > 1 ? " (stretched up)" : ana.pctB < 0 ? " (stretched down)" : ""}`}
                   />
                 )}
-                {ana?.chandelier != null && <Stat label="Chandelier exit" value={`₹${fmtINR(ana.chandelier)}`} />}
+                {ana?.chandelier != null && <Stat label="Chandelier exit" value={fmtCurrency(ana.chandelier)} />}
               </div>
             </>
           )}
@@ -281,29 +282,29 @@ export function StockDrawer({
                 </label>
                 <div className="sizing-result">
                   <span className="muted small">Safe purchase quantity</span>
-                  <span className="sizing-qty">{sizing.qty.toLocaleString("en-IN")} shares</span>
+                  <span className="sizing-qty">{fmtNum(sizing.qty)} shares</span>
                 </div>
               </div>
               <ul className="sizing-break">
                 <li>
                   <span>Price to stop</span>
-                  <b>₹{fmtINR(sizing.stopGap)}</b>
+                  <b>{fmtCurrency(sizing.stopGap)}</b>
                 </li>
                 <li>
                   <span>Costs ({COST_PCT}% round trip)</span>
-                  <b>₹{fmtINR(sizing.costPer)}</b>
+                  <b>{fmtCurrency(sizing.costPer)}</b>
                 </li>
                 <li>
                   <span>Slippage and gap allowance</span>
-                  <b>₹{fmtINR(sizing.bufferPer)}</b>
+                  <b>{fmtCurrency(sizing.bufferPer)}</b>
                 </li>
                 <li>
                   <span>Worst case per share</span>
-                  <b>₹{fmtINR(sizing.perShare)}</b>
+                  <b>{fmtCurrency(sizing.perShare)}</b>
                 </li>
               </ul>
-              <p className="muted small chart-note">
-                Capital needed: ₹{fmtINR(sizing.qty * quote.ltp)}. Estimated worst case: ₹{fmtINR(sizing.maxLoss)}. A stop is not a
+              <p className="muted small chart-note num">
+                Capital needed: {fmtCurrency(sizing.qty * quote.ltp)}. Estimated worst case: {fmtCurrency(sizing.maxLoss)}. A stop is not a
                 guarantee: if the stock gaps down overnight or trades thinly, you can lose more than this.
               </p>
               {sizing.warnings.map((w) => (
@@ -320,14 +321,14 @@ export function StockDrawer({
             <div className="holding">
               <div className="holding-title">Your position</div>
               <div className="stats">
-                <Stat label="Quantity" value={String(row.holding.qty)} />
-                <Stat label="Average price" value={`₹${fmtINR(row.holding.avgPrice)}`} />
+                <Stat label="Quantity" value={fmtNum(row.holding.qty)} />
+                <Stat label="Average price" value={fmtCurrency(row.holding.avgPrice)} />
                 <Stat
                   label="Profit or loss"
-                  value={`${row.pnl >= 0 ? "+" : "−"}₹${fmtINR(Math.abs(row.pnl))} (${fmtPct(row.pnlPct)})`}
+                  value={`${fmtCurrency(row.pnl, { signed: true })} (${fmtPct(row.pnlPct)})`}
                   tone={row.pnl >= 0 ? "up" : "down"}
                 />
-                <Stat label="Trailing stop (3.5%)" value={`₹${fmtINR(row.stopPrice)}`} tone={row.stopHit ? "down" : undefined} />
+                <Stat label="Trailing stop (3.5%)" value={fmtCurrency(row.stopPrice)} tone={row.stopHit ? "down" : undefined} />
               </div>
               {row.stopHit && <div className="stop-hit">Stop triggered</div>}
             </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { fmtINR, fmtPct, tickerOf } from "../lib/format";
+import { fmtCurrency, fmtNum, fmtPct, tickerOf } from "../lib/format";
 import {
   computeMaxDrawdown,
   computeSharpeRatio,
@@ -27,8 +27,8 @@ function JournalTable({ journal }: { journal: JournalEntry[] }) {
     <section className="journal">
       <div className="holding-title">
         Paper trade journal{" "}
-        <span className={realized >= 0 ? "txt-up" : "txt-down"}>
-          Realised {realized >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(realized))} before costs
+        <span className={`num ${realized >= 0 ? "txt-up" : "txt-down"}`}>
+          Realised {fmtCurrency(realized, { signed: true })} before costs
         </span>
       </div>
       {recent.length === 0 ? (
@@ -39,20 +39,22 @@ function JournalTable({ journal }: { journal: JournalEntry[] }) {
             <tr>
               <th>When</th>
               <th>Trade</th>
-              <th>Price</th>
-              <th>Result</th>
+              <th className="col-num">Price</th>
+              <th className="col-num">Result</th>
             </tr>
           </thead>
           <tbody>
             {recent.map((j) => (
               <tr key={j.t + j.symbol + j.side}>
-                <td>{new Date(j.t).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
-                <td>
-                  {j.side === "buy" ? "Buy" : "Sell"} {j.qty} {tickerOf(j.symbol)}
+                <td className="num">
+                  {new Date(j.t).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}
                 </td>
-                <td>₹{fmtINR(j.price)}</td>
-                <td className={j.realized === undefined ? "" : j.realized >= 0 ? "txt-up" : "txt-down"}>
-                  {j.realized === undefined ? "" : `${j.realized >= 0 ? "+" : "−"}₹${fmtINR(Math.abs(j.realized))}`}
+                <td>
+                  {j.side === "buy" ? "Buy" : "Sell"} {fmtNum(j.qty)} {tickerOf(j.symbol)}
+                </td>
+                <td className="col-num">{fmtCurrency(j.price)}</td>
+                <td className={`col-num ${j.realized === undefined ? "" : j.realized >= 0 ? "txt-up" : "txt-down"}`}>
+                  {j.realized === undefined ? "" : fmtCurrency(j.realized, { signed: true })}
                 </td>
               </tr>
             ))}
@@ -149,68 +151,68 @@ export function PortfolioModal({
         <div className="tiles">
           <div className="mtile">
             <span className="mtile-label">Total invested</span>
-            <span className="mtile-value">₹{fmtINR(summary.invested)}</span>
+            <span className="mtile-value">{fmtCurrency(summary.invested)}</span>
           </div>
           <div className="mtile">
             <span className="mtile-label">Current value</span>
-            <span className="mtile-value">₹{fmtINR(summary.value)}</span>
+            <span className="mtile-value">{fmtCurrency(summary.value)}</span>
           </div>
           <div className="mtile">
             <span className="mtile-label">Live profit and loss</span>
             <span className={`mtile-value ${pnlTone}`}>
-              {summary.pnl >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(summary.pnl))} ({fmtPct(summary.pnlPct)})
+              {fmtCurrency(summary.pnl, { signed: true })} ({fmtPct(summary.pnlPct)})
             </span>
           </div>
           <div className="mtile">
             <span className="mtile-label">Today</span>
             <span className={`mtile-value ${dayTone}`}>
-              {summary.dayPnl >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(summary.dayPnl))}
+              {fmtCurrency(summary.dayPnl, { signed: true })}
             </span>
           </div>
           <div className="mtile">
             <span className="mtile-label">Sharpe ratio (est.)</span>
-            <span className="mtile-value">{sharpe === null ? "Needs 5+ days" : sharpe.toFixed(2)}</span>
-            {histStats && <span className="mtile-sub">last {histStats.days} sessions, today's quantities</span>}
+            <span className="mtile-value">{sharpe === null ? "Needs 5+ days" : fmtNum(sharpe, 2)}</span>
+            {histStats && <span className="mtile-sub">last {fmtNum(histStats.days)} sessions, today's quantities</span>}
           </div>
           <div className="mtile">
             <span className="mtile-label">Maximum drawdown</span>
             <span className={`mtile-value ${mdd !== null && mdd < 0 ? "txt-down" : ""}`}>
-              {mdd === null ? "Needs 2+ days" : `${mdd.toFixed(2)}%`}
+              {mdd === null ? "Needs 2+ days" : fmtPct(mdd)}
             </span>
             {histStats && (
               <span className="mtile-sub">
-                same window{histStats.covered < histStats.total ? `, ${histStats.covered} of ${histStats.total} holdings` : ""}
+                same window{histStats.covered < histStats.total ? `, ${fmtNum(histStats.covered)} of ${fmtNum(histStats.total)} holdings` : ""}
               </span>
             )}
           </div>
           <div className="mtile">
             <span className="mtile-label">Beta vs Nifty 50</span>
-            <span className="mtile-value">{beta === null ? "—" : beta.toFixed(2)}</span>
+            <span className="mtile-value">{beta === null ? "—" : fmtNum(beta, 2)}</span>
           </div>
           {histStats && histStats.sortino !== null && (
             <div className="mtile">
               <span className="mtile-label">Sortino ratio</span>
-              <span className="mtile-value">{histStats.sortino.toFixed(2)}</span>
+              <span className="mtile-value">{fmtNum(histStats.sortino, 2)}</span>
               <span className="mtile-sub">penalises only the downside</span>
             </div>
           )}
           {histStats && histStats.vol !== null && (
             <div className="mtile">
               <span className="mtile-label">Volatility (yearly)</span>
-              <span className="mtile-value">{histStats.vol.toFixed(1)}%</span>
+              <span className="mtile-value">{fmtNum(histStats.vol, 1)}%</span>
             </div>
           )}
           {histStats && histStats.var95 !== null && histStats.cvar95 !== null && (
             <div className="mtile">
               <span className="mtile-label">1-day loss, bad day (95%)</span>
-              <span className="mtile-value txt-down">₹{fmtINR(histStats.var95)}</span>
-              <span className="mtile-sub">worst 5% of days average ₹{fmtINR(histStats.cvar95)}</span>
+              <span className="mtile-value txt-down">{fmtCurrency(histStats.var95)}</span>
+              <span className="mtile-sub">worst 5% of days average {fmtCurrency(histStats.cvar95)}</span>
             </div>
           )}
           {histStats && histStats.calmar !== null && (
             <div className="mtile">
               <span className="mtile-label">Calmar ratio</span>
-              <span className="mtile-value">{histStats.calmar.toFixed(2)}</span>
+              <span className="mtile-value">{fmtNum(histStats.calmar, 2)}</span>
               <span className="mtile-sub">yearly return per unit of drawdown</span>
             </div>
           )}
@@ -262,7 +264,7 @@ export function PortfolioModal({
                     </button>
                     {sig && <VerdictChip verdict={sig.verdict} full />}
                     <span className={`hold-pnl ${r.pnl >= 0 ? "txt-up" : "txt-down"}`}>
-                      {r.pnl >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(r.pnl))}
+                      {fmtCurrency(r.pnl, { signed: true })}
                       <small>{fmtPct(r.pnlPct)}</small>
                     </span>
                     <button
@@ -275,11 +277,11 @@ export function PortfolioModal({
                     </button>
                   </header>
                   <div className="stats">
-                    <Stat label="Quantity" value={String(r.holding.qty)} />
-                    <Stat label="Average price" value={`₹${fmtINR(r.holding.avgPrice)}`} />
-                    <Stat label="Last price" value={`₹${fmtINR(r.ltp)}`} />
-                    <Stat label="Peak since entry" value={`₹${fmtINR(Math.max(r.holding.peak, r.ltp))}`} />
-                    <Stat label="Trailing stop (3.5%)" value={`₹${fmtINR(r.stopPrice)}`} tone={r.stopHit ? "down" : undefined} />
+                    <Stat label="Quantity" value={fmtNum(r.holding.qty)} />
+                    <Stat label="Average price" value={fmtCurrency(r.holding.avgPrice)} />
+                    <Stat label="Last price" value={fmtCurrency(r.ltp)} />
+                    <Stat label="Peak since entry" value={fmtCurrency(Math.max(r.holding.peak, r.ltp))} />
+                    <Stat label="Trailing stop (3.5%)" value={fmtCurrency(r.stopPrice)} tone={r.stopHit ? "down" : undefined} />
                   </div>
                   <ul className="advice">
                     <li className={`adv-${entry.tone}`}>{entry.text}</li>
