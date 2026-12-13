@@ -12,7 +12,7 @@ export function BrandLogo({
   size?: "header" | "footer";
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
-  const iconPx = size === "footer" ? 24 : 32;
+  const iconPx = size === "footer" ? 24 : 36;
   return (
     <a className={`brand ${compact ? "brand-compact" : ""} ${size === "footer" ? "brand-footer" : ""}`} href="#market-overview" onClick={onClick}>
       <span className="brand-mark-svg" aria-hidden="true">
