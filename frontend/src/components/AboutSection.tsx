@@ -20,6 +20,9 @@ const LOCAL_STORAGE_KEYS: ReadonlyArray<{ key: string; purpose: string }> = [
   { key: "marketmind.sidebar.collapsed.v1", purpose: "Desktop navigation sidebar collapse state" },
 ];
 
+const REGULATORY_NOTICE =
+  "SignalDesk is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is investment advice or a recommendation to buy or sell any security.";
+
 function scrollToSection(anchor: string) {
   if (typeof document === "undefined") return;
   const el = document.getElementById(anchor);
@@ -125,9 +128,11 @@ export function AboutSection({
         </div>
 
         <div className="about-sources-strip" aria-label="Data sources and refresh status">
-          <span>Data: NSE (live polling) · Yahoo Finance (delayed fallback)</span>
+          <span>
+            Prices come from NSE, Yahoo Finance, and Fyers (when configured) and remain the property of their owners. They are
+            shown for personal, informational use and may be delayed or inaccurate.
+          </span>
           <span className="num">Last data refresh: {lastRefreshIst ? `${lastRefreshIst} IST` : "Waiting for feed"}</span>
-          <span className="confirm-placeholder">[CONFIRM: any additional data provider or licence wording]</span>
         </div>
 
         <nav className="about-link-row" aria-label="About section quick links">
@@ -165,9 +170,11 @@ export function AboutSection({
 
       <section className="panel team-panel reveal" id="team" aria-labelledby="team-title">
         <div className="team-header">
-          <span className="section-eyebrow">TEAM</span>
+          <span className="section-eyebrow">THE TEAM</span>
           <h2 id="team-title">The people behind SignalDesk</h2>
-          <p className="team-subhead">Questions, data issues or feedback? Write to either of us.</p>
+          <p className="team-subhead">
+            The independent team behind SignalDesk&apos;s data engine, research interface and product direction.
+          </p>
         </div>
 
         <div className="team-grid">
@@ -179,8 +186,19 @@ export function AboutSection({
                   <h3 className="team-name">Vidit Pandey</h3>
                   <span className="team-pill team-pill-primary">Owner</span>
                 </div>
-                <p className="team-bio confirm-placeholder">[CONFIRM: one-sentence bio for Vidit]</p>
+                <p className="team-subtitle team-subtitle-primary">Lead Architect &amp; Systems Engineer</p>
               </div>
+            </div>
+
+            <p className="team-bio">
+              Vidit designed and built SignalDesk&apos;s core platform: the FastAPI streaming backend, the NSE and Yahoo Finance data
+              pipeline, and the quantitative signal engine. He also leads the interface and the deployment infrastructure.
+            </p>
+
+            <div className="team-tags" aria-label="Vidit Pandey areas">
+              <span className="team-tag">System architecture</span>
+              <span className="team-tag">Live data engine</span>
+              <span className="team-tag">Quant &amp; interface</span>
             </div>
 
             <dl className="team-meta">
@@ -224,8 +242,19 @@ export function AboutSection({
                   <h3 className="team-name">Vedant Shekhar Tripathi</h3>
                   <span className="team-pill team-pill-secondary">Co-owner</span>
                 </div>
-                <p className="team-bio confirm-placeholder">[CONFIRM: one-sentence bio for Vedant]</p>
+                <p className="team-subtitle team-subtitle-secondary">Co-architect · Analytics, risk &amp; product</p>
               </div>
+            </div>
+
+            <p className="team-bio">
+              Vedant co-designed SignalDesk&apos;s NIFTY 500 data model, backtest validation and paper-portfolio risk tools. He also
+              leads research accuracy, accessibility standards and user feedback.
+            </p>
+
+            <div className="team-tags" aria-label="Vedant Shekhar Tripathi areas">
+              <span className="team-tag">Data model</span>
+              <span className="team-tag">Backtesting &amp; risk</span>
+              <span className="team-tag">Product &amp; QA</span>
             </div>
 
             <dl className="team-meta">
@@ -302,20 +331,16 @@ export function AboutSection({
           <article className="privacy-card">
             <h3>What our servers receive</h3>
             <p>
-              Market REST and WebSocket requests include standard HTTP headers, requested ticker symbols, and client IP metadata
-              required to stream quotes and protect the API with rate limits. No user accounts or logins exist.
+              Our hosting providers keep short-lived technical logs. These may include your IP address and the time of a request. Logs
+              are available for up to 1 hour (Vercel) and up to 7 days (Render). We do not keep separate copies.
             </p>
-            <p className="confirm-placeholder">[CONFIRM: retention period for server request and error logs]</p>
           </article>
 
           <article className="privacy-card">
             <h3>What we do not do</h3>
             <p>
               SignalDesk uses zero <code>sessionStorage</code>, zero <code>IndexedDB</code>, zero cookies, zero ad-tech scripts, and
-              zero third-party analytics trackers. No broker or demat credentials are ever collected.
-            </p>
-            <p className="confirm-placeholder">
-              [CONFIRM: each statement above is true in production; add analytics disclosure if any tracker is enabled]
+              zero third-party behavioral analytics trackers. No broker or demat credentials are ever collected.
             </p>
           </article>
 
@@ -323,8 +348,9 @@ export function AboutSection({
             <h3>Third parties</h3>
             <p>
               The web interface is hosted on Vercel and the market API runs on Render (<code>market-mind-backend-aipk.onrender.com</code>),
-              fetching market quotes from NSE and Yahoo Finance. The Inter UI font is self-hosted; <code>index.html</code> currently loads the{" "}
-              <code>Sora</code> heading font stylesheet from Google Fonts.
+              fetching market quotes from NSE, Yahoo Finance, and Fyers (when configured). The Inter UI font is self-hosted;{" "}
+              <code>index.html</code> currently loads the <code>Sora</code> heading font stylesheet from Google Fonts (
+              <code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>).
             </p>
           </article>
 
@@ -358,20 +384,16 @@ export function AboutSection({
 
         <div className="privacy-meta">
           <span className="num">Last updated: 14 Dec 2026</span>
-          <span className="confirm-placeholder">
-            [CONFIRM WITH A QUALIFIED PERSON: compliance wording under India&apos;s Digital Personal Data Protection Act, 2023]
-          </span>
+          {/* [CONFIRM WITH A QUALIFIED PERSON: compliance wording under India's Digital Personal Data Protection Act, 2023] */}
         </div>
 
         <article className="terms-card" id="terms" aria-labelledby="terms-title">
           <h3 id="terms-title">Terms and disclaimer</h3>
+          <p>{REGULATORY_NOTICE}</p>
           <p>
-            SignalDesk is provided for education and information only. Market feeds may lag, switch to delayed fallback sources, or become
-            stale during upstream outages. Simulated backtests and paper portfolios do not guarantee future results and do not constitute
-            investment advice, research recommendations, or a solicitation to buy or sell any security.
-          </p>
-          <p className="confirm-placeholder">
-            [CONFIRM: regulatory status wording (for example whether the owners are SEBI-registered)]
+            Market feeds may lag, switch to delayed fallback sources, or become stale during upstream outages. Simulated backtests and
+            paper portfolios do not guarantee future results; verify live prices directly with your broker or exchange before making
+            decisions.
           </p>
         </article>
       </section>
@@ -439,12 +461,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
         </div>
 
         <div className="foot-bottom">
-          <p className="foot-disclaimer">
-            Educational research tool. Not investment advice. Prices may be delayed. SignalDesk is not a SEBI-registered investment advisor,
-            research analyst, broker, or portfolio management service; market feeds may lag or enter fallback states during outages, and past or
-            simulated backtest results do not guarantee future performance. Verify live prices directly with your broker or exchange before
-            making decisions.
-          </p>
+          <p className="foot-disclaimer">{REGULATORY_NOTICE}</p>
           <div className="foot-legal-meta num">
             <span>Last updated 14 Dec 2026</span>
             <span>© 2026 SignalDesk</span>

@@ -2572,10 +2572,42 @@
   border: 1px solid color-mix(in srgb, var(--up) 35%, transparent);
 }
 
+.team-subtitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.team-subtitle-primary {
+  color: var(--accent);
+}
+
+.team-subtitle-secondary {
+  color: var(--up);
+}
+
 .team-bio {
   margin: 0;
   font-size: 14px;
+  color: var(--text-soft);
   line-height: var(--lh-ui);
+}
+
+.team-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.team-tag {
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-soft);
+  background: var(--surface-2);
+  border: 1px solid var(--border-strong);
 }
 
 .team-meta {
@@ -4166,4 +4198,19 @@
   font-size: 13px;
   line-height: 1.45;
   color: var(--text-soft);
+}
+
+@media (pointer: coarse), (max-width: 900px) {
+  .icon-btn,
+  .t-collapse-btn {
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .range-btn,
+  .about-inline-link,
+  .foot-col a,
+  .t-tape-btn {
+    min-height: 44px;
+  }
 }

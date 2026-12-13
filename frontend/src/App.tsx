@@ -184,12 +184,23 @@ function SignalDeskApp() {
         lastHeaderH = totalH;
         root.style.setProperty("--header-h", `${totalH}px`);
       }
+      const dockEl = document.querySelector<HTMLElement>(".dock, .t-mobile-dock");
+      const dockH = dockEl && dockEl.offsetParent !== null ? Math.round(dockEl.getBoundingClientRect().height) : 0;
+      root.style.setProperty("--dock-h", `${dockH}px`);
     };
     syncHeaderHeights();
-    if (typeof ResizeObserver === "undefined" || !headerEl) return;
+    window.addEventListener("resize", syncHeaderHeights, { passive: true });
+    if (typeof ResizeObserver === "undefined" || !headerEl) {
+      return () => window.removeEventListener("resize", syncHeaderHeights);
+    }
     const ro = new ResizeObserver(syncHeaderHeights);
     ro.observe(headerEl);
-    return () => ro.disconnect();
+    const dockEl = document.querySelector<HTMLElement>(".dock, .t-mobile-dock");
+    if (dockEl) ro.observe(dockEl);
+    return () => {
+      window.removeEventListener("resize", syncHeaderHeights);
+      ro.disconnect();
+    };
   }, []);
 
   const pendingAnchorRef = useRef<string | null>(null);
@@ -964,7 +975,7 @@ function SignalDeskApp() {
                         : "Switch between board, list and heatmap. Click any stock for its chart and signals."}
                     </p>
                   </div>
-                  <label className="ws-screener-search">
+                  <label className="ws-screener-search" role="search">
                     <span className="sr-only">Filter universe</span>
                     <input
                       type="search"
@@ -1127,7 +1138,8 @@ function SignalDeskApp() {
                 )}
 
                 <p className="signal-disclaimer">
-                  Educational research tool. Not investment advice. Prices may be delayed.
+                  SignalDesk is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is
+                  investment advice or a recommendation to buy or sell any security.
                 </p>
 
                 {visible.length === 0 && !isColdStartWaking ? (

@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;
 .grid{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.grid a{display:block;padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-size:14px}
 .note{font-size:13px;color:var(--mut)}footer{margin-top:40px}details{margin:8px 0}summary{cursor:pointer;font-weight:600}`;
 
-const DISCLAIMER = `${BRAND} is an educational research dashboard, not a SEBI-registered investment adviser or research analyst. Nothing here is investment advice or a recommendation to buy or sell any security. Data may be delayed or incomplete; verify with official exchange sources before making decisions.`;
+const DISCLAIMER = `${BRAND} is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is investment advice or a recommendation to buy or sell any security. Data may be delayed or incomplete; verify with official exchange sources before making decisions.`;
 
 function layout({ title, desc, path: p, body, jsonld }) {
   const url = `${SITE}${p}`;

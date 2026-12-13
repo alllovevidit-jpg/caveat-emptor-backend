@@ -373,7 +373,7 @@
 
 .t-workspace {
   flex: 1;
-  padding: 18px 20px 32px;
+  padding: 18px 20px calc(var(--dock-h, 0px) + env(safe-area-inset-bottom, 0px) + 28px);
   max-width: 1540px;
   width: 100%;
   margin: 0 auto;
@@ -887,6 +887,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+.palette-input-row:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+}
+
 .palette-input-row input {
   flex: 1;
   min-width: 0;
@@ -1106,7 +1112,7 @@
   }
 
   .t-workspace {
-    padding: 14px 12px calc(76px + env(safe-area-inset-bottom, 0px));
+    padding: 14px 12px calc(var(--dock-h, 76px) + env(safe-area-inset-bottom, 0px) + 20px);
   }
 
   .t-mobile-dock {

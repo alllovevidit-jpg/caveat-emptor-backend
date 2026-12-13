@@ -131,30 +131,40 @@ def score_at(closes: Sequence[float], i: int) -> Optional[Tuple[int, str]]:
 
 
 def simulate_trade(
-    candles: Sequence[Candle], i: int, cost_pct: float = DEFAULT_COST_PCT
+    candles: Sequence[Sequence[float]],
+    i: int,
+    cost_pct: float = DEFAULT_COST_PCT,
+    *,
+    require_open: bool = True,
 ) -> Optional[Tuple[float, str]]:
     """
-    No look-ahead bias: signal at T (index i) executes at T+1 (next available executable price).
-    5% stop, 8% target, exit after 20 trading days. Stop wins if both hit the same day.
+    No look-ahead bias: signal generated at T (index i) executes at T+1's opening price
+    (accounting for overnight gaps from close[T] -> open[T+1]).
+    Monitors 5% stop and 8% target from T+1 intraday range onward (stop wins if both hit same day).
     """
-    if i + 2 >= len(candles):
+    if i + 1 >= len(candles):
         return None
     next_bar = candles[i + 1]
-    entry = float(next_bar[4]) if len(next_bar) >= 5 and float(next_bar[4]) > 0 else float(next_bar[1])
+    if len(next_bar) >= 5 and next_bar[4] is not None and float(next_bar[4]) > 0:
+        entry = float(next_bar[4])
+    elif require_open:
+        return None
+    else:
+        entry = float(next_bar[1])
     if entry <= 0:
         return None
     stop = entry * (1 - STOP_PCT)
     target = entry * (1 + TARGET_PCT)
-    last = min(len(candles) - 1, i + 1 + TRADE_DAYS)
-    if last <= i + 1:
+    last = min(len(candles) - 1, i + TRADE_DAYS)
+    if last < i + 1:
         return None
-    for j in range(i + 2, last + 1):
-        _, close, high, low = candles[j][:4]
+    for j in range(i + 1, last + 1):
+        _, _, high, low = candles[j][:4]
         if low <= stop:
             return (-STOP_PCT * 100 - cost_pct, "stop")
         if high >= target:
             return (TARGET_PCT * 100 - cost_pct, "target")
-    if last - (i + 1) < TRADE_DAYS:
+    if last - i < TRADE_DAYS:
         return None  # not enough future to judge a full trade
     return ((candles[last][1] / entry - 1) * 100 - cost_pct, "time")
 
@@ -281,10 +291,12 @@ def run_backtest(
         "buckets": buckets,
         "trades": trade_summary,
         "verdict_text": _verdict_text(buckets, trade_summary, stocks_used),
+        "execution_model": "next_session_open",
         "caveats": [
+            "Signals generated at candle T close execute at candle T+1 open (accounts for overnight gaps).",
             "About one year of daily data, so a single market regime.",
             "Only stocks that exist today are tested (survivorship bias flatters results).",
-            "Costs are a flat estimate; real slippage on illiquid stocks is higher.",
+            "Costs include brokerage, STT, NSE charges, 18% GST, stamp duty, and slippage; illiquid stocks may incur higher slippage.",
             "Past behaviour does not promise future results. This is not investment advice.",
         ],
     }

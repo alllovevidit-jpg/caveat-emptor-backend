@@ -3,7 +3,7 @@ Lightweight SQLite WAL state store for SignalDesk ($0/month infrastructure).
 
 Stores:
   - Latest quote snapshots for warm restarts (marked STALE/MARKET_CLOSED on boot until fresh ticks arrive)
-  - Validated historical OHLCV candles keyed idempotently on (symbol, interval, ts)
+  - Validated historical OHLCV candles keyed idempotently on (symbol, exchange, timeframe, candle_timestamp)
 """
 
 from __future__ import annotations
@@ -42,31 +42,35 @@ class StateStore:
 
     def _init_db(self) -> None:
         with self._lock:
-            conn = self._connect()
-            conn.executescript(
-                """
-                CREATE TABLE IF NOT EXISTS quote_snapshots (
-                    symbol TEXT PRIMARY KEY,
-                    payload TEXT NOT NULL,
-                    updated_at REAL NOT NULL
-                );
-                CREATE TABLE IF NOT EXISTS ohlcv_candles (
-                    symbol TEXT NOT NULL,
-                    interval TEXT NOT NULL,
-                    ts REAL NOT NULL,
-                    open REAL NOT NULL,
-                    high REAL NOT NULL,
-                    low REAL NOT NULL,
-                    close REAL NOT NULL,
-                    volume REAL NOT NULL DEFAULT 0,
-                    is_complete INTEGER NOT NULL DEFAULT 1,
-                    PRIMARY KEY (symbol, interval, ts)
-                );
-                CREATE INDEX IF NOT EXISTS idx_ohlcv_lookup
-                    ON ohlcv_candles (symbol, interval, ts DESC);
-                """
-            )
-            conn.commit()
+            try:
+                conn = self._connect()
+                conn.executescript(
+                    """
+                    CREATE TABLE IF NOT EXISTS quote_snapshots (
+                        symbol TEXT PRIMARY KEY,
+                        payload TEXT NOT NULL,
+                        updated_at REAL NOT NULL
+                    );
+                    CREATE TABLE IF NOT EXISTS ohlcv_candles_v2 (
+                        symbol TEXT NOT NULL,
+                        exchange TEXT NOT NULL DEFAULT 'NSE',
+                        timeframe TEXT NOT NULL DEFAULT '1d',
+                        candle_timestamp REAL NOT NULL,
+                        open REAL NOT NULL,
+                        high REAL NOT NULL,
+                        low REAL NOT NULL,
+                        close REAL NOT NULL,
+                        volume REAL NOT NULL DEFAULT 0,
+                        is_complete INTEGER NOT NULL DEFAULT 1,
+                        PRIMARY KEY (symbol, exchange, timeframe, candle_timestamp)
+                    );
+                    CREATE INDEX IF NOT EXISTS idx_ohlcv_v2_lookup
+                        ON ohlcv_candles_v2 (symbol, exchange, timeframe, candle_timestamp DESC);
+                    """
+                )
+                conn.commit()
+            except sqlite3.Error as exc:
+                log.warning("StateStore init error: %s", exc)
 
     def save_quotes(self, quotes: Dict[str, Dict[str, Any]]) -> int:
         if not quotes:
@@ -80,32 +84,41 @@ class StateStore:
         if not rows:
             return 0
         with self._lock:
-            conn = self._connect()
-            conn.executemany(
-                """
-                INSERT INTO quote_snapshots (symbol, payload, updated_at)
-                VALUES (?, ?, ?)
-                ON CONFLICT(symbol) DO UPDATE SET
-                    payload = excluded.payload,
-                    updated_at = excluded.updated_at
-                """,
-                rows,
-            )
-            conn.commit()
-        return len(rows)
+            try:
+                conn = self._connect()
+                conn.executemany(
+                    """
+                    INSERT INTO quote_snapshots (symbol, payload, updated_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(symbol) DO UPDATE SET
+                        payload = excluded.payload,
+                        updated_at = excluded.updated_at
+                    """,
+                    rows,
+                )
+                conn.commit()
+                return len(rows)
+            except sqlite3.Error as exc:
+                log.warning("StateStore save_quotes failed: %s", exc)
+                return 0
 
     def load_quotes(self) -> Dict[str, Dict[str, Any]]:
         out: Dict[str, Dict[str, Any]] = {}
         with self._lock:
-            conn = self._connect()
-            cur = conn.execute("SELECT symbol, payload FROM quote_snapshots")
-            for sym, raw in cur.fetchall():
-                try:
-                    tick = json.loads(raw)
-                    if isinstance(tick, dict) and float(tick.get("ltp") or 0) > 0:
-                        out[str(sym)] = tick
-                except (ValueError, TypeError):
-                    continue
+            try:
+                conn = self._connect()
+                cur = conn.execute("SELECT symbol, payload FROM quote_snapshots")
+                rows = cur.fetchall()
+            except sqlite3.Error as exc:
+                log.warning("StateStore load_quotes failed: %s", exc)
+                return {}
+        for sym, raw in rows:
+            try:
+                tick = json.loads(raw)
+                if isinstance(tick, dict) and float(tick.get("ltp") or 0) > 0:
+                    out[str(sym)] = tick
+            except (ValueError, TypeError):
+                continue
         return out
 
     @staticmethod
@@ -129,53 +142,85 @@ class StateStore:
     def upsert_candles(
         self,
         symbol: str,
-        interval: str,
-        candles: Sequence[Tuple[float, float, float, float, float, float, bool]],
+        timeframe: str = "1d",
+        candles: Sequence[Tuple[float, float, float, float, float, float, bool]] = (),
+        *,
+        exchange: str = "NSE",
     ) -> int:
         """
         Idempotently upsert OHLCV candles: (ts, open, high, low, close, volume, is_complete).
-        Rejects invalid OHLCV geometry or negative volume.
+        Deduplicated on (symbol, exchange, timeframe, candle_timestamp).
         """
-        valid_rows: List[Tuple[str, str, float, float, float, float, float, float, int]] = []
+        valid_rows: List[Tuple[str, str, str, float, float, float, float, float, float, int]] = []
         for ts, o, h, l, c, v, complete in candles:
             if not self.validate_candle(ts, o, h, l, c, v):
                 continue
-            valid_rows.append((symbol, interval, float(ts), float(o), float(h), float(l), float(c), float(v), 1 if complete else 0))
+            valid_rows.append((
+                symbol,
+                exchange,
+                timeframe,
+                float(ts),
+                float(o),
+                float(h),
+                float(l),
+                float(c),
+                float(v),
+                1 if complete else 0,
+            ))
         if not valid_rows:
             return 0
         with self._lock:
-            conn = self._connect()
-            conn.executemany(
-                """
-                INSERT INTO ohlcv_candles (symbol, interval, ts, open, high, low, close, volume, is_complete)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                ON CONFLICT(symbol, interval, ts) DO UPDATE SET
-                    open = excluded.open,
-                    high = excluded.high,
-                    low = excluded.low,
-                    close = excluded.close,
-                    volume = excluded.volume,
-                    is_complete = excluded.is_complete
-                """,
-                valid_rows,
-            )
-            conn.commit()
-        return len(valid_rows)
+            try:
+                conn = self._connect()
+                conn.executemany(
+                    """
+                    INSERT INTO ohlcv_candles_v2 (
+                        symbol, exchange, timeframe, candle_timestamp, open, high, low, close, volume, is_complete
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    ON CONFLICT(symbol, exchange, timeframe, candle_timestamp) DO UPDATE SET
+                        open = excluded.open,
+                        high = excluded.high,
+                        low = excluded.low,
+                        close = excluded.close,
+                        volume = excluded.volume,
+                        is_complete = excluded.is_complete
+                    """,
+                    valid_rows,
+                )
+                conn.commit()
+                return len(valid_rows)
+            except sqlite3.Error as exc:
+                log.warning("StateStore upsert_candles failed for %s: %s", symbol, exc)
+                return 0
 
-    def load_candles(self, symbol: str, interval: str = "1d", limit: int = 400) -> List[Dict[str, Any]]:
+    def load_candles(
+        self,
+        symbol: str,
+        timeframe: str = "1d",
+        limit: int = 400,
+        *,
+        exchange: str = "NSE",
+        include_incomplete: bool = True,
+    ) -> List[Dict[str, Any]]:
         with self._lock:
-            conn = self._connect()
-            cur = conn.execute(
-                """
-                SELECT ts, open, high, low, close, volume, is_complete
-                FROM ohlcv_candles
-                WHERE symbol = ? AND interval = ?
-                ORDER BY ts DESC
-                LIMIT ?
-                """,
-                (symbol, interval, max(1, int(limit))),
-            )
-            rows = cur.fetchall()
+            try:
+                conn = self._connect()
+                clause = "" if include_incomplete else "AND is_complete = 1"
+                cur = conn.execute(
+                    f"""
+                    SELECT candle_timestamp, open, high, low, close, volume, is_complete
+                    FROM ohlcv_candles_v2
+                    WHERE symbol = ? AND exchange = ? AND timeframe = ? {clause}
+                    ORDER BY candle_timestamp DESC
+                    LIMIT ?
+                    """,
+                    (symbol, exchange, timeframe, max(1, int(limit))),
+                )
+                rows = cur.fetchall()
+            except sqlite3.Error as exc:
+                log.warning("StateStore load_candles failed for %s: %s", symbol, exc)
+                return []
         rows.reverse()
         return [
             {

@@ -40,6 +40,7 @@ import hmac
 import json
 import logging
 import os
+import random
 import re
 import threading
 import time
@@ -314,6 +315,14 @@ class MarketHub:
         self.seq = 0
         self.ws_reconnects = 0
         self.ws_disconnects = 0
+        self.fyers_recovery: Dict[str, Any] = {
+            "connected": False,
+            "reconnect_attempts": 0,
+            "failed_snapshot_requests": 0,
+            "missing_subscriptions": 0,
+            "last_recovery_duration_ms": 0.0,
+            "last_recovery_at": 0.0,
+        }
 
     def restore_from_store(self, store: "StateStore") -> int:
         """Load last valid quote snapshot on boot and mark STALE/MARKET_CLOSED until fresh ticks arrive."""
@@ -359,67 +368,78 @@ class MarketHub:
 
         now = time.time()
         market_open = is_market_open()
-        ex_ts = float(tick.get("t") or 0.0)
+        ts_est = bool(tick.get("timestamp_is_estimated", tick.get("te", False)))
+        raw_ex_ts = tick.get("exchange_timestamp")
+        if raw_ex_ts is None and not ts_est:
+            raw_t = float(tick.get("t") or 0.0)
+            raw_ex_ts = raw_t if raw_t > 0 else None
+        ex_ts = None if (ts_est or raw_ex_ts is None or float(raw_ex_ts) <= 0) else float(raw_ex_ts)
+        received_at = float(tick.get("received_at") or now)
         provider = str(tick.get("src") or "unknown")
-        age_ms = max(0, int((now - ex_ts) * 1000)) if ex_ts > 0 else 0
+        age_ms: Optional[int] = max(0, int((now - ex_ts) * 1000)) if ex_ts is not None else None
         freshness = compute_freshness_status(
             provider,
             age_ms,
             market_open,
             poll_failing=(self.poll_failing and provider != "fyers"),
+            timestamp_is_estimated=ts_est,
+            exchange_timestamp=ex_ts,
         )
 
         old = self.latest.get(tick["s"])
         if old is not None:
-            if ex_ts < float(old.get("t") or 0.0):
-                return  # never let older data overwrite newer data
-            # Never overwrite a fresher LIVE quote with a DELAYED fallback quote
-            if old.get("freshness_status") == "LIVE" and freshness == "DELAYED":
+            old_ex = old.get("exchange_timestamp")
+            old_t = float(old_ex if old_ex is not None else (old.get("t") or 0.0))
+            cmp_t = ex_ts if ex_ts is not None else received_at
+            if ex_ts is not None and old_ex is not None and ex_ts < float(old_ex):
+                return  # never let older exchange data overwrite newer data
+            # Never overwrite a fresher LIVE quote with a DELAYED or UNKNOWN fallback quote
+            if old.get("freshness_status") == "LIVE" and freshness in ("DELAYED", "UNKNOWN"):
                 return
             source_rank = {"fyers": 3, "nse": 2, "yahoo": 1}
             old_rank = source_rank.get(str(old.get("src", "")), 0)
             new_rank = source_rank.get(provider, 0)
-            if ex_ts == float(old.get("t") or 0.0) and new_rank < old_rank:
+            if cmp_t == old_t and new_rank < old_rank:
                 return
             if tick["ltp"] == old["ltp"] and tick["v"] == old["v"] and tick["pc"] == old["pc"]:
-                if new_rank > old_rank:
+                if new_rank > old_rank or (ex_ts is not None and (old_ex is None or ex_ts > float(old_ex))):
                     self.seq += 1
+                    tick["exchange_timestamp"] = ex_ts
                     tick["exchange_ts"] = ex_ts
-                    tick["received_ts"] = now
+                    tick["received_at"] = received_at
+                    tick["received_ts"] = received_at
+                    tick["timestamp_is_estimated"] = ts_est
                     tick["provider"] = provider
+                    tick["quote_age_ms"] = age_ms
                     tick["age_ms"] = age_ms
                     tick["freshness_status"] = freshness
                     tick["seq"] = self.seq
                     self.latest[tick["s"]] = tick
-                    self.pending[tick["s"]] = tick
-                elif ex_ts > float(old.get("t") or 0.0):
-                    self.seq += 1
-                    tick["exchange_ts"] = ex_ts
-                    tick["received_ts"] = now
-                    tick["provider"] = provider
-                    tick["age_ms"] = age_ms
-                    tick["freshness_status"] = freshness
-                    tick["seq"] = self.seq
-                    self.latest[tick["s"]] = tick
-                    if not market_open or self._is_current_session_tick(tick):
+                    if new_rank > old_rank:
+                        self.pending[tick["s"]] = tick
+                    if not market_open or (not ts_est and self._is_current_session_tick(tick)):
                         self.updated_at = now
-                        if self._is_current_session_tick(tick):
+                        if not ts_est and self._is_current_session_tick(tick):
                             self.last_fresh_quote_at = now
                 return
 
         self.seq += 1
+        tick["exchange_timestamp"] = ex_ts
         tick["exchange_ts"] = ex_ts
-        tick["received_ts"] = now
+        tick["received_at"] = received_at
+        tick["received_ts"] = received_at
+        tick["timestamp_is_estimated"] = ts_est
         tick["provider"] = provider
+        tick["quote_age_ms"] = age_ms
         tick["age_ms"] = age_ms
         tick["freshness_status"] = freshness
         tick["seq"] = self.seq
         self.latest[tick["s"]] = tick
         self.pending[tick["s"]] = tick
         self.last_tick_at = now
-        if not market_open or self._is_current_session_tick(tick):
+        if not market_open or (not ts_est and self._is_current_session_tick(tick)):
             self.updated_at = now
-            if self._is_current_session_tick(tick):
+            if not ts_est and self._is_current_session_tick(tick):
                 self.last_fresh_quote_at = now
 
     def fyers_healthy(self) -> bool:
@@ -553,11 +573,61 @@ class MarketHub:
             self.pending.clear()
             await self.broadcast({"type": "ticks", "seq": self.seq, "data": batch})
 
+    def refresh_quote_freshness(
+        self,
+        now: Optional[float] = None,
+        thresholds_ms: Optional[Dict[str, int]] = None,
+    ) -> List[Dict[str, Any]]:
+        """Dynamically recalculate quote_age_ms and freshness_status across all stored quotes."""
+        ts_now = now if now is not None else time.time()
+        market_open = is_market_open()
+        changed: List[Dict[str, Any]] = []
+        for sym, tick in list(self.latest.items()):
+            provider = str(tick.get("provider") or tick.get("src") or "unknown")
+            ts_est = bool(tick.get("timestamp_is_estimated", tick.get("te", False)))
+            ex_ts = tick.get("exchange_timestamp")
+            if ex_ts is None and not ts_est:
+                raw_t = float(tick.get("t") or 0.0)
+                ex_ts = raw_t if raw_t > 0 else None
+            age_ms: Optional[int] = max(0, int((ts_now - float(ex_ts)) * 1000)) if ex_ts is not None else None
+            provider_failing = (
+                (self.poll_failing and provider != "fyers")
+                or (provider == "fyers" and self.fyers_configured and not self.fyers_healthy())
+            )
+            new_status = compute_freshness_status(
+                provider,
+                age_ms,
+                market_open,
+                poll_failing=provider_failing,
+                timestamp_is_estimated=ts_est,
+                exchange_timestamp=ex_ts,
+                thresholds_ms=thresholds_ms,
+            )
+            tick["quote_age_ms"] = age_ms
+            tick["age_ms"] = age_ms
+            if tick.get("freshness_status") != new_status:
+                self.seq += 1
+                tick["freshness_status"] = new_status
+                tick["seq"] = self.seq
+                changed.append(tick)
+        return changed
+
     async def status_loop(self) -> None:
+        last_status_json = ""
+        last_sent_at = 0.0
         while True:
             self.workers.setdefault("status", {})["last_heartbeat_at"] = time.time()
             await asyncio.sleep(3)
-            await self.broadcast({"type": "status", **self.status()})
+            changed_quotes = self.refresh_quote_freshness()
+            if changed_quotes:
+                await self.broadcast({"type": "ticks", "seq": self.seq, "data": changed_quotes})
+            status_payload = self.status()
+            encoded = json.dumps(status_payload, sort_keys=True, separators=(",", ":"))
+            now = time.time()
+            if encoded != last_status_json or (now - last_sent_at) >= 30.0:
+                last_status_json = encoded
+                last_sent_at = now
+                await self.broadcast({"type": "status", **status_payload})
 
 
 hub = MarketHub()
@@ -567,10 +637,16 @@ state_store = StateStore()
 async def quote_flusher_loop() -> None:
     """Periodically flush latest quotes to SQLite WAL so warm restarts preserve last known state."""
     while True:
+        w = hub.workers.setdefault("quote_flusher", {})
+        w["last_heartbeat_at"] = time.time()
         await asyncio.sleep(30.0)
+        w["last_heartbeat_at"] = time.time()
         if hub.latest:
             try:
-                await asyncio.to_thread(state_store.save_quotes, dict(hub.latest))
+                saved = await asyncio.to_thread(state_store.save_quotes, dict(hub.latest))
+                if saved:
+                    w["last_success_ts"] = time.time()
+                    w["last_data_update_ts"] = w["last_success_ts"]
             except Exception as exc:  # noqa: BLE001
                 log.warning("quote_flusher failed: %s", exc)
 
@@ -598,11 +674,95 @@ class FyersFeed:
     def __init__(self, loop: asyncio.AbstractEventLoop) -> None:
         self.loop = loop
         self.socket: Any = None
+        self.active_subscriptions: Set[str] = set()
+        self.connected = False
+        self._stopped = False
+        self._had_disconnect = False
+        self._connect_lock = threading.Lock()
+        self._reconnect_timer: Optional[threading.Timer] = None
+        self.reconnect_attempts = 0
+        self.failed_snapshot_requests = 0
+        self.missing_subscriptions = 0
+        self.last_recovery_duration_ms = 0.0
+        self.last_recovery_at = 0.0
+
+    def _sync_stats(self) -> None:
+        hub.fyers_recovery = {
+            "connected": self.connected,
+            "active_subscriptions": len(self.active_subscriptions),
+            "reconnect_attempts": self.reconnect_attempts,
+            "failed_snapshot_requests": self.failed_snapshot_requests,
+            "missing_subscriptions": self.missing_subscriptions,
+            "last_recovery_duration_ms": self.last_recovery_duration_ms,
+            "last_recovery_at": self.last_recovery_at,
+        }
+
+    def _mark_fyers_stale_async(self) -> None:
+        def _refresh() -> None:
+            hub.fyers_ok = False
+            changed = hub.refresh_quote_freshness()
+            if changed and hub.clients:
+                asyncio.create_task(hub.broadcast({"type": "ticks", "seq": hub.seq, "data": changed}))
+
+        try:
+            self.loop.call_soon_threadsafe(_refresh)
+        except RuntimeError:
+            pass
+
+    def _schedule_reconnect(self) -> None:
+        with self._connect_lock:
+            if self._stopped or self.connected:
+                return
+            if self._reconnect_timer is not None and self._reconnect_timer.is_alive():
+                return
+            self.reconnect_attempts += 1
+            base = min(60.0, float(2 ** min(self.reconnect_attempts - 1, 5)))
+            delay = base * random.uniform(0.6, 1.0)
+            self._sync_stats()
+            log.warning("Scheduling Fyers reconnect #%d in %.1fs", self.reconnect_attempts, delay)
+            timer = threading.Timer(delay, self._reconnect_now)
+            timer.daemon = True
+            self._reconnect_timer = timer
+            timer.start()
+
+    def _reconnect_now(self) -> None:
+        with self._connect_lock:
+            if self._stopped or self.connected:
+                return
+        self.start()
+
+    def _recover_after_connect(self) -> None:
+        started = time.perf_counter()
+        self.load_snapshot_blocking()
+        self.last_recovery_duration_ms = round((time.perf_counter() - started) * 1000.0, 2)
+        self.last_recovery_at = time.time()
+        self._sync_stats()
+
+        def _broadcast_snapshot() -> None:
+            if not hub.clients or not hub.latest:
+                return
+            hub.refresh_quote_freshness()
+            asyncio.create_task(hub.broadcast({"type": "snapshot", "seq": hub.seq, "data": hub.latest}))
+
+        try:
+            self.loop.call_soon_threadsafe(_broadcast_snapshot)
+        except RuntimeError:
+            pass
 
     def _on_connect(self) -> None:
-        log.info("Fyers socket connected; subscribing to %d symbols", len(ALL_FYERS_SYMBOLS))
-        self.socket.subscribe(symbols=ALL_FYERS_SYMBOLS, data_type="SymbolUpdate")
-        self.socket.keep_running()
+        symbols = sorted(set(ALL_FYERS_SYMBOLS))
+        self.connected = True
+        hub.fyers_ok = True
+        self.active_subscriptions = set(symbols)
+        self.missing_subscriptions = max(0, len(set(ALL_FYERS_SYMBOLS)) - len(self.active_subscriptions))
+        log.info("Fyers socket connected; subscribing to %d symbols", len(symbols))
+        if self.socket is not None:
+            self.socket.subscribe(symbols=symbols, data_type="SymbolUpdate")
+            self.socket.keep_running()
+        self._sync_stats()
+        if self._had_disconnect or self.reconnect_attempts > 0:
+            threading.Thread(target=self._recover_after_connect, name="fyers-recover", daemon=True).start()
+            self._had_disconnect = False
 
     def _on_message(self, msg: Any) -> None:
         if not isinstance(msg, dict):
@@ -614,15 +774,24 @@ class FyersFeed:
         if tick is None:
             return
         tick["src"] = "fyers"
+        self.connected = True
         hub.fyers_ok = True
         hub.fyers_last_tick = time.time()
         self.loop.call_soon_threadsafe(hub.ingest, tick)
 
     def _on_error(self, err: Any) -> None:
         log.error("Fyers socket error: %s", err)
+        self.connected = False
+        self._had_disconnect = True
+        self._mark_fyers_stale_async()
+        self._sync_stats()
 
     def _on_close(self, msg: Any) -> None:
         log.warning("Fyers socket closed: %s", msg)
+        self.connected = False
+        self._had_disconnect = True
+        self._mark_fyers_stale_async()
+        self._schedule_reconnect()
 
     def load_snapshot_blocking(self) -> None:
         from fyers_apiv3 import fyersModel
@@ -634,14 +803,17 @@ class FyersFeed:
             try:
                 resp = fy.quotes(data={"symbols": ",".join(chunk)})
             except Exception as exc:  # noqa: BLE001
+                self.failed_snapshot_requests += 1
                 log.error("Fyers quotes request failed: %s", exc)
                 continue
             if not isinstance(resp, dict) or resp.get("s") != "ok":
+                self.failed_snapshot_requests += 1
                 msg = (resp or {}).get("message", "unknown error") if isinstance(resp, dict) else "bad response"
                 log.error("Fyers rejected the request: %s", resp)
                 hub.fyers_token_rejected = True
                 hub.fyers_ok = False
                 hub.note = f"Fyers rejected the request ({msg}). Tokens expire daily - generate a new one. Using the fallback feed."
+                self._sync_stats()
                 return
             for item in resp.get("d", []):
                 key = FYERS_TO_KEY.get(str(item.get("n")))
@@ -657,25 +829,37 @@ class FyersFeed:
             hub.fyers_token_rejected = False
             hub.fyers_ok = True
             hub.note = ""
+        self._sync_stats()
         log.info("Fyers REST snapshot: %d/%d symbols", loaded, len(ALL_FYERS_SYMBOLS))
 
     def start(self) -> None:
-        from fyers_apiv3.FyersWebsocket import data_ws
+        with self._connect_lock:
+            if self._stopped or self.connected:
+                return
+            from fyers_apiv3.FyersWebsocket import data_ws
 
-        self.socket = data_ws.FyersDataSocket(
-            access_token=f"{FYERS_APP_ID}:{FYERS_ACCESS_TOKEN}",
-            log_path="",
-            litemode=False,
-            write_to_file=False,
-            reconnect=True,
-            on_connect=self._on_connect,
-            on_close=self._on_close,
-            on_error=self._on_error,
-            on_message=self._on_message,
-        )
-        threading.Thread(target=self.socket.connect, name="fyers-ws", daemon=True).start()
+            if self.socket is not None:
+                try:
+                    self.socket.close_connection()
+                except Exception:
+                    pass
+            self.socket = data_ws.FyersDataSocket(
+                access_token=f"{FYERS_APP_ID}:{FYERS_ACCESS_TOKEN}",
+                log_path="",
+                litemode=False,
+                write_to_file=False,
+                reconnect=False,
+                on_connect=self._on_connect,
+                on_close=self._on_close,
+                on_error=self._on_error,
+                on_message=self._on_message,
+            )
+            threading.Thread(target=self.socket.connect, name="fyers-ws", daemon=True).start()
 
     def stop(self) -> None:
+        self._stopped = True
+        if self._reconnect_timer is not None:
+            self._reconnect_timer.cancel()
         try:
             if self.socket is not None:
                 self.socket.close_connection()
@@ -689,7 +873,7 @@ class FyersFeed:
 
 nse = NseProvider()
 yahoo = YahooProvider(KEY_TO_YAHOO)
-history = HistoryFetcher(BROWSER_UA, nse_get=nse._get_json)
+history = HistoryFetcher(BROWSER_UA, nse_get=nse._get_json, store=state_store)
 news = NewsFetcher(BROWSER_UA)
 
 
@@ -1120,8 +1304,12 @@ async def run_supervised(
     name: str,
     coro_factory: Callable[[], Awaitable[None]],
     expected_interval: float = 60.0,
+    *,
+    max_stuck_s: Optional[float] = None,
+    watchdog_poll_s: float = 5.0,
+    market_hours_only: bool = False,
 ) -> None:
-    """Keep a background worker alive across unexpected exceptions with capped backoff and job registry."""
+    """Keep a background worker alive across crashes AND frozen/stuck hangs without duplicate instances."""
     restarts = 0
     while True:
         state = hub.workers.setdefault(
@@ -1130,25 +1318,59 @@ async def run_supervised(
                 "status": "starting",
                 "running": False,
                 "restarts": 0,
+                "restart_history": [],
                 "consecutive_failures": 0,
                 "last_started_at": 0.0,
                 "last_heartbeat_at": 0.0,
                 "last_success_ts": 0.0,
+                "last_data_update_ts": 0.0,
                 "last_duration_ms": 0.0,
+                "current_execution_duration_ms": 0.0,
                 "expected_interval_s": float(expected_interval),
+                "max_execution_s": float(max_stuck_s if max_stuck_s is not None else max(15.0, expected_interval * 2.5)),
                 "is_stuck": False,
                 "last_error": "",
             },
         )
         started = time.time()
+        deadline_s = float(max_stuck_s if max_stuck_s is not None else max(15.0, expected_interval * 2.5))
         state["status"] = "running"
         state["running"] = True
         state["last_started_at"] = started
         state["last_heartbeat_at"] = started
         state["expected_interval_s"] = float(expected_interval)
+        state["max_execution_s"] = deadline_s
         state["is_stuck"] = False
+        state["current_execution_duration_ms"] = 0.0
+
+        worker_task = asyncio.create_task(coro_factory())
         try:
-            await coro_factory()
+            while not worker_task.done():
+                done, _ = await asyncio.wait({worker_task}, timeout=watchdog_poll_s)
+                now = time.time()
+                state["current_execution_duration_ms"] = round((now - started) * 1000.0, 2)
+                if done:
+                    break
+                if market_hours_only and not is_market_open():
+                    continue
+                hb = max(float(state.get("last_heartbeat_at") or 0.0), started)
+                if (now - hb) > deadline_s:
+                    restarts += 1
+                    state["status"] = "stuck_restarting"
+                    state["running"] = False
+                    state["is_stuck"] = True
+                    state["restarts"] = restarts
+                    state["consecutive_failures"] = int(state.get("consecutive_failures") or 0) + 1
+                    state["last_error"] = f"stuck_timeout ({now - hb:.1f}s > {deadline_s:.1f}s)"
+                    hist = list(state.get("restart_history") or [])
+                    hist.append({"ts": now, "reason": "stuck_timeout", "duration_ms": state["current_execution_duration_ms"]})
+                    state["restart_history"] = hist[-10:]
+                    log.error("Worker '%s' appears stuck (no heartbeat for %.1fs); cancelling and restarting", name, now - hb)
+                    worker_task.cancel()
+                    await asyncio.gather(worker_task, return_exceptions=True)
+                    raise RuntimeError(state["last_error"])
+
+            await worker_task
             state["status"] = "stopped"
             state["running"] = False
             state["last_success_ts"] = time.time()
@@ -1156,17 +1378,23 @@ async def run_supervised(
             state["consecutive_failures"] = 0
             return
         except asyncio.CancelledError:
+            worker_task.cancel()
+            await asyncio.gather(worker_task, return_exceptions=True)
             state["status"] = "cancelled"
             state["running"] = False
             raise
         except Exception as exc:  # noqa: BLE001
-            restarts += 1
-            state["status"] = "crashed"
-            state["running"] = False
-            state["restarts"] = restarts
-            state["consecutive_failures"] = int(state.get("consecutive_failures") or 0) + 1
-            state["last_duration_ms"] = round((time.time() - started) * 1000.0, 2)
-            state["last_error"] = str(exc)[:160] or exc.__class__.__name__
+            if not state["is_stuck"]:
+                restarts += 1
+                state["status"] = "crashed"
+                state["running"] = False
+                state["restarts"] = restarts
+                state["consecutive_failures"] = int(state.get("consecutive_failures") or 0) + 1
+                state["last_duration_ms"] = round((time.time() - started) * 1000.0, 2)
+                state["last_error"] = str(exc)[:160] or exc.__class__.__name__
+                hist = list(state.get("restart_history") or [])
+                hist.append({"ts": time.time(), "reason": state["last_error"], "duration_ms": state["last_duration_ms"]})
+                state["restart_history"] = hist[-10:]
             backoff = min(30.0, float(2 ** min(restarts, 5)))
             log.exception("Worker '%s' crashed (restart #%d in %.0fs)", name, restarts, backoff)
             await asyncio.sleep(backoff)
@@ -1225,7 +1453,7 @@ async def lifespan(_: FastAPI):
         else:
             log.warning("Fyers credentials not set: using the NSE / Yahoo polling feeds.")
 
-        tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop([nse, yahoo], feed=feed), expected_interval=max(10.0, POLL_CLOSED_SECONDS))))
+        tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop([nse, yahoo], feed=feed), expected_interval=max(10.0, POLL_CLOSED_SECONDS), market_hours_only=True)))
         tasks.append(asyncio.create_task(run_supervised("analytics", analytics_loop, expected_interval=max(60.0, ANALYTICS_REFRESH_SECONDS))))
         tasks.append(asyncio.create_task(run_supervised("backtest", backtest_loop, expected_interval=max(120.0, ANALYTICS_REFRESH_SECONDS))))
 
@@ -1366,7 +1594,8 @@ async def diagnostics(request: Request) -> Dict[str, Any]:
     """Sanitized operational diagnostics: circuit breakers, quote ages, WS stats, and job health."""
     limiter.check(_client_id(request), "diagnostics", 30)
     now = time.time()
-    ages = [int(t["age_ms"]) for t in hub.latest.values() if t.get("age_ms") is not None]
+    hub.refresh_quote_freshness()
+    ages = [int(t["quote_age_ms"]) for t in hub.latest.values() if t.get("quote_age_ms") is not None]
     by_freshness: Dict[str, int] = {}
     for t in hub.latest.values():
         fs = str(t.get("freshness_status") or "UNKNOWN")
@@ -1400,6 +1629,7 @@ async def diagnostics(request: Request) -> Dict[str, Any]:
             "reconnects": hub.ws_reconnects,
             "disconnects": hub.ws_disconnects,
         },
+        "fyers_recovery": hub.fyers_recovery,
         "jobs": jobs,
     }
 
@@ -1522,6 +1752,7 @@ async def market_socket(ws: WebSocket) -> None:
         await ws.send_text(json.dumps({"type": "hello", "seq": hub.seq, **hub.status()}))
         await ws.send_text(json.dumps({"type": "universe", "data": UNIVERSE_METADATA}, separators=(",", ":")))
         if hub.latest:
+            hub.refresh_quote_freshness()
             await ws.send_text(json.dumps({"type": "snapshot", "seq": hub.seq, "data": hub.latest}, separators=(",", ":")))
         if hub.analytics:
             await ws.send_text(json.dumps({"type": "analytics", "data": hub.analytics}, separators=(",", ":")))
@@ -1539,6 +1770,7 @@ async def market_socket(ws: WebSocket) -> None:
                 await ws.send_text('{"type":"pong"}')
             elif action == "resync":
                 hub.ws_reconnects += 1
+                hub.refresh_quote_freshness()
                 req_syms = msg.get("symbols")
                 if isinstance(req_syms, list) and req_syms:
                     wanted = {str(s).upper() for s in req_syms}

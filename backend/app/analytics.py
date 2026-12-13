@@ -30,31 +30,37 @@ BENCHMARK = "^NSEI"
 HIST_POINTS = 90
 MIN_ANALYTIC_CANDLES = 20
 
-Candle = Tuple[float, float, float, float]  # (epoch seconds, close, high, low)
+Candle = Tuple[float, float, float, float, float]  # (epoch seconds, close, high, low, open)
 
 
 # --------------------------------------------------------------------------- #
 # Pure functions
 # --------------------------------------------------------------------------- #
 
-def is_valid_candle(ts: float, c: float, h: float, lo: float) -> bool:
+def is_valid_candle(ts: float, c: float, h: float, lo: float, op: Optional[float] = None) -> bool:
     if not (math.isfinite(ts) and math.isfinite(c) and math.isfinite(h) and math.isfinite(lo)):
         return False
     if ts <= 0 or c <= 0 or h <= 0 or lo <= 0:
         return False
+    if op is not None:
+        if not math.isfinite(op) or op <= 0:
+            return False
+        if h < max(c, op) or lo > min(c, op):
+            return False
     if h < lo or h < c or lo > c:
         return False
     return True
 
 
 def parse_chart(payload: Dict[str, Any]) -> List[Candle]:
-    """Yahoo v8 chart payload -> ordered validated candles; invalid OHLC rows are dropped."""
+    """Yahoo v8 chart payload -> ordered validated OHLC candles; invalid rows are dropped."""
     try:
         result = payload["chart"]["result"][0]
         stamps = result.get("timestamp") or []
         quote = result["indicators"]["quote"][0]
     except (KeyError, IndexError, TypeError):
         return []
+    opens = quote.get("open") or []
     closes = quote.get("close") or []
     highs = quote.get("high") or []
     lows = quote.get("low") or []
@@ -66,10 +72,11 @@ def parse_chart(payload: Dict[str, Any]) -> List[Candle]:
                 continue
             h = highs[i] if i < len(highs) and highs[i] is not None else c
             lo = lows[i] if i < len(lows) and lows[i] is not None else c
-            t_f, c_f, h_f, lo_f = float(ts), float(c), float(h), float(lo)
-            if not is_valid_candle(t_f, c_f, h_f, lo_f):
+            op = opens[i] if i < len(opens) and opens[i] is not None and opens[i] > 0 else c
+            t_f, c_f, h_f, lo_f, op_f = float(ts), float(c), float(h), float(lo), float(op)
+            if not is_valid_candle(t_f, c_f, h_f, lo_f, op_f):
                 continue
-            out.append((t_f, c_f, h_f, lo_f))
+            out.append((t_f, c_f, h_f, lo_f, op_f))
         except (IndexError, TypeError, ValueError):
             break
     out.sort(key=lambda item: item[0])
@@ -109,10 +116,11 @@ def parse_nse_history(payload: Any) -> List[Candle]:
             continue
         high = _f(r.get("CH_TRADE_HIGH_PRICE") or r.get("HIGH")) or close
         low = _f(r.get("CH_TRADE_LOW_PRICE") or r.get("LOW")) or close
+        op = _f(r.get("CH_OPENING_PRICE") or r.get("OPEN")) or close
         ts = day.replace(hour=15, minute=30, tzinfo=IST).timestamp()
-        if not is_valid_candle(ts, close, high, low):
+        if not is_valid_candle(ts, close, high, low, op):
             continue
-        seen[day.strftime("%Y-%m-%d")] = (ts, close, high, low)
+        seen[day.strftime("%Y-%m-%d")] = (ts, close, high, low, op)
     return [seen[k] for k in sorted(seen)]
 
 
@@ -139,7 +147,7 @@ def detect_trading_gaps(
     if len(candles) < 2:
         return []
     hols = holidays or {}
-    present = {_ist_day(t) for t, _, _, _ in candles}
+    present = {_ist_day(c[0]) for c in candles}
     start = datetime.fromtimestamp(candles[0][0], IST).date()
     end = datetime.fromtimestamp(candles[-1][0], IST).date()
     gaps: List[str] = []
@@ -251,7 +259,7 @@ def chandelier_stop(candles: Sequence[Candle], n: int = 22, mult: float = 3.0) -
     atr = atr_wilder(candles)
     if atr is None:
         return None
-    return max(h for _, _, h, _ in candles[-n:]) - mult * atr
+    return max(c[2] for c in candles[-n:]) - mult * atr
 
 
 def _ist_day(ts: float) -> str:
@@ -260,9 +268,10 @@ def _ist_day(ts: float) -> str:
 
 def beta_vs(candles: Sequence[Candle], bench: Sequence[Candle], window: int = 120) -> Optional[float]:
     """Beta of daily returns versus the benchmark, aligned by IST trading day."""
-    b_by_day = {_ist_day(t): c for t, c, _, _ in bench}
+    b_by_day = {_ist_day(c[0]): c[1] for c in bench}
     pairs: List[Tuple[float, float]] = []
-    for t, c, _, _ in candles:
+    for c_row in candles:
+        t, c = c_row[0], c_row[1]
         day = _ist_day(t)
         if day in b_by_day:
             pairs.append((c, b_by_day[day]))
@@ -283,7 +292,7 @@ def beta_vs(candles: Sequence[Candle], bench: Sequence[Candle], window: int = 12
 def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optional[Dict[str, Any]]:
     if len(candles) < MIN_ANALYTIC_CANDLES:
         return None
-    closes = [c for _, c, _, _ in candles]
+    closes = [c[1] for c in candles]
     last = closes[-1]
     window = closes[-252:]
     r30 = None
@@ -307,7 +316,7 @@ def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optio
         "v": rnd(annual_vol(closes), 1),
         "r6": rnd((last / closes[-127] - 1.0) * 100.0 if len(closes) > 126 and closes[-127] > 0 else None),
         "ch": rnd(chandelier_stop(candles)),
-        "hist": [[int(t), round(c, 2)] for t, c, _, _ in candles[-HIST_POINTS:]],
+        "hist": [[int(c[0]), round(c[1], 2)] for c in candles[-HIST_POINTS:]],
     }
 
 
@@ -319,9 +328,10 @@ class HistoryFetcher:
     CHART_HOSTS = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
     CHART_URL = "https://{host}/v8/finance/chart/{symbol}"
 
-    def __init__(self, user_agent: str, nse_get: Any = None) -> None:
+    def __init__(self, user_agent: str, nse_get: Any = None, store: Any = None) -> None:
         self._ua = user_agent
         self._nse_get = nse_get  # async (path, params) -> dict, supplied by NseProvider
+        self._store = store
         self._client: Any = None
         self._chart_host_idx = 0
         self._bench: List[Candle] = []
@@ -341,16 +351,21 @@ class HistoryFetcher:
             self._client = httpx.AsyncClient(timeout=15.0, follow_redirects=True, headers={"User-Agent": self._ua})
         return self._client
 
-    async def _yahoo_candles(self, yahoo_symbol: str) -> List[Candle]:
+    async def _yahoo_candles(self, yahoo_symbol: str, period1: Optional[int] = None) -> List[Candle]:
         client = await self._ensure()
         last_status: Optional[int] = None
         last_exc: Optional[Exception] = None
+        params: Dict[str, Any] = (
+            {"period1": int(period1), "period2": int(time.time()) + 86400, "interval": "1d"}
+            if period1 is not None and period1 > 0
+            else {"range": "1y", "interval": "1d"}
+        )
         for attempt in range(len(self.CHART_HOSTS)):
             host = self.CHART_HOSTS[(self._chart_host_idx + attempt) % len(self.CHART_HOSTS)]
             try:
                 resp = await client.get(
                     self.CHART_URL.format(host=host, symbol=yahoo_symbol),
-                    params={"range": "1y", "interval": "1d"},
+                    params=params,
                 )
             except Exception as exc:  # noqa: BLE001
                 last_exc = exc
@@ -372,45 +387,105 @@ class HistoryFetcher:
             raise RuntimeError(f"Yahoo history HTTP {last_status}")
         raise RuntimeError(f"Yahoo history error: {last_exc}")
 
-    async def _nse_candles(self, symbol: str, series: str = "EQ") -> List[Candle]:
+    async def _nse_candles(self, symbol: str, series: str = "EQ", from_ts: Optional[float] = None) -> List[Candle]:
         if self._nse_get is None:
             raise RuntimeError("no NSE history source configured")
         today = datetime.now(IST).date()
+        start_day = (
+            datetime.fromtimestamp(from_ts, IST).date()
+            if from_ts is not None and from_ts > 0
+            else today - timedelta(days=365)
+        )
         payload = await self._nse_get(
             "/api/historical/cm/equity",
             {
                 "symbol": symbol,
                 "series": json.dumps([series]),
-                "from": (today - timedelta(days=365)).strftime("%d-%m-%Y"),
+                "from": start_day.strftime("%d-%m-%Y"),
                 "to": today.strftime("%d-%m-%Y"),
             },
         )
         return parse_nse_history(payload)
 
+    def _load_persisted_candles(self, symbol: str, exchange: str = "NSE") -> List[Candle]:
+        if self._store is None:
+            return []
+        try:
+            rows = self._store.load_candles(symbol, "1d", limit=400, exchange=exchange)
+        except Exception as exc:  # noqa: BLE001
+            log.warning("HistoryFetcher store load error for %s: %s", symbol, exc)
+            return []
+        return [(float(r["ts"]), float(r["close"]), float(r["high"]), float(r["low"]), float(r["open"])) for r in rows]
+
+    def _persist_candles(
+        self,
+        symbol: str,
+        fetched: Sequence[Candle],
+        *,
+        exchange: str = "NSE",
+        since_ts: float = 0.0,
+    ) -> None:
+        if self._store is None or not fetched:
+            return
+        today_ist = datetime.now(IST).strftime("%Y-%m-%d")
+        now_ist = datetime.now(IST)
+        market_open_now = now_ist.weekday() < 5 and (9, 15) <= (now_ist.hour, now_ist.minute) < (15, 30)
+        to_write: List[Tuple[float, float, float, float, float, float, bool]] = []
+        for c in fetched:
+            ts, close, high, low = c[:4]
+            if since_ts > 0 and ts < since_ts:
+                continue
+            op = float(c[4]) if len(c) >= 5 and float(c[4]) > 0 else close
+            complete = not (market_open_now and _ist_day(ts) == today_ist)
+            to_write.append((ts, op, high, low, close, 0.0, complete))
+        if to_write:
+            try:
+                self._store.upsert_candles(symbol, "1d", to_write, exchange=exchange)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("HistoryFetcher store save error for %s: %s", symbol, exc)
+
     async def candles(
         self, yahoo_symbol: str, nse_symbol: Optional[str] = None, nse_series: str = "EQ"
     ) -> List[Candle]:
-        """Yahoo first; if it fails (or has been failing), NSE's own historical endpoint."""
+        """Check persistent StateStore first; fetch from Yahoo/NSE only when missing or outdated."""
+        exchange = "BSE" if yahoo_symbol.endswith(".BO") else "NSE"
+        cached = self._load_persisted_candles(yahoo_symbol, exchange=exchange)
+        latest_cached_ts = cached[-1][0] if cached else 0.0
+        # Consider persisted daily candles current if >= 20 candles and latest is < 20h old (or same IST day)
+        if len(cached) >= MIN_ANALYTIC_CANDLES and latest_cached_ts > 0:
+            age_s = time.time() - latest_cached_ts
+            if age_s < 20 * 3600 or _ist_day(latest_cached_ts) == datetime.now(IST).strftime("%Y-%m-%d"):
+                return cached
+
+        fetched: List[Candle] = []
+        fetch_from = int(latest_cached_ts) if len(cached) >= MIN_ANALYTIC_CANDLES and latest_cached_ts > 0 else None
         if time.time() >= self._yahoo_blocked_until:
             try:
-                out = await self._yahoo_candles(yahoo_symbol)
+                fetched = await self._yahoo_candles(yahoo_symbol, period1=fetch_from)
                 self._yahoo_fail_streak = 0
-                if out:
-                    return out
             except Exception as exc:  # noqa: BLE001
                 self.last_error = str(exc)[:120]
                 self._yahoo_fail_streak += 1
                 if self._yahoo_fail_streak >= 5:  # stop hammering a source that is refusing us
                     self._yahoo_blocked_until = time.time() + 600
                     self._yahoo_fail_streak = 0
-        if nse_symbol and self._nse_get is not None:
+        if not fetched and nse_symbol and self._nse_get is not None:
             try:
-                out = await self._nse_candles(nse_symbol, nse_series)
-                if out:
-                    return out
+                fetched = await self._nse_candles(nse_symbol, nse_series, from_ts=fetch_from)
             except Exception as exc:  # noqa: BLE001
                 self.last_error = f"{self.last_error}; NSE history: {str(exc)[:80]}".strip("; ")
-        return []
+
+        if fetched:
+            # Persist only missing / newer range when updating existing cache
+            since = latest_cached_ts if cached else 0.0
+            self._persist_candles(yahoo_symbol, fetched, exchange=exchange, since_ts=since)
+            if cached:
+                merged = {c[0]: c for c in cached}
+                for c in fetched:
+                    merged[c[0]] = c
+                return [merged[t] for t in sorted(merged)]
+            return fetched
+        return cached
 
     async def benchmark(self) -> List[Candle]:
         """NIFTY 50 candles for beta. Optional: if unavailable, beta is simply missing."""

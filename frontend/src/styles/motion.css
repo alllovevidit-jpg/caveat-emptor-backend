@@ -184,7 +184,8 @@
   .drawer,
   .modal-backdrop,
   .modal,
-  .scroll-progress-bar {
+  .scroll-progress-bar,
+  .brand-mark-pulse {
     animation: none;
   }
 

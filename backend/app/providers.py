@@ -168,26 +168,39 @@ def parse_retry_after(headers: Any) -> Optional[float]:
         return None
 
 
+DEFAULT_FRESHNESS_THRESHOLDS_MS: Dict[str, int] = {
+    "fyers": 5_000,
+    "nse": 60_000,
+    "yahoo": 3_600_000,
+}
+
+
 def compute_freshness_status(
     provider: str,
-    age_ms: int,
+    age_ms: Optional[int],
     market_open: bool,
     *,
     poll_failing: bool = False,
+    timestamp_is_estimated: bool = False,
+    exchange_timestamp: Optional[float] = 1.0,
+    thresholds_ms: Optional[Dict[str, int]] = None,
 ) -> str:
     """Backend-computed strict freshness state machine."""
     if not market_open:
         return "MARKET_CLOSED"
+    if timestamp_is_estimated or exchange_timestamp is None or exchange_timestamp <= 0 or age_ms is None:
+        return "UNKNOWN"
     if poll_failing:
         return "STALE"
+    limits = thresholds_ms or DEFAULT_FRESHNESS_THRESHOLDS_MS
     src = (provider or "").lower()
     if src == "fyers":
-        return "LIVE" if age_ms <= 5_000 else "STALE"
+        return "LIVE" if age_ms <= limits.get("fyers", 5_000) else "STALE"
     if src == "nse":
-        return "NEAR_REAL_TIME" if age_ms <= 60_000 else "STALE"
+        return "NEAR_REAL_TIME" if age_ms <= limits.get("nse", 60_000) else "STALE"
     if src == "yahoo":
-        return "DELAYED"
-    return "STALE"
+        return "DELAYED" if age_ms <= limits.get("yahoo", 3_600_000) else "STALE"
+    return "UNKNOWN"
 
 
 # --------------------------------------------------------------------------- #
@@ -239,18 +252,34 @@ def make_tick(
         change = ltp - prev
     if chp is None:
         chp = (change / prev * 100.0) if prev else 0.0
-    if not math.isfinite(ts) or ts <= 0 or ts > time.time() + 300:
-        timestamp_estimated = True
-        ts = time.time()
+    received_at = time.time()
+    if not math.isfinite(ts) or ts <= 0 or ts > received_at + 300:
+        exchange_timestamp: Optional[float] = None
+        timestamp_is_estimated = True
+        wire_ts = received_at
     else:
-        timestamp_estimated = False
+        exchange_timestamp = float(ts)
+        timestamp_is_estimated = False
+        wire_ts = exchange_timestamp
     o = o if math.isfinite(o) and o > 0 else ltp
     h = h if math.isfinite(h) and h > 0 else ltp
     l = l if math.isfinite(l) and l > 0 else ltp
     v = v if math.isfinite(v) and v >= 0 else 0.0
     return {
-        "s": key, "ltp": ltp, "pc": prev, "ch": round(change, 4), "chp": round(chp, 4),
-        "o": o, "h": h, "l": l, "v": v, "t": ts, "te": timestamp_estimated,
+        "s": key,
+        "ltp": ltp,
+        "pc": prev,
+        "ch": round(change, 4),
+        "chp": round(chp, 4),
+        "o": o,
+        "h": h,
+        "l": l,
+        "v": v,
+        "t": wire_ts,
+        "te": timestamp_is_estimated,
+        "exchange_timestamp": exchange_timestamp,
+        "received_at": received_at,
+        "timestamp_is_estimated": timestamp_is_estimated,
     }
 
 
@@ -261,7 +290,7 @@ def make_daily_close_tick(
 ) -> Optional[Dict[str, Any]]:
     if not candles:
         return None
-    ts, close, high, low = candles[-1]
+    ts, close, high, low = candles[-1][:4]
     if len(candles) > 1:
         previous_close = candles[-2][1]
     elif previous_close is None:

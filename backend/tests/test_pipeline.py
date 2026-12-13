@@ -75,7 +75,7 @@ class PipelineReliabilityTests(unittest.TestCase):
             patch.object(live_main, "ALL_KEYS", {"RELIANCE.NS"}),
             patch.object(live_main, "is_market_open", return_value=True),
             patch.object(live_main, "get_market_session", return_value=session_open),
-            patch.object(live_main.MarketHub, "_session_start_epoch", return_value=current_ts - 3600),
+            patch.object(live_main.MarketHub, "_session_start_epoch", return_value=now - 3600),
         ):
             # 1. Initial healthy poll
             counts = asyncio.run(live_main.run_poll_cycle([provider]))
