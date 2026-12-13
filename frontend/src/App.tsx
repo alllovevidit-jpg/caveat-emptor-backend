@@ -9,17 +9,19 @@ import {
   MoverList,
   SectorBars,
 } from "./components/InsightsSection";
+import { KeyboardHelpDialog } from "./components/KeyboardHelpDialog";
 import { MarketPulse } from "./components/MarketPulse";
 import { MarketRibbon } from "./components/MarketRibbon";
 import { StockTable, Tile } from "./components/StockCards";
 import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
+import { WatchlistRail } from "./components/WatchlistRail";
 
 const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { IS_LOCAL_HOST, lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
-import { useDialogFocus, usePersistentState, useScrollReveal } from "./hooks/useMotion";
+import { usePersistentState, useScrollReveal } from "./hooks/useMotion";
 import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, istTimestamp, tickerOf } from "./lib/format";
 import {
   average,
@@ -78,53 +80,6 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
       </div>
     );
   }
-}
-
-function KeyboardHelpDialog({ onClose }: { onClose: () => void }) {
-  const dialogRef = useRef<HTMLDivElement | null>(null);
-  useDialogFocus(dialogRef, true);
-
-  const shortcuts: Array<[string, string]> = [
-    ["/ or Ctrl/⌘ + K", "Focus stock search combobox"],
-    ["1 / 2 / 3", "Switch between Cards, Table, and Heatmap views"],
-    ["↑ / ↓ & Enter", "Navigate and open table rows or search results"],
-    ["← / →", "Step to previous or next stock when drawer is open"],
-    ["S", "Toggle watchlist star on focused table row or open drawer"],
-    ["Esc", "Close active drawer, dialog, or clear search focus"],
-    ["?", "Open this keyboard shortcuts guide"],
-  ];
-
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
-      <div
-        ref={dialogRef}
-        tabIndex={-1}
-        className="modal modal-help"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="kbd-help-title"
-      >
-        <div className="modal-head">
-          <div>
-            <h2 id="kbd-help-title">Keyboard shortcuts</h2>
-            <div className="muted small">Navigate SignalDesk without a mouse.</div>
-          </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close keyboard shortcuts">
-            ✕
-          </button>
-        </div>
-        <ul className="kbd-list">
-          {shortcuts.map(([key, desc]) => (
-            <li key={key}>
-              <kbd>{key}</kbd>
-              <span>{desc}</span>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </div>
-  );
 }
 
 function SignalDeskApp() {
@@ -700,54 +655,7 @@ function SignalDeskApp() {
 
         <div className="shell">
         <div className="workspace-grid" id="market-board">
-          <aside className="rail" aria-label="Tracked stocks">
-            <div className="rail-head">
-              <div>
-                <span className="rail-title">Watch &amp; Board</span>
-                <span className="muted small"> · {visible.length}</span>
-              </div>
-              <div className="rail-filters">
-                <button className={`rchip ${tab === "all" ? "rchip-on" : ""}`} onClick={() => setTab("all")}>
-                  All
-                </button>
-                <button className={`rchip ${tab === "watch" ? "rchip-on" : ""}`} onClick={() => setTab("watch")}>
-                  Watchlist
-                </button>
-                <button className={`rchip ${tab === "growth" ? "rchip-on" : ""}`} onClick={() => setTab("growth")}>
-                  Buy setups
-                </button>
-              </div>
-            </div>
-            <div className="rail-list">
-              {visible.slice(0, 80).map((r) => {
-                const isSel = selected === r.stock.symbol;
-                const d = dirOf(r.pct);
-                return (
-                  <button
-                    key={r.stock.symbol}
-                    className={`rail-item ${isSel ? "rail-item-on" : ""}`}
-                    onClick={() => open(r.stock.symbol)}
-                  >
-                    <span className="rail-id">
-                      <span className="rail-sym">{tickerOf(r.stock.symbol)}</span>
-                      <span className="rail-name">{r.stock.name}</span>
-                    </span>
-                    <span className="rail-q">
-                      <span className="rail-p">{r.quote ? fmtCurrency(r.price) : "—"}</span>
-                      <span className={r.quote ? dirClass(d) : "muted small"}>
-                        {r.quote ? fmtDirPct(r.pct) : "—"}
-                      </span>
-                    </span>
-                  </button>
-                );
-              })}
-              {visible.length === 0 && (
-                <div className="muted small" style={{ padding: "12px 10px" }}>
-                  No stocks match this filter.
-                </div>
-              )}
-            </div>
-          </aside>
+          <WatchlistRail rows={visible} tab={tab} setTab={setTab} selected={selected} onOpen={open} />
 
           <section className="center" aria-label="Stock screener" aria-busy={stats.priced === 0}>
             <h2 className="sr-only">Stock screener</h2>
