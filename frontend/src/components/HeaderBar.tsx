@@ -2,7 +2,7 @@ import type React from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { fmtCurrency, fmtDirPct, tickerOf } from "../lib/format";
 import type { Row } from "../types/market";
-import { BrandLogo } from "./BrandPrimitives";
+import { BrandLogo, NavIcon } from "./BrandPrimitives";
 
 export function HeaderBar({
   searchRef,
@@ -17,6 +17,8 @@ export function HeaderBar({
   onOpenHelp,
   colorBlind,
   onToggleColorBlind,
+  theme,
+  onToggleTheme,
 }: {
   searchRef: React.RefObject<HTMLInputElement | null>;
   query: string;
@@ -30,6 +32,8 @@ export function HeaderBar({
   onOpenHelp: () => void;
   colorBlind: boolean;
   onToggleColorBlind: () => void;
+  theme: "dark" | "light";
+  onToggleTheme: () => void;
 }) {
   const navRef = useRef<HTMLElement | null>(null);
   const [focused, setFocused] = useState(false);
@@ -178,6 +182,16 @@ export function HeaderBar({
             About
           </a>
         </nav>
+        <button
+          type="button"
+          className="icon-btn"
+          onClick={onToggleTheme}
+          aria-pressed={theme === "light"}
+          aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+          title={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
+        >
+          <NavIcon name={theme === "light" ? "moon" : "sun"} size={16} />
+        </button>
         <button
           type="button"
           className={`btn btn-ghost cb-toggle ${colorBlind ? "btn-cb-on" : ""}`}

@@ -80,6 +80,7 @@ export interface PortfolioModalProps {
   onImport: (text: string) => string;
   onClose: () => void;
   onOpen: (symbol: string) => void;
+  inline?: boolean;
 }
 
 export function PortfolioModal({
@@ -96,9 +97,10 @@ export function PortfolioModal({
   onImport,
   onClose,
   onOpen,
+  inline = false,
 }: PortfolioModalProps) {
   const modalRef = useRef<HTMLDivElement | null>(null);
-  useDialogFocus(modalRef, true);
+  useDialogFocus(modalRef, !inline);
 
   const [symbolInput, setSymbolInput] = useState("");
   const [qtyInput, setQtyInput] = useState("");
@@ -138,27 +140,28 @@ export function PortfolioModal({
   const pnlTone = dirClass(dirOf(summary.pnl));
   const dayTone = dirClass(dirOf(summary.dayPnl));
 
-  return (
-    <div className="modal-backdrop" onClick={onClose}>
+  const content = (
       <div
         ref={modalRef}
         tabIndex={-1}
-        className="modal"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-modal="true"
+        className={inline ? "panel" : "modal"}
+        onClick={inline ? undefined : (e) => e.stopPropagation()}
+        role={inline ? undefined : "dialog"}
+        aria-modal={inline ? undefined : "true"}
         aria-labelledby="portfolio-modal-title"
       >
         <div className="modal-head">
           <div>
             <h2 id="portfolio-modal-title">
-              Portfolio risk manager <span className="paper-tag">paper portfolio</span>
+              Portfolio risk manager <span className="paper-tag">SIMULATED PAPER PORTFOLIO</span>
             </h2>
             <div className="muted small">Live profit and loss, trailing stops and risk diagnostics. No order is ever sent to a broker.</div>
           </div>
-          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
-            ✕
-          </button>
+          {!inline && (
+            <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
+              ✕
+            </button>
+          )}
         </div>
 
         <div className="tiles">
@@ -390,6 +393,12 @@ export function PortfolioModal({
           These are rule-based readings, not investment advice.
         </p>
       </div>
+  );
+
+  if (inline) return content;
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      {content}
     </div>
   );
 }

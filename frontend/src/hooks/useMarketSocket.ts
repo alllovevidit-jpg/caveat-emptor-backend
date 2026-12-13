@@ -157,9 +157,28 @@ export function useMarketSocket(customKeys: string[]) {
 
     const flushTimer = setInterval(() => {
       const batch = pending.current;
-      if (Object.keys(batch).length === 0) return;
+      const keys = Object.keys(batch);
+      if (keys.length === 0) return;
       pending.current = {};
-      setQuotes((prev) => ({ ...prev, ...batch }));
+      setQuotes((prev) => {
+        let changed = false;
+        for (const k of keys) {
+          const cur = prev[k];
+          const nxt = batch[k];
+          if (
+            !cur ||
+            cur.ltp !== nxt.ltp ||
+            cur.changePct !== nxt.changePct ||
+            cur.ts !== nxt.ts ||
+            cur.volume !== nxt.volume ||
+            cur.freshnessStatus !== nxt.freshnessStatus
+          ) {
+            changed = true;
+            break;
+          }
+        }
+        return changed ? { ...prev, ...batch } : prev;
+      });
     }, 250);
 
     const wakeBackend = () => {
@@ -213,33 +232,70 @@ export function useMarketSocket(customKeys: string[]) {
         : null;
       scheduleMarketOpenWake(session);
 
-      setFeed({
-        source: String(m.source ?? "none"),
-        label: String(m.label ?? ""),
-        detail: String(m.detail ?? ""),
-        note: String(m.note ?? ""),
-        delayed: Boolean(m.delayed),
-        freshness: String(m.freshness ?? "unavailable") as FeedState["freshness"],
-        updatedAt: Number(m.updatedAt ?? 0),
-        lastQuoteAt: Number(m.lastQuoteAt ?? m.updatedAt ?? 0),
-        lastPollAttemptAt: Number(m.lastPollAttemptAt ?? 0),
-        lastPollSuccessAt: Number(m.lastPollSuccessAt ?? 0),
-        lastPollError: String(m.lastPollError ?? ""),
-        pollFailing: Boolean(m.pollFailing),
-        marketOpen,
-        marketPhase: String(m.marketPhase ?? (marketOpen ? "OPEN" : "CLOSED")),
-        session,
-        stale: Boolean(m.stale),
-        missing: Array.isArray(m.missing) ? (m.missing as unknown[]).map(String) : [],
-        receivedAt: Date.now(),
-        pollIntervalSeconds: Number(m.pollIntervalSeconds ?? 0),
-        analyticsRefreshSeconds: Number(m.analyticsRefreshSeconds ?? 0),
-        analyticsUpdatedAt: Number(m.analyticsUpdatedAt ?? 0),
-        estimatedTimestampCount: Number(m.estimatedTimestampCount ?? 0),
-        dailyCloseCount: Number(m.dailyCloseCount ?? 0),
-        universeSource: String(m.universeSource ?? ""),
-        universeUpdatedAt: Number(m.universeUpdatedAt ?? 0),
-        universeCount: Number(m.universeCount ?? 0),
+      setFeed((prev) => {
+        const nextSource = String(m.source ?? "none");
+        const nextLabel = String(m.label ?? "");
+        const nextDetail = String(m.detail ?? "");
+        const nextNote = String(m.note ?? "");
+        const nextDelayed = Boolean(m.delayed);
+        const nextFreshness = String(m.freshness ?? "unavailable") as FeedState["freshness"];
+        const nextUpdatedAt = Number(m.updatedAt ?? 0);
+        const nextLastQuoteAt = Number(m.lastQuoteAt ?? m.updatedAt ?? 0);
+        const nextLastPollError = String(m.lastPollError ?? "");
+        const nextPollFailing = Boolean(m.pollFailing);
+        const nextStale = Boolean(m.stale);
+        const nextMissing = Array.isArray(m.missing) ? (m.missing as unknown[]).map(String) : [];
+        const nextAnaUpdatedAt = Number(m.analyticsUpdatedAt ?? 0);
+        const nextUniCount = Number(m.universeCount ?? 0);
+
+        if (
+          prev.source === nextSource &&
+          prev.label === nextLabel &&
+          prev.detail === nextDetail &&
+          prev.note === nextNote &&
+          prev.delayed === nextDelayed &&
+          prev.freshness === nextFreshness &&
+          prev.updatedAt === nextUpdatedAt &&
+          prev.lastQuoteAt === nextLastQuoteAt &&
+          prev.lastPollError === nextLastPollError &&
+          prev.pollFailing === nextPollFailing &&
+          prev.marketOpen === marketOpen &&
+          prev.marketPhase === String(m.marketPhase ?? (marketOpen ? "OPEN" : "CLOSED")) &&
+          prev.stale === nextStale &&
+          prev.missing.length === nextMissing.length &&
+          prev.analyticsUpdatedAt === nextAnaUpdatedAt &&
+          prev.universeCount === nextUniCount
+        ) {
+          return prev;
+        }
+        return {
+          source: nextSource,
+          label: nextLabel,
+          detail: nextDetail,
+          note: nextNote,
+          delayed: nextDelayed,
+          freshness: nextFreshness,
+          updatedAt: nextUpdatedAt,
+          lastQuoteAt: nextLastQuoteAt,
+          lastPollAttemptAt: Number(m.lastPollAttemptAt ?? 0),
+          lastPollSuccessAt: Number(m.lastPollSuccessAt ?? 0),
+          lastPollError: nextLastPollError,
+          pollFailing: nextPollFailing,
+          marketOpen,
+          marketPhase: String(m.marketPhase ?? (marketOpen ? "OPEN" : "CLOSED")),
+          session,
+          stale: nextStale,
+          missing: nextMissing,
+          receivedAt: Date.now(),
+          pollIntervalSeconds: Number(m.pollIntervalSeconds ?? 0),
+          analyticsRefreshSeconds: Number(m.analyticsRefreshSeconds ?? 0),
+          analyticsUpdatedAt: nextAnaUpdatedAt,
+          estimatedTimestampCount: Number(m.estimatedTimestampCount ?? 0),
+          dailyCloseCount: Number(m.dailyCloseCount ?? 0),
+          universeSource: String(m.universeSource ?? ""),
+          universeUpdatedAt: Number(m.universeUpdatedAt ?? 0),
+          universeCount: nextUniCount,
+        };
       });
     };
 
@@ -284,6 +340,14 @@ export function useMarketSocket(customKeys: string[]) {
           return;
         }
         if (msg.type === "pong") return;
+        if (msg.type === "ping") {
+          try {
+            ws?.send(JSON.stringify({ action: "pong" }));
+          } catch {
+            /* ignore */
+          }
+          return;
+        }
         if (msg.type === "hello" || msg.type === "status") applyStatus(msg);
         else if (msg.type === "universe") {
           const parsed = parseUniverse(msg.data);

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { groupOf } from "../data/universe";
+import { useClock } from "../hooks/useClock";
 import { useNews } from "../hooks/useMarketSocket";
 import { useDialogFocus } from "../hooks/useMotion";
 import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtINR, fmtNum, istClock, tickerOf, timeAgo } from "../lib/format";
@@ -65,7 +66,6 @@ export interface DrawerProps {
   row: PortfolioRow | undefined;
   starred: boolean;
   feed: FeedState;
-  nowMs: number;
   index: number;
   count: number;
   riskBudget: number;
@@ -75,6 +75,8 @@ export interface DrawerProps {
   onStar: (symbol: string) => void;
   onPortfolio: () => void;
   onEnsureHistory?: (symbol: string) => Promise<void>;
+  onOpenWorkbench?: (symbol: string) => void;
+  sectorAvgPct?: number | null;
 }
 
 export function StockDrawer({
@@ -85,7 +87,6 @@ export function StockDrawer({
   row,
   starred,
   feed,
-  nowMs,
   index,
   count,
   riskBudget,
@@ -95,7 +96,10 @@ export function StockDrawer({
   onStar,
   onPortfolio,
   onEnsureHistory,
+  onOpenWorkbench,
+  sectorAvgPct = null,
 }: DrawerProps) {
+  const nowMs = useClock();
   const drawerRef = useRef<HTMLElement | null>(null);
   useDialogFocus(drawerRef, true);
 
@@ -181,10 +185,17 @@ export function StockDrawer({
                 {stock.name} <span className="tag">{groupOf(stock)}</span>
               </div>
             </div>
-            <button type="button" className={`btn btn-ghost ${starred ? "btn-on" : ""}`} onClick={() => onStar(stock.symbol)} aria-pressed={starred}>
-              <StarIcon filled={starred} />
-              {starred ? "Watching" : "Watch"}
-            </button>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap", alignItems: "center" }}>
+              {onOpenWorkbench && (
+                <button type="button" className="btn btn-accent" onClick={() => onOpenWorkbench(stock.symbol)}>
+                  Workbench ↗
+                </button>
+              )}
+              <button type="button" className={`btn btn-ghost ${starred ? "btn-on" : ""}`} onClick={() => onStar(stock.symbol)} aria-pressed={starred}>
+                <StarIcon filled={starred} />
+                {starred ? "Watching" : "Watch"}
+              </button>
+            </div>
           </div>
 
           {/* 1. Price + Change */}
@@ -278,6 +289,39 @@ export function StockDrawer({
               : "A stop-loss line appears once price history is loaded."}
             {effective === "live" && live && !feed.marketOpen ? " The market is closed, so the live chart fills in after 9:15 IST." : ""}
           </p>
+
+          {live && (
+            <div className="drawer-context" aria-label="Contextual research notes">
+              <div className="drawer-context-head">
+                <span>Contextual Research</span>
+                <span className="muted">{groupOf(stock)}</span>
+              </div>
+              <ul className="drawer-context-list">
+                {sectorAvgPct != null && (
+                  <li>
+                    Moving {fmtDirPct(quote!.changePct - sectorAvgPct)} relative to the {groupOf(stock)} sector average (
+                    {fmtDirPct(sectorAvgPct)}).
+                  </li>
+                )}
+                {ana?.sma20 != null && ana?.sma50 != null && (
+                  <li>
+                    Price is {quote!.ltp >= ana.sma20 ? "above" : "below"} its 20-day average ({fmtINR(ana.sma20)}) and{" "}
+                    {quote!.ltp >= ana.sma50 ? "above" : "below"} its 50-day average ({fmtINR(ana.sma50)}).
+                  </li>
+                )}
+                {ana?.rsi != null && (
+                  <li>
+                    RSI(14) at {fmtNum(ana.rsi, 1)}:{" "}
+                    {ana.rsi >= 70
+                      ? "above the conventional 70 overbought threshold (descriptive only, not a sell guarantee)."
+                      : ana.rsi <= 30
+                        ? "below the conventional 30 oversold threshold (descriptive only, not a buy guarantee)."
+                        : "within the neutral 30–70 momentum range."}
+                  </li>
+                )}
+              </ul>
+            </div>
+          )}
 
           {live && (
             <>

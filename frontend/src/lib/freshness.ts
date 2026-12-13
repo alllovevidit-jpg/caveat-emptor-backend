@@ -18,6 +18,10 @@ export const fromWire = (w: WireTick): Quote => ({
   exchange: w.ex,
   timestampEstimated: w.te ?? false,
   dailyClose: w.dc ?? false,
+  freshnessStatus: w.freshness_status,
+  exchangeTimestamp: w.exchange_timestamp,
+  receivedAt: w.received_at,
+  quoteAgeMs: w.quote_age_ms,
 });
 
 export const quoteSourceName = (source?: string, exchange?: string): string => {
@@ -50,8 +54,7 @@ export function classifyQuoteFreshness(
       title: unavailable ? "No provider returned a quote for this symbol." : "Waiting for the backend to deliver a quote.",
     };
   }
-  const ageSec = Math.max(0, Math.round(nowMs / 1000 - quote.ts));
-  if (!feed.marketOpen || quote.dailyClose) {
+  if (!feed.marketOpen || quote.dailyClose || quote.freshnessStatus === "MARKET_CLOSED") {
     return {
       kind: "cached",
       badge: quote.dailyClose ? "Last close" : "Last session",
@@ -61,10 +64,20 @@ export function classifyQuoteFreshness(
         : "Last available trading session quote; market is currently closed.",
     };
   }
+  if (quote.freshnessStatus === "UNKNOWN" || quote.timestampEstimated) {
+    return {
+      kind: "stale",
+      badge: "Unverified",
+      cssClass: "fresh-stale",
+      title: "Exchange timestamp unavailable; quote cannot be verified as live.",
+    };
+  }
+  const effectiveTs = quote.exchangeTimestamp ?? quote.ts;
+  const ageSec = quote.quoteAgeMs != null ? Math.max(0, Math.round(quote.quoteAgeMs / 1000)) : Math.max(0, Math.round(nowMs / 1000 - effectiveTs));
   const isFyers = quote.source === "fyers";
   const staleLimit = quote.source === "yahoo" ? 1200 : Math.max(90, (feed.pollIntervalSeconds || 6) * 8);
   const refreshFailing = feed.pollFailing && !isFyers;
-  if (refreshFailing || (feed.stale && !isFyers) || ageSec > staleLimit) {
+  if (quote.freshnessStatus === "STALE" || refreshFailing || (feed.stale && !isFyers) || ageSec > staleLimit) {
     return {
       kind: "stale",
       badge: "Stale",

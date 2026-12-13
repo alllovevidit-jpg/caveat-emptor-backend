@@ -1,23 +1,23 @@
 :root {
   color-scheme: dark;
 
-  /* Core Navy Terminal Palette ("Calm Bloomberg") */
-  --bg: #070b12;
-  --surface-1: #0d1724;
-  --surface-2: #132235;
-  --line: rgba(255, 255, 255, 0.11);
-  --line-strong: rgba(255, 255, 255, 0.16);
+  /* Obsidian Charcoal Terminal Palette */
+  --bg: #090b10;
+  --surface-1: #10141d;
+  --surface-2: #171d29;
+  --line: rgba(255, 255, 255, 0.085);
+  --line-strong: rgba(255, 255, 255, 0.14);
 
   /* Text Hierarchy (WCAG AA measured >= 4.5:1 on --bg and --surface-1) */
-  --ink: #eef4fa;
-  --muted: #94a7ba;
-  --tertiary: #8497ab;
+  --ink: #edf2f7;
+  --muted: #9aa5b5;
+  --tertiary: #8794a6;
 
   /* Compatibility aliases for existing component selectors */
   --bg-elevated: var(--surface-1);
   --surface: var(--surface-1);
   --card: var(--surface-1);
-  --surface-hover: #182940;
+  --surface-hover: #1d2534;
   --border: var(--line);
   --border-strong: var(--line-strong);
   --border-accent: rgba(56, 189, 248, 0.36);
@@ -107,6 +107,102 @@
   --shadow-sm: 0 4px 14px rgba(2, 6, 23, 0.28);
   --shadow-md: 0 12px 32px rgba(2, 6, 23, 0.42);
   --shadow-lg: 0 24px 60px rgba(2, 6, 23, 0.65);
+
+  /* Theme-aware opaque chrome & card surfaces (no translucent bleed-through) */
+  --chrome-bg: #090b10;
+  --chrome-elevated: #10141d;
+  --card-subtle: #0c1018;
+  --owner-lead-bg: linear-gradient(160deg, #131c2b, #0c1018);
+  --owner-co-bg: linear-gradient(160deg, #181a2c, #0c1018);
+  --body-glow-a: rgba(56, 189, 248, 0.04);
+  --body-glow-b: rgba(129, 140, 248, 0.03);
+}
+
+/* Sophisticated Light Theme ("Calm Paper Terminal") */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  --bg: #f3f6fa;
+  --surface-1: #ffffff;
+  --surface-2: #e9eff7;
+  --line: rgba(15, 23, 42, 0.1);
+  --line-strong: rgba(15, 23, 42, 0.16);
+
+  --ink: #0b1320;
+  --muted: #475569;
+  --tertiary: #526277;
+
+  --bg-elevated: #ffffff;
+  --surface: #ffffff;
+  --card: #ffffff;
+  --surface-hover: #edf2f8;
+  --border: var(--line);
+  --border-strong: var(--line-strong);
+  --border-accent: rgba(2, 132, 199, 0.36);
+
+  --text: var(--ink);
+  --text-strong: var(--ink);
+  --text-soft: #1e293b;
+  --subtle: var(--tertiary);
+
+  --accent: #0369a1;
+  --accent-strong: #0284c7;
+  --accent-indigo: #4f46e5;
+  --accent-soft: rgba(3, 105, 161, 0.1);
+
+  --up: #047857;
+  --up-strong: #059669;
+  --up-soft: rgba(4, 120, 87, 0.11);
+
+  --down: #b91c1c;
+  --down-strong: #dc2626;
+  --down-soft: rgba(185, 28, 28, 0.1);
+
+  --flat: #475569;
+  --flat-soft: rgba(71, 85, 105, 0.1);
+
+  --warn: #b45309;
+  --warn-soft: rgba(180, 83, 9, 0.11);
+
+  --error: #be185d;
+  --error-soft: rgba(190, 24, 93, 0.11);
+
+  --shadow-sm: 0 2px 10px rgba(15, 23, 42, 0.06);
+  --shadow-md: 0 10px 26px rgba(15, 23, 42, 0.1);
+  --shadow-lg: 0 22px 48px rgba(15, 23, 42, 0.16);
+
+  --chrome-bg: #f3f6fa;
+  --chrome-elevated: #ffffff;
+  --card-subtle: #f8fafc;
+  --owner-lead-bg: linear-gradient(155deg, #f0f7ff, #ffffff);
+  --owner-co-bg: linear-gradient(155deg, #f3f4ff, #ffffff);
+  --body-glow-a: rgba(3, 105, 161, 0.055);
+  --body-glow-b: rgba(79, 70, 229, 0.045);
+
+  --hm-d3-bg: #7f1d1d;
+  --hm-d3-fg: #ffffff;
+  --hm-d2-bg: #b91c1c;
+  --hm-d2-fg: #ffffff;
+  --hm-d1-bg: #fecaca;
+  --hm-d1-fg: #7f1d1d;
+  --hm-flat-bg: #cbd5e1;
+  --hm-flat-fg: #0f172a;
+  --hm-u1-bg: #bbf7d0;
+  --hm-u1-fg: #064e3b;
+  --hm-u2-bg: #15803d;
+  --hm-u2-fg: #ffffff;
+  --hm-u3-bg: #064e3b;
+  --hm-u3-fg: #ffffff;
+}
+
+:root[data-theme="light"][data-cb="true"] {
+  --up: #0369a1;
+  --up-strong: #0284c7;
+  --up-soft: rgba(3, 105, 161, 0.11);
+
+  --down: #c2410c;
+  --down-strong: #ea580c;
+  --down-soft: rgba(194, 65, 12, 0.11);
 }
 
 /* Colour-blind friendly mode (blue / orange with distinct lightness) */

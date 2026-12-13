@@ -6,8 +6,8 @@ export function KeyboardHelpDialog({ onClose }: { onClose: () => void }) {
   useDialogFocus(dialogRef, true);
 
   const shortcuts: Array<[string, string]> = [
-    ["/ or Ctrl/⌘ + K", "Focus stock search combobox"],
-    ["1 / 2 / 3", "Switch between Cards, Table, and Heatmap views"],
+    ["/ or Ctrl/⌘ + K", "Open global command palette (stocks & workspaces)"],
+    ["1 / 2 / 3", "Switch Screener between Cards, Table, and Heatmap views"],
     ["↑ / ↓ & Enter", "Navigate and open table rows or search results"],
     ["← / →", "Step to previous or next stock when drawer is open"],
     ["S", "Toggle watchlist star on focused table row or open drawer"],

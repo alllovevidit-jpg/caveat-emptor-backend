@@ -29,6 +29,10 @@ export interface Quote {
   exchange?: string;
   timestampEstimated: boolean;
   dailyClose?: boolean;
+  freshnessStatus?: string;
+  exchangeTimestamp?: number | null;
+  receivedAt?: number;
+  quoteAgeMs?: number | null;
 }
 
 export interface WireTick {
@@ -49,6 +53,11 @@ export interface WireTick {
   dc?: boolean;
   src?: string;
   ex?: string;
+  freshness_status?: string;
+  exchange_timestamp?: number | null;
+  received_at?: number;
+  quote_age_ms?: number | null;
+  seq?: number;
 }
 
 export interface AnaWire {
@@ -252,10 +261,14 @@ export interface Backtest {
   horizons: number[];
   baseline: Record<string, { n: number; mean: number | null; hit: number | null }>;
   buckets: Record<string, Record<string, BtBucket>>;
+  execution_model?: string;
   trades: {
     n: number;
     win_rate?: number;
     avg_net_return?: number;
+    total_return_pct?: number;
+    max_drawdown_pct?: number;
+    risk_reward?: number | null;
     stopped_pct?: number;
     target_pct?: number;
     timed_out_pct?: number;

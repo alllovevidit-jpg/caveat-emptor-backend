@@ -1,27 +1,25 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AboutSection, DisclaimerFooter } from "./components/AboutSection";
-import { AlertBanner, LookupDock } from "./components/AlertBanner";
+import { DisclaimerFooter } from "./components/AboutSection";
+import { AlertBanner } from "./components/AlertBanner";
 import { BrandLogo } from "./components/BrandPrimitives";
-import { HeaderBar } from "./components/HeaderBar";
-import {
-  ActiveList,
-  DataHealthPanel,
-  MoverList,
-  SectorBars,
-} from "./components/InsightsSection";
+import { CommandPalette } from "./components/CommandPalette";
+import { MoverList, SectorBars } from "./components/InsightsSection";
 import { KeyboardHelpDialog } from "./components/KeyboardHelpDialog";
-import { MarketPulse } from "./components/MarketPulse";
-import { MarketRibbon } from "./components/MarketRibbon";
+import { OverviewWorkspace } from "./components/OverviewWorkspace";
 import { StockTable, Tile } from "./components/StockCards";
 import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
-import { WatchlistRail } from "./components/WatchlistRail";
+import { SystemHealthView } from "./components/SystemHealthView";
+import { TerminalSidebar, TopCommandBar } from "./components/TerminalNav";
+import { useGridColumns } from "./hooks/useGridColumns";
+import { WindowedSectorGrid } from "./components/WindowedScreener";
+import { WorkbenchView } from "./components/WorkbenchView";
 
 const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
-import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
+import { GROUP_ORDER, groupOf, INDICES, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { IS_LOCAL_HOST, lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
-import { usePersistentState, useScrollReveal } from "./hooks/useMotion";
+import { usePersistentState } from "./hooks/useMotion";
 import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, istTimestamp, tickerOf } from "./lib/format";
 import {
   average,
@@ -48,7 +46,9 @@ import type {
   SignalFilter,
   SortKey,
   Stock,
+  ThemeMode,
   ViewMode,
+  WorkspaceView,
 } from "./types/market";
 
 const LS_HOLDINGS = "marketmind.portfolio.v2";
@@ -60,6 +60,7 @@ const LS_CUSTOM = "marketmind.custom.v1";
 const LS_RISK = "marketmind.riskbudget.v1";
 const LS_JOURNAL = "marketmind.journal.v1";
 const LS_COLOR_BLIND = "marketmind.colorblind.v1";
+const LS_THEME = "marketmind.theme.v1";
 
 class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err: Error | null }> {
   state: { err: Error | null } = { err: null };
@@ -100,6 +101,26 @@ function rowFor(stock: Stock, quote: Quote | undefined, ana: Analytics | undefin
   return row;
 }
 
+function readInitialUrlState(): { workspace: WorkspaceView; sym: string } {
+  if (typeof window === "undefined") return { workspace: "overview", sym: "RELIANCE.NS" };
+  const params = new URLSearchParams(window.location.search);
+  const qSym = params.get("symbol")?.trim().toUpperCase();
+  if (qSym) {
+    const normalized = qSym.endsWith(".NS") || qSym.endsWith(".BO") ? qSym : `${qSym}.NS`;
+    return { workspace: "workbench", sym: normalized };
+  }
+  const h = window.location.hash.replace(/^#/, "").toLowerCase();
+  if (h === "market-board" || h === "screener") return { workspace: "screener", sym: "RELIANCE.NS" };
+  if (h === "heatmap") return { workspace: "heatmap", sym: "RELIANCE.NS" };
+  if (h === "workbench") return { workspace: "workbench", sym: "RELIANCE.NS" };
+  if (h === "signal-track-record" || h === "research" || h === "market-insights") {
+    return { workspace: "research", sym: "RELIANCE.NS" };
+  }
+  if (h === "portfolio") return { workspace: "portfolio", sym: "RELIANCE.NS" };
+  if (h === "about") return { workspace: "about", sym: "RELIANCE.NS" };
+  return { workspace: "overview", sym: "RELIANCE.NS" };
+}
+
 function SignalDeskApp() {
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
   const customKeys = useMemo(() => custom.map((c) => c.symbol), [custom]);
@@ -110,135 +131,67 @@ function SignalDeskApp() {
   const [history, setHistory] = usePersistentState<HistoryPoint[]>(LS_HISTORY, []);
   const [journal, setJournal] = usePersistentState<JournalEntry[]>(LS_JOURNAL, []);
   const [watch, setWatch] = usePersistentState<string[]>(LS_WATCH, STARTER_WATCH);
-  const [view, setView] = usePersistentState<ViewMode>(LS_VIEW, "board");
+  const [view, setView] = usePersistentState<ViewMode>(LS_VIEW, "list");
   const [riskBudget, setRiskBudget] = usePersistentState<number>(LS_RISK, DEFAULT_RISK_BUDGET);
   const [colorBlind, setColorBlind] = usePersistentState<boolean>(LS_COLOR_BLIND, false);
+  const [theme, setTheme] = usePersistentState<ThemeMode>(LS_THEME, "dark");
+  const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState<boolean>("marketmind.sidebar.collapsed.v1", false);
 
   useEffect(() => {
     document.documentElement.dataset.cb = colorBlind ? "true" : "false";
   }, [colorBlind]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  const [workspace, setWorkspace] = useState<WorkspaceView>(() => readInitialUrlState().workspace);
+  const [selectedIndexKey, setSelectedIndexKey] = useState<string>(INDICES[0].key);
+  const [workbenchSymbol, setWorkbenchSymbol] = useState<string>(() => readInitialUrlState().sym);
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
   const [tab, setTab] = useState<SignalFilter>("all");
   const [group, setGroup] = useState<string>("All");
   const [sort, setSort] = useState<SortKey>("default");
+  const [rsiFilter, setRsiFilter] = useState<"all" | "oversold" | "neutral" | "overbought">("all");
+  const [trendFilter, setTrendFilter] = useState<"all" | "above_sma50" | "above_sma20">("all");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [showPortfolio, setShowPortfolio] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
-  const [now, setNow] = useState(() => Date.now());
   const [waitElapsedSec, setWaitElapsedSec] = useState(0);
   const [hasHadData, setHasHadData] = useState(false);
   const [loadAnnouncement, setLoadAnnouncement] = useState("");
-  const [activeChapter, setActiveChapter] = useState<"overview" | "market" | "evidence" | "about">("overview");
-  const headerHeightRef = useRef<number>(96);
+  const screenerSectionRef = useRef<HTMLElement | null>(null);
+  const gridCols = useGridColumns(screenerSectionRef);
 
   const [lookupInput, setLookupInput] = useState("");
   const [lookupBusy, setLookupBusy] = useState(false);
   const [lookupMsg, setLookupMsg] = useState<{ tone: "ok" | "bad"; text: string } | null>(null);
-  const searchRef = useRef<HTMLInputElement | null>(null);
-
-  useScrollReveal();
-
-  useEffect(() => {
-    const t = setInterval(() => setNow(Date.now()), 5000);
-    return () => clearInterval(t);
-  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
-    const ribbonEl = document.querySelector<HTMLElement>(".ribbon");
-    const topbarEl = document.querySelector<HTMLElement>(".topbar");
-    const dockEl = document.querySelector<HTMLElement>(".dock");
-    let lastRibbonH = -1;
+    const headerEl = document.querySelector<HTMLElement>(".t-header");
     let lastHeaderH = -1;
-    let lastDockH = -1;
     const syncHeaderHeights = () => {
-      const ribbonH = ribbonEl ? Math.round(ribbonEl.getBoundingClientRect().height) : 0;
-      const topbarH = topbarEl ? Math.round(topbarEl.getBoundingClientRect().height) : 0;
-      const dockH = dockEl ? Math.round(dockEl.getBoundingClientRect().height) : 76;
-      const totalH = ribbonH + topbarH;
-      headerHeightRef.current = totalH || 96;
-      if (ribbonH !== lastRibbonH) {
-        lastRibbonH = ribbonH;
-        root.style.setProperty("--ribbon-h", `${ribbonH}px`);
-      }
+      const totalH = headerEl ? Math.round(headerEl.getBoundingClientRect().height) : 92;
       if (totalH !== lastHeaderH) {
         lastHeaderH = totalH;
         root.style.setProperty("--header-h", `${totalH}px`);
       }
-      if (dockH !== lastDockH) {
-        lastDockH = dockH;
-        root.style.setProperty("--dock-h", `${dockH}px`);
-      }
     };
     syncHeaderHeights();
-    if (typeof ResizeObserver === "undefined") return;
+    if (typeof ResizeObserver === "undefined" || !headerEl) return;
     const ro = new ResizeObserver(syncHeaderHeights);
-    if (ribbonEl) ro.observe(ribbonEl);
-    if (topbarEl) ro.observe(topbarEl);
-    if (dockEl) ro.observe(dockEl);
+    ro.observe(headerEl);
     return () => ro.disconnect();
   }, []);
 
-  useEffect(() => {
-    let raf = 0;
-    const updateScroll = () => {
-      raf = 0;
-      const sections: Array<["overview" | "market" | "evidence" | "about", string]> = [
-        ["about", "about"],
-        ["evidence", "signal-track-record"],
-        ["market", "market-board"],
-        ["overview", "market-overview"],
-      ];
-      const probe = headerHeightRef.current + 44;
-      let next: "overview" | "market" | "evidence" | "about" = "overview";
-      for (const [chapter, id] of sections) {
-        const el = document.getElementById(id);
-        if (el && el.getBoundingClientRect().top <= probe) {
-          next = chapter;
-          break;
-        }
-      }
-      setActiveChapter((prev) => (prev === next ? prev : next));
-    };
-
-    const onScroll = () => {
-      if (!raf) raf = window.requestAnimationFrame(updateScroll);
-    };
-    updateScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (raf) window.cancelAnimationFrame(raf);
-    };
-  }, []);
-
-  useEffect(() => {
-    const id = window.location.hash.slice(1);
-    if (!id) return;
-    let tries = 0;
-    let raf = 0;
-    const settle = () => {
-      const el = document.getElementById(id);
-      if (el) {
-        el.scrollIntoView({ behavior: "instant" as ScrollBehavior, block: "start" });
-        return;
-      }
-      if (++tries < 30) raf = requestAnimationFrame(settle);
-    };
-    raf = requestAnimationFrame(settle);
-    return () => cancelAnimationFrame(raf);
-  }, []);
-
-  const navigateToSection = useCallback((e: React.MouseEvent<HTMLAnchorElement>, id: string) => {
-    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
-    e.preventDefault();
-    const target = document.getElementById(id);
-    if (!target) return;
-    const reduced = typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    target.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
+  const navigateWorkspace = useCallback((next: WorkspaceView) => {
+    setWorkspace(next);
+    if (typeof window !== "undefined") {
+      window.scrollTo({ top: 0, behavior: "auto" });
+    }
   }, []);
 
   const baseUniverse = universe.length >= 450 ? universe : ULTIMATE_INDIAN_MARKET_UNIVERSE;
@@ -386,25 +339,29 @@ function SignalDeskApp() {
     [setWatch]
   );
 
-  const doLookup = useCallback(async () => {
-    const clean = lookupInput.trim().toUpperCase().replace(/\.NS$/, "");
-    if (!clean || lookupBusy) return;
-    setLookupBusy(true);
-    setLookupMsg(null);
-    try {
-      const res = await lookupSymbol(clean);
-      ingestExternal(res);
-      setCustom((c) => (c.some((x) => x.symbol === res.key) ? c : [{ symbol: res.key, name: res.name }, ...c]));
-      track([res.key]);
-      setLookupInput("");
-      setSelected(res.key);
-      setLookupMsg({ tone: "ok", text: `Added ${res.name} (${tickerOf(res.key)})` });
-    } catch (e) {
-      setLookupMsg({ tone: "bad", text: e instanceof Error ? e.message : "Lookup failed." });
-    } finally {
-      setLookupBusy(false);
-    }
-  }, [lookupInput, lookupBusy, ingestExternal, setCustom, track]);
+  const doLookup = useCallback(
+    async (explicit?: string) => {
+      const clean = (explicit ?? lookupInput).trim().toUpperCase().replace(/\.NS$/, "");
+      if (!clean || lookupBusy) return;
+      setLookupBusy(true);
+      setLookupMsg(null);
+      try {
+        const res = await lookupSymbol(clean);
+        ingestExternal(res);
+        setCustom((c) => (c.some((x) => x.symbol === res.key) ? c : [{ symbol: res.key, name: res.name }, ...c]));
+        track([res.key]);
+        setLookupInput("");
+        setWorkbenchSymbol(res.key);
+        setSelected(res.key);
+        setLookupMsg({ tone: "ok", text: `Added ${res.name} (${tickerOf(res.key)})` });
+      } catch (e) {
+        setLookupMsg({ tone: "bad", text: e instanceof Error ? e.message : "Lookup failed." });
+      } finally {
+        setLookupBusy(false);
+      }
+    },
+    [lookupInput, lookupBusy, ingestExternal, setCustom, track]
+  );
 
   const removeCustom = useCallback(
     (symbol: string) => {
@@ -423,23 +380,51 @@ function SignalDeskApp() {
     let scored = 0;
     let sum = 0;
     let withHistory = 0;
-    const gMap = new Map<string, number[]>(GROUP_ORDER.map((g) => [g, []]));
+    let aboveSma20 = 0;
+    let aboveSma50 = 0;
+    let smaTotal = 0;
+    let highs52 = 0;
+    let lows52 = 0;
+    const nearHighs: Row[] = [];
+    const nearLows: Row[] = [];
+    const gMap = new Map<string, { pcts: number[]; adv: number; total: number }>(
+      GROUP_ORDER.map((g) => [g, { pcts: [], adv: 0, total: 0 }])
+    );
 
     for (const r of rows) {
-      if (analytics[r.stock.symbol]?.hist.length) withHistory++;
+      const a = analytics[r.stock.symbol];
+      if (a?.hist.length) withHistory++;
       if (!r.quote) continue;
       sum += r.pct;
       if (r.pct > 0.05) advances++;
       else if (r.pct < -0.05) declines++;
       else unchanged++;
+      if (a?.sma20 != null && a?.sma50 != null) {
+        smaTotal++;
+        if (r.price >= a.sma20) aboveSma20++;
+        if (r.price >= a.sma50) aboveSma50++;
+      }
+      const hi52 = r.quote.y52h ?? a?.hi52 ?? null;
+      const lo52 = r.quote.y52l ?? a?.lo52 ?? null;
+      if (hi52 != null && hi52 > 0 && r.price >= hi52 * 0.99) {
+        highs52++;
+        nearHighs.push(r);
+      }
+      if (lo52 != null && lo52 > 0 && r.price <= lo52 * 1.01) {
+        lows52++;
+        nearLows.push(r);
+      }
       if (r.signal) {
         if (!r.signal.partial) scored++;
         if (isBuy(r.signal.verdict)) growth++;
         if (isSell(r.signal.verdict)) sells++;
       }
       const g = groupOf(r.stock);
-      if (!gMap.has(g)) gMap.set(g, []);
-      gMap.get(g)!.push(r.pct);
+      if (!gMap.has(g)) gMap.set(g, { pcts: [], adv: 0, total: 0 });
+      const bucket = gMap.get(g)!;
+      bucket.pcts.push(r.pct);
+      bucket.total++;
+      if (r.pct > 0.05) bucket.adv++;
     }
 
     const priced = advances + declines + unchanged;
@@ -455,9 +440,17 @@ function SignalDeskApp() {
       .sort((a, b) => b.price * (b.quote?.volume ?? 0) - a.price * (a.quote?.volume ?? 0))
       .slice(0, 6);
     const sectors = [...gMap.entries()]
-      .map(([name, arr]) => ({ name, avg: average(arr), count: arr.length }))
+      .map(([name, s]) => ({
+        name,
+        avg: average(s.pcts),
+        count: s.total,
+        advPct: s.total > 0 ? Math.round((s.adv / s.total) * 100) : 0,
+      }))
       .filter((s) => s.count > 0 && s.name !== "Custom")
       .sort((a, b) => (b.avg ?? -99) - (a.avg ?? -99));
+
+    nearHighs.sort((a, b) => b.pct - a.pct);
+    nearLows.sort((a, b) => a.pct - b.pct);
 
     return {
       advances,
@@ -465,6 +458,13 @@ function SignalDeskApp() {
       unchanged,
       priced,
       withHistory,
+      aboveSma20,
+      aboveSma50,
+      smaTotal,
+      highs52,
+      lows52,
+      nearHighs: nearHighs.slice(0, 6),
+      nearLows: nearLows.slice(0, 6),
       avg: priced ? sum / priced : null,
       growth,
       sells,
@@ -488,6 +488,19 @@ function SignalDeskApp() {
       if (tab === "growth" && (!r.signal || !isBuy(r.signal.verdict))) return false;
       if (tab === "sell" && (!r.signal || !isSell(r.signal.verdict))) return false;
       if (group !== "All" && groupOf(r.stock) !== group) return false;
+      const a = analytics[r.stock.symbol];
+      if (rsiFilter !== "all") {
+        const rsi = a?.rsi;
+        if (rsi == null) return false;
+        if (rsiFilter === "oversold" && rsi > 30) return false;
+        if (rsiFilter === "neutral" && (rsi <= 30 || rsi >= 70)) return false;
+        if (rsiFilter === "overbought" && rsi < 70) return false;
+      }
+      if (trendFilter !== "all") {
+        if (!r.quote || r.price <= 0) return false;
+        if (trendFilter === "above_sma50" && (a?.sma50 == null || r.price < a.sma50)) return false;
+        if (trendFilter === "above_sma20" && (a?.sma20 == null || r.price < a.sma20)) return false;
+      }
       if (q) {
         const hay = `${r.stock.name} ${r.stock.symbol} ${r.stock.sector}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -502,7 +515,7 @@ function SignalDeskApp() {
     if (sort === "price") return [...list].sort((a, b) => b.price - a.price);
     if (sort === "name") return [...list].sort((a, b) => a.stock.name.localeCompare(b.stock.name));
     return list;
-  }, [rows, tab, group, sort, query, watchSet]);
+  }, [rows, tab, group, sort, query, watchSet, rsiFilter, trendFilter, analytics]);
 
   const groups: Group[] = useMemo(() => {
     if (sort !== "default" || group !== "All" || tab === "watch") {
@@ -528,6 +541,11 @@ function SignalDeskApp() {
 
   const selectedIndex = useMemo(() => visible.findIndex((r) => r.stock.symbol === selected), [visible, selected]);
   const selectedRow = useMemo(() => rows.find((r) => r.stock.symbol === selected) ?? null, [rows, selected]);
+  const watchRows = useMemo(() => rows.filter((r) => watchSet.has(r.stock.symbol)), [rows, watchSet]);
+  const workbenchRow = useMemo(
+    () => rows.find((r) => r.stock.symbol === workbenchSymbol) ?? rows[0] ?? null,
+    [rows, workbenchSymbol]
+  );
 
   const ensureStockHistory = useCallback(
     async (symbol: string) => {
@@ -548,31 +566,56 @@ function SignalDeskApp() {
 
   const open = useCallback((symbol: string) => setSelected(symbol), []);
 
+  const openWorkbench = useCallback((symbol: string) => {
+    setSelected(null);
+    setWorkbenchSymbol(symbol);
+    setWorkspace("workbench");
+    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
+  }, []);
+
+  const drillSector = useCallback(
+    (sector: string, target: "heatmap" | "screener") => {
+      setGroup(sector);
+      setTab("all");
+      if (target === "heatmap") setView("heatmap");
+      else if (view === "heatmap") setView("list");
+      navigateWorkspace(target);
+    },
+    [view, setView, navigateWorkspace]
+  );
+
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
       if (e.key === "Escape") {
         if (showHelp) setShowHelp(false);
+        else if (paletteOpen) setPaletteOpen(false);
         else if (showPortfolio) setShowPortfolio(false);
         else if (selected) setSelected(null);
-        else if (document.activeElement === searchRef.current) searchRef.current?.blur();
         return;
       }
-      if (showHelp || showPortfolio) return;
+      if (showHelp || showPortfolio || paletteOpen) return;
       if (e.key === "?" && !typing) {
         e.preventDefault();
         setShowHelp(true);
       } else if (e.key === "/" && !typing) {
         e.preventDefault();
-        searchRef.current?.focus();
+        setPaletteOpen(true);
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        searchRef.current?.focus();
+        setPaletteOpen(true);
       } else if (!selected && !typing) {
-        if (e.key === "1") setView("board");
-        else if (e.key === "2") setView("list");
-        else if (e.key === "3") setView("heatmap");
+        if (e.key === "1") {
+          setView("board");
+          if (workspace === "heatmap") navigateWorkspace("screener");
+        } else if (e.key === "2") {
+          setView("list");
+          if (workspace === "heatmap") navigateWorkspace("screener");
+        } else if (e.key === "3") {
+          setView("heatmap");
+          if (workspace === "screener") navigateWorkspace("heatmap");
+        }
       } else if (selected && !typing) {
         if (e.key === "ArrowLeft") stepSelected(-1);
         if (e.key === "ArrowRight") stepSelected(1);
@@ -581,7 +624,7 @@ function SignalDeskApp() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, showHelp, showPortfolio, stepSelected, setView, toggleWatch]);
+  }, [selected, showHelp, showPortfolio, paletteOpen, stepSelected, setView, toggleWatch, workspace, navigateWorkspace]);
 
   const trackedCount = feed.universeCount > 0 ? feed.universeCount : baseUniverse.length;
   const lastGoodTs = feed.lastQuoteAt || feed.updatedAt;
@@ -601,345 +644,591 @@ function SignalDeskApp() {
     return () => window.clearInterval(timer);
   }, [stats.priced, hasHadData, trackedCount]);
   const evidence = evidenceOf(backtest);
-  const filtersActive = tab !== "all" || group !== "All" || sort !== "default" || query.trim() !== "";
-  const modalActive = Boolean(selectedRow || showPortfolio || showHelp);
+  const filtersActive =
+    tab !== "all" ||
+    group !== "All" ||
+    sort !== "default" ||
+    rsiFilter !== "all" ||
+    trendFilter !== "all" ||
+    query.trim() !== "";
+
+  const exportScreenerCsv = useCallback(() => {
+    const headers = ["Symbol", "Name", "Sector", "Price", "ChangePct", "RSI14", "SMA20", "SMA50", "Verdict", "Score"];
+    const esc = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const lines = [
+      headers.join(","),
+      ...visible.map((r) => {
+        const a = analytics[r.stock.symbol];
+        return [
+          tickerOf(r.stock.symbol),
+          r.stock.name,
+          groupOf(r.stock),
+          r.quote ? r.price.toFixed(2) : "",
+          r.quote ? r.pct.toFixed(2) : "",
+          a?.rsi != null ? a.rsi.toFixed(1) : "",
+          a?.sma20 != null ? a.sma20.toFixed(2) : "",
+          a?.sma50 != null ? a.sma50.toFixed(2) : "",
+          r.signal?.verdict ?? "",
+          r.signal?.score ?? "",
+        ]
+          .map(esc)
+          .join(",");
+      }),
+    ];
+    const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `signaldesk-screener-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }, [visible, analytics]);
+  const modalActive = Boolean(selectedRow || (showPortfolio && workspace !== "portfolio") || showHelp || paletteOpen);
 
   return (
     <div className="app">
-      <div className="app-shell" inert={modalActive || undefined}>
+      <div className={`t-shell ${sidebarCollapsed ? "t-shell-collapsed" : ""}`} inert={modalActive || undefined}>
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
-        <div className="scroll-progress-track" aria-hidden="true">
-          <div className="scroll-progress-bar" />
-        </div>
 
-        <MarketRibbon quotes={quotes} status={status} waking={waking} feed={feed} now={now} />
-
-        <HeaderBar
-          searchRef={searchRef}
-          query={query}
-          setQuery={setQuery}
-          rows={rows}
-          onPickStock={open}
-          activeChapter={activeChapter}
-          navigateToSection={navigateToSection}
-          holdingsCount={holdings.length}
-          onOpenPortfolio={() => setShowPortfolio(true)}
-          onOpenHelp={() => setShowHelp(true)}
-          colorBlind={colorBlind}
-          onToggleColorBlind={() => setColorBlind((prev) => !prev)}
+        <TerminalSidebar
+          view={workspace}
+          setView={navigateWorkspace}
+          collapsed={sidebarCollapsed}
+          setCollapsed={() => setSidebarCollapsed((c) => !c)}
+          watchRows={watchRows}
+          selectedSymbol={workspace === "workbench" ? workbenchSymbol : selected}
+          onSelectStock={(sym) => openWorkbench(sym)}
         />
 
-      {status === "offline" && hasHadData && (
-        <div className="notice notice-warn" role="status">
-          <span className="status-icon" aria-hidden="true">⚠</span>
-          <span>
-            Reconnecting… Showing last good values{lastGoodTs > 0 ? ` as of ${istTimestamp(lastGoodTs)} IST` : ""}.
-          </span>
-          <button type="button" className="alert-btn" onClick={retry}>
-            Retry
-          </button>
-        </div>
-      )}
+        <div className="t-main-col">
+          <TopCommandBar
+            quotes={quotes}
+            status={status}
+            waking={waking}
+            feed={feed}
+            selectedIndexKey={selectedIndexKey}
+            onSelectIndex={(k) => {
+              setSelectedIndexKey(k);
+              if (workspace !== "overview") navigateWorkspace("overview");
+            }}
+            view={workspace}
+            onNavigate={navigateWorkspace}
+            theme={theme}
+            onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+            colorBlind={colorBlind}
+            onToggleColorBlind={() => setColorBlind((prev) => !prev)}
+            onOpenPalette={() => setPaletteOpen(true)}
+            onOpenHelp={() => setShowHelp(true)}
+            onOpenPortfolio={() => setShowPortfolio(true)}
+            holdingsCount={holdings.length}
+            lookupInput={lookupInput}
+            setLookupInput={setLookupInput}
+            lookupBusy={lookupBusy}
+            lookupMsg={lookupMsg}
+            onSubmitLookup={() => {
+              void doLookup();
+            }}
+          />
 
-      {status === "offline" && !hasHadData && waitElapsedSec >= 1 && (
-        <div className="notice" role="status">
-          <span className="status-icon" aria-hidden="true">⊗</span>
-          <span>
-            Unable to reach the market data server.{" "}
-            {IS_LOCAL_HOST ? "Start local backend with: uvicorn app.live_main:app --port 8000." : "Retrying automatically…"}
-          </span>
-          <button type="button" className="alert-btn" onClick={retry}>
-            Retry
-          </button>
-        </div>
-      )}
-
-      {feed.lastPollError && feed.pollFailing && (
-        <div className="notice notice-warn" role="status">
-          <span className="status-icon" aria-hidden="true">⚠</span>
-          <span>
-            Warning: Latest refresh failed ({feed.lastPollError}); retaining last valid quotes marked stale until the feed recovers.
-          </span>
-        </div>
-      )}
-
-      {feed.source === "none" && status === "live" && (
-        <div className="notice" role="status">
-          <span className="status-icon" aria-hidden="true">⚠</span>
-          <span>
-            Connected to the backend, but no market data provider returned prices yet. Check backend logs or provider rate limits.
-          </span>
-        </div>
-      )}
-
-      <main id="main-content" tabIndex={-1}>
-        <AlertBanner
-          flagged={flaggedSell}
-          held={heldSell}
-          onOpen={open}
-          onShow={() => {
-            setTab("sell");
-            setGroup("All");
-          }}
-        />
-
-        <MarketPulse
-          advances={stats.advances}
-          declines={stats.declines}
-          unchanged={stats.unchanged}
-          avg={stats.avg}
-          total={trackedCount}
-          growth={stats.growth}
-          sells={stats.sells}
-          scored={stats.scored}
-          evidence={evidence}
-          feed={feed}
-          onNavigateMarket={navigateToSection}
-        />
-
-        <div className="shell">
-        <div className="workspace-grid" id="market-board">
-          <WatchlistRail rows={visible} tab={tab} setTab={setTab} selected={selected} onOpen={open} />
-
-          <section className="center" aria-label="Stock screener" aria-busy={stats.priced === 0}>
-            <h2 className="sr-only">Stock screener</h2>
+          <main id="main-content" className="t-workspace" tabIndex={-1}>
             <div className="sr-only" aria-live="polite">
               {loadAnnouncement}
             </div>
-            <div className="controls">
-              <div className="tabs" role="tablist" aria-label="Signal filter">
-                <button
-                  role="tab"
-                  aria-selected={tab === "all"}
-                  className={tab === "all" ? "tab-on" : ""}
-                  onClick={() => setTab("all")}
-                >
-                  All ({stocks.length})
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={tab === "watch"}
-                  className={tab === "watch" ? "tab-on" : ""}
-                  onClick={() => setTab("watch")}
-                >
-                  Watchlist ({watch.length})
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={tab === "growth"}
-                  className={tab === "growth" ? "tab-on" : ""}
-                  onClick={() => setTab("growth")}
-                >
-                  Buy setups ({stats.growth})
-                </button>
-                <button
-                  role="tab"
-                  aria-selected={tab === "sell"}
-                  className={tab === "sell" ? "tab-on" : ""}
-                  onClick={() => setTab("sell")}
-                >
-                  Sell alerts ({stats.sells})
-                </button>
-              </div>
 
-              <div className="controls-right">
-                <label className="select-wrap">
-                  <span>Sort</span>
-                  <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
-                    <option value="default">Sector order</option>
-                    <option value="gainers">Top gainers</option>
-                    <option value="losers">Top losers</option>
-                    <option value="score">Quant score</option>
-                    <option value="price">Price: high to low</option>
-                    <option value="name">Name A–Z</option>
-                  </select>
-                </label>
-                <div className="seg" role="group" aria-label="View">
-                  <button type="button" className={view === "board" ? "seg-on" : ""} aria-pressed={view === "board"} onClick={() => setView("board")}>
-                    Cards
-                  </button>
-                  <button type="button" className={view === "list" ? "seg-on" : ""} aria-pressed={view === "list"} onClick={() => setView("list")}>
-                    Table
-                  </button>
-                  <button type="button" className={view === "heatmap" ? "seg-on" : ""} aria-pressed={view === "heatmap"} onClick={() => setView("heatmap")}>
-                    Heatmap
-                  </button>
-                </div>
-              </div>
-            </div>
-
-            <div className="chips" role="group" aria-label="Sector">
-              {groupChoices.map((g) => (
-                <button
-                  key={g}
-                  className={`chip ${group === g ? "chip-on" : ""}`}
-                  onClick={() => setGroup(g)}
-                >
-                  {g}
+            {status === "offline" && hasHadData && (
+              <div className="notice notice-warn" role="status">
+                <span className="status-icon" aria-hidden="true">⚠</span>
+                <span>
+                  Reconnecting… Showing last good values{lastGoodTs > 0 ? ` as of ${istTimestamp(lastGoodTs)} IST` : ""}.
+                </span>
+                <button type="button" className="alert-btn" onClick={retry}>
+                  Retry
                 </button>
-              ))}
-              {filtersActive && (
-                <button
-                  className="reset-pill"
-                  onClick={() => {
-                    setTab("all");
-                    setGroup("All");
-                    setSort("default");
-                    setQuery("");
-                  }}
-                >
-                  Reset filters
-                </button>
-              )}
-            </div>
-
-            {custom.length > 0 && (
-              <div className="custom-row">
-                <span className="muted small">Added on demand:</span>
-                {custom.map((c) => (
-                  <span key={c.symbol} className="custom-chip">
-                    <button onClick={() => open(c.symbol)}>{tickerOf(c.symbol)}</button>
-                    <button
-                      aria-label={`Remove ${c.name}`}
-                      onClick={() => removeCustom(c.symbol)}
-                    >
-                      ✕
-                    </button>
-                  </span>
-                ))}
               </div>
             )}
 
-            <p className="signal-disclaimer">
-              Educational research tool only — not investment advice or a broker; quotes may be delayed.
-            </p>
+            {status === "offline" && !hasHadData && waitElapsedSec >= 1 && (
+              <div className="notice" role="status">
+                <span className="status-icon" aria-hidden="true">⊗</span>
+                <span>
+                  Unable to reach the market data server.{" "}
+                  {IS_LOCAL_HOST ? "Start local backend with: uvicorn app.live_main:app --port 8000." : "Retrying automatically…"}
+                </span>
+                <button type="button" className="alert-btn" onClick={retry}>
+                  Retry
+                </button>
+              </div>
+            )}
 
-            {isColdStartWaking ? (
-              <div className="cold-start-card" role="status" aria-busy="true">
+            {feed.lastPollError && feed.pollFailing && (
+              <div className="notice notice-warn" role="status">
+                <span className="status-icon" aria-hidden="true">⚠</span>
+                <span>
+                  Warning: Latest refresh failed ({feed.lastPollError}); retaining last valid quotes marked stale until the feed recovers.
+                </span>
+              </div>
+            )}
+
+            {feed.source === "none" && status === "live" && (
+              <div className="notice" role="status">
+                <span className="status-icon" aria-hidden="true">⚠</span>
+                <span>
+                  Connected to the backend, but no market data provider returned prices yet. Check backend logs or provider rate limits.
+                </span>
+              </div>
+            )}
+
+            <AlertBanner
+              flagged={flaggedSell}
+              held={heldSell}
+              onOpen={open}
+              onShow={() => {
+                setTab("sell");
+                setGroup("All");
+                navigateWorkspace("screener");
+              }}
+            />
+
+            {isColdStartWaking && (workspace === "overview" || workspace === "screener" || workspace === "heatmap") && (
+              <div className="cold-start-card" role="status" aria-busy="true" style={{ marginBottom: 14 }}>
                 <p className="cold-start-title">Waking the data server. The first load can take up to a minute.</p>
                 <p className="muted small num">Elapsed: {waitElapsedSec}s</p>
-                {IS_LOCAL_HOST && (
-                  <p className="muted small">Local dev hint: uvicorn app.live_main:app --port 8000</p>
-                )}
+                {IS_LOCAL_HOST && <p className="muted small">Local dev hint: uvicorn app.live_main:app --port 8000</p>}
                 {waitElapsedSec >= 60 && (
                   <button type="button" className="btn btn-accent" onClick={retry}>
                     Retry
                   </button>
                 )}
               </div>
-            ) : visible.length === 0 ? (
-              <div className="empty">
-                No stocks match {query.trim() ? `'${query.trim()}'` : "the current filters"}.{" "}
-                <button
-                  type="button"
-                  className="link"
-                  onClick={() => {
-                    setTab("all");
-                    setGroup("All");
-                    setQuery("");
-                  }}
-                >
-                  Clear filters
-                </button>
-              </div>
-            ) : view === "heatmap" ? (
-              <StockHeatmap rows={visible} selected={selected} onOpen={open} />
-            ) : (
-              groups.map((grp) => (
-                <section key={grp.name ?? "flat"} className="section">
-                  {grp.name && (
-                    <header className="section-head">
-                      <h2>{grp.name}</h2>
-                      <span className="muted small num">{fmtNum(grp.rows.length)}</span>
-                      {grp.avg !== null && (
-                        <span className={`section-avg ${dirClass(dirOf(grp.avg))}`}>
-                          {fmtDirPct(grp.avg)}
-                        </span>
-                      )}
-                    </header>
-                  )}
-
-                  {view === "board" ? (
-                    <div className="grid">
-                      {grp.rows.map((r) => {
-                        const held = holdingBySym.get(r.stock.symbol);
-                        return (
-                          <Tile
-                            key={r.stock.symbol}
-                            row={r}
-                            hist={analytics[r.stock.symbol]?.hist}
-                            unavailable={missingSet.has(r.stock.symbol)}
-                            starred={watchSet.has(r.stock.symbol)}
-                            held={Boolean(held)}
-                            feed={feed}
-                            nowMs={now}
-                            active={selected === r.stock.symbol}
-                            onOpen={open}
-                            onStar={toggleWatch}
-                          />
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <StockTable
-                      rows={grp.rows}
-                      missingSet={missingSet}
-                      watchSet={watchSet}
-                      heldSet={heldSet}
-                      feed={feed}
-                      nowMs={now}
-                      selected={selected}
-                      sort={sort}
-                      onSort={setSort}
-                      onOpen={open}
-                      onStar={toggleWatch}
-                    />
-                  )}
-                </section>
-              ))
             )}
-          </section>
+
+            {workspace === "overview" && (
+              <OverviewWorkspace
+                quotes={quotes}
+                analytics={analytics}
+                selectedIndexKey={selectedIndexKey}
+                onSelectIndex={setSelectedIndexKey}
+                advances={stats.advances}
+                declines={stats.declines}
+                unchanged={stats.unchanged}
+                avg={stats.avg}
+                total={trackedCount}
+                growth={stats.growth}
+                sells={stats.sells}
+                aboveSma20={stats.aboveSma20}
+                aboveSma50={stats.aboveSma50}
+                smaTotal={stats.smaTotal}
+                nearHighs={stats.nearHighs}
+                nearLows={stats.nearLows}
+                gainers={stats.gainers}
+                losers={stats.losers}
+                active={stats.active}
+                sectors={stats.sectors}
+                evidence={evidence}
+                feed={feed}
+                onOpenStock={open}
+                onWorkbenchStock={openWorkbench}
+                onDrillSector={drillSector}
+                onNavigate={navigateWorkspace}
+              />
+            )}
+
+            {workspace === "workbench" && workbenchRow && (
+              <WorkbenchView
+                stockRow={workbenchRow}
+                allRows={rows}
+                ana={analytics[workbenchRow.stock.symbol]}
+                holdingRow={holdingBySym.get(workbenchRow.stock.symbol)}
+                starred={watchSet.has(workbenchRow.stock.symbol)}
+                feed={feed}
+                sectorAvgPct={stats.sectors.find((s) => s.name === groupOf(workbenchRow.stock))?.avg ?? null}
+                riskBudget={riskBudget}
+                setRiskBudget={setRiskBudget}
+                onSelectStock={openWorkbench}
+                onStar={toggleWatch}
+                onTrade={applyTrade}
+                onPortfolio={() => navigateWorkspace("portfolio")}
+                onEnsureHistory={ensureStockHistory}
+              />
+            )}
+
+            {(workspace === "screener" || workspace === "heatmap") && (
+              <section
+                ref={screenerSectionRef}
+                id={workspace === "heatmap" ? "heatmap" : "market-board"}
+                aria-label={workspace === "heatmap" ? "NIFTY 500 Sector Heatmap" : "NIFTY 500 Stock Screener"}
+                aria-busy={stats.priced === 0}
+              >
+                <header className="ws-head">
+                  <div>
+                    <h1 className="ws-title">
+                      {workspace === "heatmap" ? "Sector Heatmap — NIFTY 500" : "Stock Screener — NIFTY 500"}
+                    </h1>
+                    <p className="ws-sub">
+                      {workspace === "heatmap"
+                        ? "Equal-weighted market breadth & session return map grouped by sector. Click any block to open quick peek."
+                        : "Tabular screener with RSI(14), SMA alignment, signal verdicts, and CSV export. Press / or ⌘K for command palette."}
+                    </p>
+                  </div>
+                  <label className="ws-screener-search">
+                    <span className="sr-only">Filter universe</span>
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(e) => setQuery(e.target.value)}
+                      placeholder="Filter symbols, companies, sectors…"
+                    />
+                  </label>
+                </header>
+
+                <div className="controls">
+                  <div className="tabs" role="tablist" aria-label="Signal filter">
+                    <button
+                      role="tab"
+                      aria-selected={tab === "all"}
+                      className={tab === "all" ? "tab-on" : ""}
+                      onClick={() => setTab("all")}
+                    >
+                      All ({stocks.length})
+                    </button>
+                    <button
+                      role="tab"
+                      aria-selected={tab === "watch"}
+                      className={tab === "watch" ? "tab-on" : ""}
+                      onClick={() => setTab("watch")}
+                    >
+                      Watchlist ({watch.length})
+                    </button>
+                    <button
+                      role="tab"
+                      aria-selected={tab === "growth"}
+                      className={tab === "growth" ? "tab-on" : ""}
+                      onClick={() => setTab("growth")}
+                    >
+                      Buy setups ({stats.growth})
+                    </button>
+                    <button
+                      role="tab"
+                      aria-selected={tab === "sell"}
+                      className={tab === "sell" ? "tab-on" : ""}
+                      onClick={() => setTab("sell")}
+                    >
+                      Sell alerts ({stats.sells})
+                    </button>
+                  </div>
+
+                  <div className="controls-right">
+                    <label className="select-wrap">
+                      <span>Sort</span>
+                      <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)}>
+                        <option value="default">Sector order</option>
+                        <option value="gainers">Top gainers</option>
+                        <option value="losers">Top losers</option>
+                        <option value="score">Quant score</option>
+                        <option value="turnover">Turnover</option>
+                        <option value="price">Price: high to low</option>
+                        <option value="name">Name A–Z</option>
+                      </select>
+                    </label>
+                    {workspace === "screener" && (
+                      <div className="seg" role="group" aria-label="View">
+                        <button type="button" className={view === "list" ? "seg-on" : ""} aria-pressed={view === "list"} onClick={() => setView("list")}>
+                          Table
+                        </button>
+                        <button type="button" className={view === "board" ? "seg-on" : ""} aria-pressed={view === "board"} onClick={() => setView("board")}>
+                          Cards
+                        </button>
+                        <button
+                          type="button"
+                          className={view === "heatmap" ? "seg-on" : ""}
+                          aria-pressed={view === "heatmap"}
+                          onClick={() => {
+                            setView("heatmap");
+                            navigateWorkspace("heatmap");
+                          }}
+                        >
+                          Heatmap
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="screener-filters" role="group" aria-label="Technical screener filters">
+                  <label className="select-wrap">
+                    <span>RSI(14)</span>
+                    <select value={rsiFilter} onChange={(e) => setRsiFilter(e.target.value as typeof rsiFilter)}>
+                      <option value="all">All RSI</option>
+                      <option value="oversold">Oversold (&le; 30)</option>
+                      <option value="neutral">Neutral (30–70)</option>
+                      <option value="overbought">Overbought (&ge; 70)</option>
+                    </select>
+                  </label>
+                  <label className="select-wrap">
+                    <span>Trend</span>
+                    <select value={trendFilter} onChange={(e) => setTrendFilter(e.target.value as typeof trendFilter)}>
+                      <option value="all">All trends</option>
+                      <option value="above_sma50">Above SMA50</option>
+                      <option value="above_sma20">Above SMA20</option>
+                    </select>
+                  </label>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={exportScreenerCsv}
+                    disabled={visible.length === 0}
+                    title="Export filtered stocks as CSV"
+                  >
+                    Export CSV ({visible.length})
+                  </button>
+                  <div className="filter-chips">
+                    {rsiFilter !== "all" && (
+                      <button type="button" className="filter-chip" onClick={() => setRsiFilter("all")}>
+                        RSI: {rsiFilter} ×
+                      </button>
+                    )}
+                    {trendFilter !== "all" && (
+                      <button type="button" className="filter-chip" onClick={() => setTrendFilter("all")}>
+                        Trend: {trendFilter === "above_sma50" ? "Above SMA50" : "Above SMA20"} ×
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="chips" role="group" aria-label="Sector">
+                  {groupChoices.map((g) => (
+                    <button key={g} className={`chip ${group === g ? "chip-on" : ""}`} onClick={() => setGroup(g)}>
+                      {g}
+                    </button>
+                  ))}
+                  {filtersActive && (
+                    <button
+                      className="reset-pill"
+                      onClick={() => {
+                        setTab("all");
+                        setGroup("All");
+                        setSort("default");
+                        setRsiFilter("all");
+                        setTrendFilter("all");
+                        setQuery("");
+                      }}
+                    >
+                      Reset filters
+                    </button>
+                  )}
+                </div>
+
+                {custom.length > 0 && (
+                  <div className="custom-row">
+                    <span className="muted small">Added on demand:</span>
+                    {custom.map((c) => (
+                      <span key={c.symbol} className="custom-chip">
+                        <button onClick={() => openWorkbench(c.symbol)}>{tickerOf(c.symbol)}</button>
+                        <button aria-label={`Remove ${c.name}`} onClick={() => removeCustom(c.symbol)}>
+                          ✕
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                <p className="signal-disclaimer">
+                  Educational research tool only — not investment advice or a broker; quotes may be delayed.
+                </p>
+
+                {visible.length === 0 && !isColdStartWaking ? (
+                  <div className="empty">
+                    No stocks match {query.trim() ? `'${query.trim()}'` : "the current filters"}.{" "}
+                    <button
+                      type="button"
+                      className="link"
+                      onClick={() => {
+                        setTab("all");
+                        setGroup("All");
+                        setRsiFilter("all");
+                        setTrendFilter("all");
+                        setQuery("");
+                      }}
+                    >
+                      Clear filters
+                    </button>
+                  </div>
+                ) : workspace === "heatmap" || view === "heatmap" ? (
+                  <StockHeatmap rows={visible} selected={selected} onOpen={open} />
+                ) : view === "list" ? (
+                  <StockTable
+                    rows={visible}
+                    groups={groups}
+                    missingSet={missingSet}
+                    watchSet={watchSet}
+                    heldSet={heldSet}
+                    feed={feed}
+                    selected={selected}
+                    sort={sort}
+                    onSort={setSort}
+                    onOpen={open}
+                    onStar={toggleWatch}
+                  />
+                ) : (
+                  groups.map((grp, grpIdx) => (
+                    <section key={grp.name ?? "flat"} className="section">
+                      {grp.name && (
+                        <header className="section-head">
+                          <h2>{grp.name}</h2>
+                          <span className="muted small num">{fmtNum(grp.rows.length)}</span>
+                          {grp.avg !== null && (
+                            <span className={`section-avg ${dirClass(dirOf(grp.avg))}`}>{fmtDirPct(grp.avg)}</span>
+                          )}
+                        </header>
+                      )}
+
+                      <WindowedSectorGrid count={grp.rows.length} cols={gridCols} initialVisible={grpIdx < 2}>
+                        {grp.rows.map((r) => {
+                          const held = holdingBySym.get(r.stock.symbol);
+                          return (
+                            <Tile
+                              key={r.stock.symbol}
+                              row={r}
+                              hist={analytics[r.stock.symbol]?.hist}
+                              unavailable={missingSet.has(r.stock.symbol)}
+                              starred={watchSet.has(r.stock.symbol)}
+                              held={Boolean(held)}
+                              feed={feed}
+                              active={selected === r.stock.symbol}
+                              onOpen={open}
+                              onStar={toggleWatch}
+                            />
+                          );
+                        })}
+                      </WindowedSectorGrid>
+                    </section>
+                  ))
+                )}
+              </section>
+            )}
+
+            {workspace === "research" && (
+              <section id="signal-track-record" aria-label="Signal Backtesting & Quantitative Evidence">
+                <header className="ws-head">
+                  <div>
+                    <h1 className="ws-title">Signal Backtest &amp; Quantitative Research</h1>
+                    <p className="ws-sub">
+                      Historical signal evaluation using completed daily bars, next-session execution, and full Indian delivery transaction costs.
+                    </p>
+                  </div>
+                </header>
+
+                <div className="res-grid">
+                  <Suspense
+                    fallback={
+                      <section className="panel" aria-busy="true">
+                        <h2 className="panel-title">Signal track record</h2>
+                        <p className="muted small">Loading track record…</p>
+                      </section>
+                    }
+                  >
+                    <TrackRecordPanel data={backtest} error={btError} />
+                  </Suspense>
+
+                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                    <section className="res-card">
+                      <h2>Execution &amp; Cost Model</h2>
+                      <p className="muted small" style={{ margin: 0 }}>
+                        Walk-forward evaluation rules enforced by SignalDesk&apos;s analytics engine:
+                      </p>
+                      <ul className="res-list">
+                        <li>
+                          <strong>No look-ahead bias:</strong> Buy/Sell rules evaluate on completed daily close bars (excluding incomplete live session candles) and enter at the next eligible session open.
+                        </li>
+                        <li>
+                          <strong>Indian delivery transaction costs:</strong> Incorporates configurable brokerage, STT, NSE exchange charges, SEBI fees, 18% GST on charges, stamp duty, and slippage.
+                        </li>
+                        <li>
+                          <strong>Gaps &amp; liquidity constraints:</strong> Missing execution prices or halted bars are skipped explicitly rather than forward-filled.
+                        </li>
+                      </ul>
+                    </section>
+
+                    <SectorBars
+                      items={stats.sectors}
+                      activeGroup={group}
+                      onPick={(g) => drillSector(g, "screener")}
+                    />
+
+                    <MoverList title="Session Leaders" rows={stats.gainers} empty="Waiting for live quotes." onPick={open} />
+                  </div>
+                </div>
+              </section>
+            )}
+
+            {workspace === "portfolio" && (
+              <section id="portfolio" aria-label="Paper Portfolio & Risk Simulation">
+                <Suspense
+                  fallback={
+                    <div className="panel" role="status" aria-busy="true">
+                      <p className="muted">Loading portfolio workspace…</p>
+                    </div>
+                  }
+                >
+                  <PortfolioModal
+                    inline
+                    summary={summary}
+                    history={history}
+                    stocks={stocks}
+                    quotes={quotes}
+                    analytics={analytics}
+                    signals={signals}
+                    journal={journal}
+                    histStats={histStats}
+                    onTrade={applyTrade}
+                    onExport={exportBackup}
+                    onImport={importBackup}
+                    onClose={() => navigateWorkspace("overview")}
+                    onOpen={(symbol) => openWorkbench(symbol)}
+                  />
+                </Suspense>
+              </section>
+            )}
+
+            {workspace === "about" && (
+              <SystemHealthView
+                feed={feed}
+                status={status}
+                priced={stats.priced}
+                total={trackedCount}
+                withHistory={stats.withHistory}
+                missing={feed.missing}
+                stale={feed.stale}
+                theme={theme}
+                onSetTheme={setTheme}
+                colorBlind={colorBlind}
+                onToggleColorBlind={() => setColorBlind((prev) => !prev)}
+                onOpenHelp={() => setShowHelp(true)}
+              />
+            )}
+
+            <div className="t-footer">
+              <DisclaimerFooter />
+            </div>
+          </main>
         </div>
-
-        <aside className="side" id="market-insights" aria-label="Market overview and methodology">
-          <MoverList title="Top gainers" rows={stats.gainers} empty="Waiting for gainer prices." onPick={open} />
-          <MoverList title="Top losers" rows={stats.losers} empty="Waiting for loser prices." onPick={open} />
-          <SectorBars
-            items={stats.sectors}
-            activeGroup={group}
-            onPick={(g) => setGroup((cur) => (cur === g ? "All" : g))}
-          />
-          <ActiveList rows={stats.active} onPick={open} />
-          <Suspense fallback={<section className="panel" aria-busy="true"><h2 className="panel-title">Signal track record</h2><p className="muted small">Loading track record…</p></section>}>
-            <TrackRecordPanel data={backtest} error={btError} />
-          </Suspense>
-          <DataHealthPanel
-            feed={feed}
-            nowMs={now}
-            status={status}
-            priced={stats.priced}
-            total={trackedCount}
-            withHistory={stats.withHistory}
-            missing={feed.missing}
-            stale={feed.stale}
-          />
-        </aside>
       </div>
 
-      <AboutSection />
-      </main>
-      <DisclaimerFooter />
-
-        <LookupDock
-          value={lookupInput}
-          busy={lookupBusy}
-          message={lookupMsg}
-          onChange={setLookupInput}
-          onSubmit={doLookup}
-        />
-      </div>
+      <CommandPalette
+        open={paletteOpen}
+        rows={rows}
+        onClose={() => setPaletteOpen(false)}
+        onSelectStock={open}
+        onWorkbenchStock={openWorkbench}
+        onNavigate={navigateWorkspace}
+        onOpenPortfolio={() => setShowPortfolio(true)}
+        onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
+        onLookupSymbol={(sym) => {
+          void doLookup(sym);
+        }}
+      />
 
       {selectedRow && (
         <StockDrawer
@@ -951,7 +1240,6 @@ function SignalDeskApp() {
           row={holdingBySym.get(selectedRow.stock.symbol)}
           starred={watchSet.has(selectedRow.stock.symbol)}
           feed={feed}
-          nowMs={now}
           index={selectedIndex < 0 ? 0 : selectedIndex}
           count={visible.length}
           riskBudget={riskBudget}
@@ -960,15 +1248,25 @@ function SignalDeskApp() {
           onStep={stepSelected}
           onStar={toggleWatch}
           onEnsureHistory={ensureStockHistory}
+          onOpenWorkbench={openWorkbench}
+          sectorAvgPct={stats.sectors.find((s) => s.name === groupOf(selectedRow.stock))?.avg ?? null}
           onPortfolio={() => {
             setSelected(null);
-            setShowPortfolio(true);
+            navigateWorkspace("portfolio");
           }}
         />
       )}
 
-      {showPortfolio && (
-        <Suspense fallback={<div className="modal-backdrop" role="status" aria-busy="true"><div className="modal"><p className="muted">Loading portfolio manager…</p></div></div>}>
+      {showPortfolio && workspace !== "portfolio" && (
+        <Suspense
+          fallback={
+            <div className="modal-backdrop" role="status" aria-busy="true">
+              <div className="modal">
+                <p className="muted">Loading portfolio manager…</p>
+              </div>
+            </div>
+          }
+        >
           <PortfolioModal
             summary={summary}
             history={history}
@@ -984,7 +1282,7 @@ function SignalDeskApp() {
             onClose={() => setShowPortfolio(false)}
             onOpen={(symbol) => {
               setShowPortfolio(false);
-              open(symbol);
+              openWorkbench(symbol);
             }}
           />
         </Suspense>

@@ -1,8 +1,8 @@
-import React, { memo, useEffect, useRef, useState } from "react";
-import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirPct, fmtINR, fmtPct, istTimestamp, tickerOf } from "../lib/format";
+import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirPct, fmtINR, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import type { Direction } from "../lib/format";
-import type { FeedState, Row, SortKey } from "../types/market";
+import type { FeedState, Group, Row, SortKey } from "../types/market";
 import { StarIcon, StockAvatar, VerdictChip } from "./BrandPrimitives";
 
 export interface TileProps {
@@ -12,21 +12,9 @@ export interface TileProps {
   starred: boolean;
   held: boolean;
   feed: FeedState;
-  nowMs: number;
   active: boolean;
   onOpen: (symbol: string) => void;
   onStar: (symbol: string) => void;
-}
-
-/** Subtle restrained tint rather than loud neon gradients. */
-function cardToneStyle(pct: number, live: boolean): React.CSSProperties {
-  if (!live || Math.abs(pct) < 0.005) return {};
-  const k = Math.min(Math.abs(pct) / 4, 1);
-  const mixPct = (3.5 + k * 8).toFixed(1);
-  const toneVar = pct > 0 ? "var(--up)" : "var(--down)";
-  return {
-    background: `linear-gradient(160deg, color-mix(in srgb, ${toneVar} ${mixPct}%, var(--card)), var(--card) 58%)`,
-  };
 }
 
 function Sparkline({ hist, dir }: { hist?: [number, number][]; dir: Direction }) {
@@ -64,7 +52,6 @@ export const Tile = memo(function Tile({
   starred,
   held,
   feed,
-  nowMs,
   active,
   onOpen,
   onStar,
@@ -74,7 +61,7 @@ export const Tile = memo(function Tile({
   const price = row.price;
   const pct = row.pct;
   const toneDir = dirOf(pct);
-  const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
+  const freshness = classifyQuoteFreshness(quote, feed, feed.receivedAt || 0, unavailable);
   const staleQuote = freshness.kind === "stale";
 
   const prev = useRef(price);
@@ -119,7 +106,6 @@ export const Tile = memo(function Tile({
   return (
     <article
       className={`tile-card ${live ? `tile-${toneDir}` : "tile-unavail"} ${active ? "tile-active" : ""}`}
-      style={cardToneStyle(pct, live)}
     >
       <span className="tile-rail" aria-hidden="true" />
       {pulse > 0 && <span key={pulse} className={`tile-ping ping-${dir}`} aria-hidden="true" />}
@@ -174,13 +160,109 @@ export const Tile = memo(function Tile({
   );
 });
 
+interface StockTableRowProps {
+  row: Row;
+  unavailable: boolean;
+  starred: boolean;
+  held: boolean;
+  feed: FeedState;
+  active: boolean;
+  onOpen: (symbol: string) => void;
+  onStar: (symbol: string) => void;
+  onKeyDown: (e: React.KeyboardEvent<HTMLTableRowElement>) => void;
+}
+
+const StockTableRow = memo(function StockTableRow({
+  row: r,
+  unavailable,
+  starred,
+  held,
+  feed,
+  active,
+  onOpen,
+  onStar,
+  onKeyDown,
+}: StockTableRowProps) {
+  const { stock, quote, signal } = r;
+  const live = Boolean(quote);
+  const dir = dirOf(r.pct);
+  const freshness = classifyQuoteFreshness(quote, feed, feed.receivedAt || 0, unavailable);
+
+  return (
+    <tr
+      data-stock-row="true"
+      data-symbol={stock.symbol}
+      tabIndex={0}
+      className={`trow ${active ? "trow-active" : ""}`}
+      onKeyDown={onKeyDown}
+    >
+      <td className="tcell-id">
+        <div className="tcell-id-wrap">
+          <button
+            type="button"
+            className={`star star-sm ${starred ? "star-on" : ""}`}
+            aria-label={starred ? `Remove ${stock.name} from watchlist` : `Add ${stock.name} to watchlist`}
+            aria-pressed={starred}
+            onClick={() => onStar(stock.symbol)}
+          >
+            <StarIcon filled={starred} size={18} />
+          </button>
+          <button type="button" className="trow-open" onClick={() => onOpen(stock.symbol)}>
+            <span className="lrow-sym">
+              {tickerOf(stock.symbol)} {held && <span className="dot-held" title="In your portfolio" />}
+            </span>
+            <span className="lrow-name" title={stock.name}>
+              {stock.name}
+            </span>
+          </button>
+        </div>
+      </td>
+      <td className="col-num tcell-price">
+        <span className="lrow-price">{live ? fmtCurrency(r.price) : "—"}</span>
+        <span className={`tcell-sub-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : ""}</span>
+      </td>
+      <td className={`col-num tcell-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : "—"}</td>
+      <td className="col-num col-hide-sm num">
+        {quote && quote.high > 0 ? `${fmtCurrency(quote.low)} – ${fmtCurrency(quote.high)}` : "—"}
+      </td>
+      <td className="col-num col-hide-sm num">{quote && quote.volume > 0 ? fmtCompact(quote.volume) : "—"}</td>
+      <td className="col-hide-sm">
+        {signal ? (
+          <span className="tcell-sig">
+            <VerdictChip verdict={signal.verdict} prelim={signal.partial} />
+            <span className="num muted">{signal.score}</span>
+          </span>
+        ) : (
+          <span className="muted">—</span>
+        )}
+      </td>
+      <td className="col-hide-sm">
+        <span className="lrow-source-wrap" title={freshness.title}>
+          <span className={`fresh-badge ${freshness.cssClass}`}>{freshness.badge}</span>
+          <span className={`lrow-source ${freshness.kind === "stale" ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}>
+            {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
+          </span>
+        </span>
+      </td>
+    </tr>
+  );
+});
+
+const EST_ROW_H = 54;
+const OVERSCAN_PX = 1080;
+const WIN_STEP = 10;
+
+type TableItem =
+  | { kind: "group"; name: string; count: number; avg: number | null }
+  | { kind: "row"; row: Row };
+
 export function StockTable({
   rows,
+  groups,
   missingSet,
   watchSet,
   heldSet,
   feed,
-  nowMs,
   selected,
   sort,
   onSort,
@@ -188,35 +270,105 @@ export function StockTable({
   onStar,
 }: {
   rows: Row[];
+  groups?: Group[];
   missingSet: Set<string>;
   watchSet: Set<string>;
   heldSet: Set<string>;
   feed: FeedState;
-  nowMs: number;
   selected: string | null;
   sort: SortKey;
   onSort: (next: SortKey) => void;
   onOpen: (symbol: string) => void;
   onStar: (symbol: string) => void;
 }) {
-  const handleRowKeyDown = (e: React.KeyboardEvent<HTMLTableRowElement>, symbol: string) => {
-    const target = e.target as HTMLElement;
-    if (e.key === "ArrowDown") {
-      e.preventDefault();
-      const next = e.currentTarget.nextElementSibling as HTMLElement | null;
-      next?.focus();
-    } else if (e.key === "ArrowUp") {
-      e.preventDefault();
-      const prev = e.currentTarget.previousElementSibling as HTMLElement | null;
-      prev?.focus();
-    } else if (e.key === "Enter" && target.tagName !== "BUTTON") {
-      e.preventDefault();
-      onOpen(symbol);
-    } else if ((e.key === "s" || e.key === "S") && target.tagName !== "INPUT") {
-      e.preventDefault();
-      onStar(symbol);
+  const wrapRef = useRef<HTMLDivElement | null>(null);
+  const topOffsetRef = useRef(0);
+
+  const items: TableItem[] = useMemo(() => {
+    if (!groups || groups.length === 0) {
+      return rows.map((row) => ({ kind: "row", row }));
     }
-  };
+    const out: TableItem[] = [];
+    for (const grp of groups) {
+      if (grp.name) out.push({ kind: "group", name: grp.name, count: grp.rows.length, avg: grp.avg });
+      for (const row of grp.rows) out.push({ kind: "row", row });
+    }
+    return out;
+  }, [groups, rows]);
+
+  const shouldWindow = items.length > 48;
+  const [winRange, setWinRange] = useState<[number, number, number]>([0, 48, EST_ROW_H]);
+
+  const measureAndSlice = useCallback(() => {
+    if (!shouldWindow) return;
+    const rh = EST_ROW_H;
+    const topDoc = topOffsetRef.current;
+    const scrollY = typeof window !== "undefined" ? window.scrollY : 0;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+    const relTop = Math.max(0, scrollY - OVERSCAN_PX - topDoc);
+    const relBot = Math.max(0, scrollY + vh + OVERSCAN_PX - topDoc);
+    const rawStart = Math.floor(relTop / rh);
+    const rawEnd = Math.ceil(relBot / rh);
+    const start = Math.max(0, Math.floor(rawStart / WIN_STEP) * WIN_STEP);
+    const end = Math.min(items.length, Math.max(start + 40, Math.ceil(rawEnd / WIN_STEP) * WIN_STEP));
+    setWinRange((prev) => (prev[0] === start && prev[1] === end ? prev : [start, end, rh]));
+  }, [shouldWindow, items.length]);
+
+  useLayoutEffect(() => {
+    if (!shouldWindow) return;
+    const el = wrapRef.current;
+    if (!el) return;
+    const syncTop = () => {
+      const rect = el.getBoundingClientRect();
+      topOffsetRef.current = rect.top + window.scrollY + 40;
+      measureAndSlice();
+    };
+    syncTop();
+    window.addEventListener("resize", syncTop, { passive: true });
+    return () => window.removeEventListener("resize", syncTop);
+  }, [shouldWindow, items.length, measureAndSlice]);
+
+  useEffect(() => {
+    if (!shouldWindow) return;
+    let raf = 0;
+    const onScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        measureAndSlice();
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (raf) cancelAnimationFrame(raf);
+    };
+  }, [shouldWindow, measureAndSlice]);
+
+  const handleRowKeyDown = useCallback(
+    (e: React.KeyboardEvent<HTMLTableRowElement>) => {
+      const target = e.target as HTMLElement;
+      const symbol = e.currentTarget.dataset.symbol ?? "";
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        let next = e.currentTarget.nextElementSibling as HTMLElement | null;
+        while (next && !next.dataset.stockRow) next = next.nextElementSibling as HTMLElement | null;
+        if (next) next.focus();
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        let prev = e.currentTarget.previousElementSibling as HTMLElement | null;
+        while (prev && !prev.dataset.stockRow) prev = prev.previousElementSibling as HTMLElement | null;
+        if (prev) prev.focus();
+      } else if (e.key === "Enter" && target.tagName !== "BUTTON" && symbol) {
+        e.preventDefault();
+        onOpen(symbol);
+      } else if ((e.key === "s" || e.key === "S") && target.tagName !== "INPUT" && symbol) {
+        e.preventDefault();
+        onStar(symbol);
+      }
+    },
+    [onOpen, onStar]
+  );
 
   const toggleSort = (primary: SortKey, secondary?: SortKey) => {
     if (sort === primary) {
@@ -234,8 +386,15 @@ export function StockTable({
     return "none";
   };
 
+  const [startIdx, endIdx, rowH] = shouldWindow
+    ? [Math.min(winRange[0], items.length), Math.min(winRange[1], items.length), winRange[2]]
+    : [0, items.length, EST_ROW_H];
+  const visibleSlice = shouldWindow ? items.slice(startIdx, endIdx) : items;
+  const topPad = shouldWindow ? startIdx * rowH : 0;
+  const botPad = shouldWindow ? Math.max(0, items.length - endIdx) * rowH : 0;
+
   return (
-    <div className="list">
+    <div ref={wrapRef} className="list">
       <table className="stock-table">
         <thead>
           <tr>
@@ -249,7 +408,7 @@ export function StockTable({
                 Price {sort === "price" ? "▼" : ""}
               </button>
             </th>
-            <th scope="col" className="col-num" aria-sort={sortState("losers", "gainers")}>
+            <th scope="col" className="col-num tcell-pct" aria-sort={sortState("losers", "gainers")}>
               <button type="button" className="th-sort th-sort-num" onClick={() => toggleSort("gainers", "losers")}>
                 Change % {sort === "gainers" ? "▼" : sort === "losers" ? "▲" : ""}
               </button>
@@ -273,75 +432,48 @@ export function StockTable({
           </tr>
         </thead>
         <tbody>
-          {rows.map((r) => {
-            const { stock, quote, signal } = r;
-            const live = Boolean(quote);
-            const dir = dirOf(r.pct);
-            const starred = watchSet.has(stock.symbol);
-            const held = heldSet.has(stock.symbol);
-            const unavailable = missingSet.has(stock.symbol);
-            const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
-            const active = selected === stock.symbol;
-
+          {topPad > 0 && (
+            <tr style={{ height: topPad }} aria-hidden="true">
+              <td colSpan={7} style={{ padding: 0, border: 0 }} />
+            </tr>
+          )}
+          {visibleSlice.map((item) => {
+            if (item.kind === "group") {
+              return (
+                <tr key={`grp:${item.name}`} className="trow-group">
+                  <th colSpan={7} scope="colgroup">
+                    <div className="trow-group-inner">
+                      <span className="trow-group-name">{item.name}</span>
+                      <span className="muted small num">{fmtNum(item.count)}</span>
+                      {item.avg !== null && (
+                        <span className={`section-avg ${dirClass(dirOf(item.avg))}`}>{fmtDirPct(item.avg)}</span>
+                      )}
+                    </div>
+                  </th>
+                </tr>
+              );
+            }
+            const r = item.row;
             return (
-              <tr
-                key={stock.symbol}
-                data-stock-row="true"
-                tabIndex={0}
-                className={`trow ${active ? "trow-active" : ""}`}
-                onKeyDown={(e) => handleRowKeyDown(e, stock.symbol)}
-              >
-                <td className="tcell-id">
-                  <div className="tcell-id-wrap">
-                    <button
-                      type="button"
-                      className={`star star-sm ${starred ? "star-on" : ""}`}
-                      aria-label={starred ? `Remove ${stock.name} from watchlist` : `Add ${stock.name} to watchlist`}
-                      aria-pressed={starred}
-                      onClick={() => onStar(stock.symbol)}
-                    >
-                      <StarIcon filled={starred} size={18} />
-                    </button>
-                    <button type="button" className="trow-open" onClick={() => onOpen(stock.symbol)}>
-                      <span className="lrow-sym">
-                        {tickerOf(stock.symbol)} {held && <span className="dot-held" title="In your portfolio" />}
-                      </span>
-                      <span className="lrow-name" title={stock.name}>
-                        {stock.name}
-                      </span>
-                    </button>
-                  </div>
-                </td>
-                <td className="col-num tcell-price">
-                  <span className="lrow-price">{live ? fmtCurrency(r.price) : "—"}</span>
-                  <span className={`tcell-sub-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : ""}</span>
-                </td>
-                <td className={`col-num tcell-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : "—"}</td>
-                <td className="col-num col-hide-sm num">
-                  {quote && quote.high > 0 ? `${fmtCurrency(quote.low)} – ${fmtCurrency(quote.high)}` : "—"}
-                </td>
-                <td className="col-num col-hide-sm num">{quote && quote.volume > 0 ? fmtCompact(quote.volume) : "—"}</td>
-                <td className="col-hide-sm">
-                  {signal ? (
-                    <span className="tcell-sig">
-                      <VerdictChip verdict={signal.verdict} prelim={signal.partial} />
-                      <span className="num muted">{signal.score}</span>
-                    </span>
-                  ) : (
-                    <span className="muted">—</span>
-                  )}
-                </td>
-                <td className="col-hide-sm">
-                  <span className="lrow-source-wrap" title={freshness.title}>
-                    <span className={`fresh-badge ${freshness.cssClass}`}>{freshness.badge}</span>
-                    <span className={`lrow-source ${freshness.kind === "stale" ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}>
-                      {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
-                    </span>
-                  </span>
-                </td>
-              </tr>
+              <StockTableRow
+                key={r.stock.symbol}
+                row={r}
+                unavailable={missingSet.has(r.stock.symbol)}
+                starred={watchSet.has(r.stock.symbol)}
+                held={heldSet.has(r.stock.symbol)}
+                feed={feed}
+                active={selected === r.stock.symbol}
+                onOpen={onOpen}
+                onStar={onStar}
+                onKeyDown={handleRowKeyDown}
+              />
             );
           })}
+          {botPad > 0 && (
+            <tr style={{ height: botPad }} aria-hidden="true">
+              <td colSpan={7} style={{ padding: 0, border: 0 }} />
+            </tr>
+          )}
         </tbody>
       </table>
     </div>

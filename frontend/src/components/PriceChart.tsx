@@ -157,6 +157,9 @@ export const PriceChart = memo(function PriceChart({
         soft: s.getPropertyValue("--text-soft").trim() || "#cbd5e1",
         muted: s.getPropertyValue("--muted").trim() || "#94a7ba",
         bg: s.getPropertyValue("--bg").trim() || "#070b12",
+        ink: s.getPropertyValue("--ink").trim() || "#eef4fa",
+        line: s.getPropertyValue("--line-strong").trim() || "rgba(255,255,255,0.16)",
+        grid: s.getPropertyValue("--line").trim() || "rgba(255,255,255,0.08)",
         surface2: s.getPropertyValue("--surface-2").trim() || "#132235",
       };
     };
@@ -224,7 +227,7 @@ export const PriceChart = memo(function PriceChart({
         const y = Math.round(Y(v)) + 0.5;
         ctx.save();
         ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = "rgba(255,255,255,0.08)";
+        ctx.strokeStyle = pal.grid;
         ctx.beginPath();
         ctx.moveTo(padL, y);
         ctx.lineTo(w - padR, y);
@@ -370,13 +373,13 @@ export const PriceChart = memo(function PriceChart({
         const by = hy - th - 10 >= 2 ? hy - th - 10 : Math.min(h - padB - th, hy + 12);
 
         ctx.fillStyle = pal.surface2;
-        ctx.strokeStyle = "rgba(255,255,255,0.18)";
+        ctx.strokeStyle = pal.line;
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.roundRect(bx, by, tw, th, 6);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#eef4fa";
+        ctx.fillStyle = pal.ink;
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.fillText(text, bx + 10, by + th / 2);
@@ -415,7 +418,7 @@ export const PriceChart = memo(function PriceChart({
       pal = readPalette();
       schedule();
     });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-cb"] });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-cb", "data-theme"] });
 
     schedule();
     if ("fonts" in document && document.fonts.status !== "loaded") {

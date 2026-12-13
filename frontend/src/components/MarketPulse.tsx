@@ -10,6 +10,11 @@ export function MarketPulse({
   avg,
   total,
   growth,
+  aboveSma20 = 0,
+  aboveSma50 = 0,
+  smaTotal = 0,
+  highs52 = 0,
+  lows52 = 0,
   feed,
   onNavigateMarket,
 }: {
@@ -19,6 +24,11 @@ export function MarketPulse({
   avg: number | null;
   total: number;
   growth: number;
+  aboveSma20?: number;
+  aboveSma50?: number;
+  smaTotal?: number;
+  highs52?: number;
+  lows52?: number;
   sells?: number;
   scored?: number;
   evidence?: Evidence;
@@ -154,6 +164,28 @@ export function MarketPulse({
         </span>
       </div>
       <p className="hero-methodology num">{breadthCaption}</p>
+      {live > 0 && (
+        <div className="participation-grid" aria-label="Market participation metrics">
+          <div className="part-item">
+            <span className="part-label">A/D Ratio</span>
+            <span className="part-val">{declines > 0 ? fmtNum(advances / declines, 2) : advances > 0 ? "∞" : "—"}</span>
+          </div>
+          <div className="part-item">
+            <span className="part-label">Above SMA20</span>
+            <span className="part-val">{smaTotal > 0 ? `${fmtNum((aboveSma20 / smaTotal) * 100, 0)}%` : "—"}</span>
+          </div>
+          <div className="part-item">
+            <span className="part-label">Above SMA50</span>
+            <span className="part-val">{smaTotal > 0 ? `${fmtNum((aboveSma50 / smaTotal) * 100, 0)}%` : "—"}</span>
+          </div>
+          <div className="part-item">
+            <span className="part-label">52W High / Low</span>
+            <span className="part-val">
+              {fmtNum(highs52)} / {fmtNum(lows52)}
+            </span>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

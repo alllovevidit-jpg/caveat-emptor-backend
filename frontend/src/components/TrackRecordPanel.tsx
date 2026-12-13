@@ -46,9 +46,12 @@ export function TrackRecordPanel({ data, error }: { data: Backtest | null; error
           </table>
           {data.trades.n > 0 && (
             <p className="muted small num">
-              Simulated buy trades (5% stop, 8% target, 20 days max, {COST_NOTE}): {fmtNum(data.trades.n)} trades, average{" "}
-              {fmtPct(data.trades.avg_net_return ?? 0)}, {fmtNum(data.trades.win_rate ?? 0, 0)}% won,{" "}
-              {fmtNum(data.trades.stopped_pct ?? 0, 0)}% hit the stop.
+              Simulated buy trades ({data.execution_model === "next_session_open" ? "T+1 open entry, " : ""}5% stop, 8% target,
+              20 days max, {data.trades.cost_pct != null ? `${fmtNum(data.trades.cost_pct, 2)}% Indian costs` : COST_NOTE}):{" "}
+              {fmtNum(data.trades.n)} trades, average {fmtPct(data.trades.avg_net_return ?? 0)},{" "}
+              {fmtNum(data.trades.win_rate ?? 0, 0)}% won, {fmtNum(data.trades.stopped_pct ?? 0, 0)}% hit the stop
+              {data.trades.max_drawdown_pct != null ? `, max drawdown ${fmtNum(data.trades.max_drawdown_pct, 1)}%` : ""}
+              {data.trades.risk_reward != null ? `, R/R ${fmtNum(data.trades.risk_reward, 2)}x` : ""}.
             </p>
           )}
           <p className="muted small num">
