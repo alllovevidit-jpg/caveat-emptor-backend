@@ -192,9 +192,9 @@ export function OwnerCrest({ initials, variant = "primary" }: { initials: "VP" |
   );
 }
 
-export function StarIcon({ filled }: { filled: boolean }) {
+export function StarIcon({ filled, size = 20 }: { filled: boolean; size?: number }) {
   return (
-    <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width={size} height={size} aria-hidden="true">
       <path
         d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17l-5.4 2.9 1.1-6.1L3.2 9.6l6.1-.8L12 3.2z"
         fill={filled ? "currentColor" : "none"}

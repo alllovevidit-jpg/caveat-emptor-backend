@@ -1,26 +1,21 @@
 import React, { memo, useEffect, useRef, useState } from "react";
-import { groupOf } from "../data/universe";
-import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtINR, fmtNum, fmtPct, istTimestamp, tickerOf } from "../lib/format";
+import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirPct, fmtINR, fmtPct, istTimestamp, tickerOf } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
-import { clamp, EVIDENCE_LABEL, isBuy, sizePosition } from "../lib/quant";
-import type { Evidence, FeedState, Row } from "../types/market";
-import { ScoreRing, StarIcon, StockAvatar, VerdictChip } from "./BrandPrimitives";
+import type { Direction } from "../lib/format";
+import type { FeedState, Row, SortKey } from "../types/market";
+import { StarIcon, StockAvatar, VerdictChip } from "./BrandPrimitives";
 
 export interface TileProps {
   row: Row;
+  hist?: [number, number][];
   unavailable: boolean;
   starred: boolean;
   held: boolean;
-  heldQty: number;
-  heldPnlPct: number | null;
-  riskBudget: number;
-  evidence: Evidence;
   feed: FeedState;
   nowMs: number;
   active: boolean;
   onOpen: (symbol: string) => void;
   onStar: (symbol: string) => void;
-  onTrade: (symbol: string, dir: 1 | -1) => void;
 }
 
 /** Subtle restrained tint rather than loud neon gradients. */
@@ -34,30 +29,53 @@ function cardToneStyle(pct: number, live: boolean): React.CSSProperties {
   };
 }
 
+function Sparkline({ hist, dir }: { hist?: [number, number][]; dir: Direction }) {
+  if (!hist || hist.length < 2) {
+    return <span className="tile-spark tile-spark-empty" aria-hidden="true" />;
+  }
+  const slice = hist.slice(-20);
+  const vals = slice.map((p) => p[1]);
+  const min = Math.min(...vals);
+  const max = Math.max(...vals);
+  const span = max - min || 1;
+  const w = 68;
+  const h = 28;
+  const pad = 2;
+  const pts = vals
+    .map((v, idx) => {
+      const x = ((idx / (vals.length - 1)) * (w - pad * 2) + pad).toFixed(1);
+      const y = (h - pad - ((v - min) / span) * (h - pad * 2)).toFixed(1);
+      return `${x},${y}`;
+    })
+    .join(" ");
+  const stroke = dir === "up" ? "var(--up)" : dir === "down" ? "var(--down)" : "var(--flat)";
+
+  return (
+    <svg className="tile-spark" viewBox={`0 0 ${w} ${h}`} width={w} height={h} aria-hidden="true">
+      <polyline fill="none" stroke={stroke} strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" points={pts} />
+    </svg>
+  );
+}
+
 export const Tile = memo(function Tile({
   row,
+  hist,
   unavailable,
   starred,
   held,
-  heldQty,
-  heldPnlPct,
-  riskBudget,
-  evidence,
   feed,
   nowMs,
   active,
   onOpen,
   onStar,
-  onTrade,
 }: TileProps) {
-  const { stock, quote, signal } = row;
+  const { stock, quote } = row;
   const live = Boolean(quote);
   const price = row.price;
   const pct = row.pct;
   const toneDir = dirOf(pct);
   const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
   const staleQuote = freshness.kind === "stale";
-  const rangePos = quote && quote.high > quote.low ? clamp((price - quote.low) / (quote.high - quote.low), 0, 1) : null;
 
   const prev = useRef(price);
   const [pulse, setPulse] = useState(0);
@@ -76,202 +94,256 @@ export const Tile = memo(function Tile({
     }
   }, [price]);
 
+  if (!live && !unavailable) {
+    return (
+      <article className="tile-card tile-skeleton" aria-busy="true" aria-label={`Loading ${stock.name}`}>
+        <span className="tile-rail" aria-hidden="true" />
+        <div className="tile-head">
+          <span className="skel skel-avatar" aria-hidden="true" />
+          <span className="skel skel-sym" aria-hidden="true" />
+          <span className="skel skel-star" aria-hidden="true" />
+        </div>
+        <div className="skel skel-name" aria-hidden="true" />
+        <div className="tile-mid">
+          <span className="skel skel-price" aria-hidden="true" />
+          <span className="skel skel-pill" aria-hidden="true" />
+        </div>
+        <div className="tile-foot">
+          <span className="skel skel-spark" aria-hidden="true" />
+          <span className="skel skel-time" aria-hidden="true" />
+        </div>
+      </article>
+    );
+  }
+
   return (
-    <div
-      className={`tile-card ${live ? `tile-${toneDir}` : "tile-loading"} ${active ? "tile-active" : ""}`}
+    <article
+      className={`tile-card ${live ? `tile-${toneDir}` : "tile-unavail"} ${active ? "tile-active" : ""}`}
       style={cardToneStyle(pct, live)}
-      role="button"
-      tabIndex={0}
-      aria-label={`${stock.name}${live ? `, ${fmtINR(price)} rupees, ${fmtPct(pct)}` : ", waiting for price"}`}
-      onClick={() => onOpen(stock.symbol)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen(stock.symbol);
-        }
-      }}
     >
       <span className="tile-rail" aria-hidden="true" />
       {pulse > 0 && <span key={pulse} className={`tile-ping ping-${dir}`} aria-hidden="true" />}
 
       <div className="tile-head">
         <StockAvatar symbol={stock.symbol} />
-        <div className="tile-id">
+        <button
+          type="button"
+          className="tile-open"
+          aria-label={`${stock.name}${live ? `, ${fmtINR(price)} rupees, ${fmtPct(pct)}` : ", waiting for price"}`}
+          onClick={() => onOpen(stock.symbol)}
+        >
           <span className="tile-sym">{tickerOf(stock.symbol)}</span>
-          <span className="tile-name">{stock.name}</span>
-        </div>
-        <span className="tile-badges">
           {held && <span className="dot-held" title="In your portfolio" />}
-          <button
-            className={`star ${starred ? "star-on" : ""}`}
-            aria-label={starred ? `Remove ${stock.name} from watchlist` : `Add ${stock.name} to watchlist`}
-            aria-pressed={starred}
-            onClick={(e) => {
-              e.stopPropagation();
-              onStar(stock.symbol);
-            }}
-          >
-            <StarIcon filled={starred} />
-          </button>
-        </span>
+        </button>
+        <button
+          type="button"
+          className={`star ${starred ? "star-on" : ""}`}
+          aria-label={starred ? `Remove ${stock.name} from watchlist` : `Add ${stock.name} to watchlist`}
+          aria-pressed={starred}
+          onClick={() => onStar(stock.symbol)}
+        >
+          <StarIcon filled={starred} size={20} />
+        </button>
       </div>
 
-      <div className="tile-meta">
-        <span className="tag">{groupOf(stock)}</span>
-        <span className={`fresh-badge ${freshness.cssClass}`} title={freshness.title}>
-          {freshness.badge}
-        </span>
-      </div>
-      <div
-        className={`tile-time ${staleQuote ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}
-        title={
-          quote?.timestampEstimated
-            ? "The provider did not supply a valid market timestamp; this is when the backend received the quote."
-            : freshness.title
-        }
-      >
-        {quote
-          ? `${quoteSourceName(quote.source, quote.exchange)} · ${quote.timestampEstimated ? "Recv " : ""}${istTimestamp(quote.ts)} IST`
-          : unavailable ? "No provider quote" : "Waiting for quote"}
+      <div className="tile-name" title={stock.name}>
+        {stock.name}
       </div>
 
       <div className="tile-mid">
-        <span className="tile-price">{live ? fmtCurrency(price) : <span className="shimmer" />}</span>
-        {live && (
-          <span className={`pill pill-${toneDir}`}>
-            {fmtDirPct(pct)}
-          </span>
-        )}
+        <span className="tile-price">{live ? fmtCurrency(price) : "Unavailable"}</span>
+        {live && <span className={`pill pill-${toneDir}`}>{fmtDirPct(pct)}</span>}
       </div>
 
-      <div className="tile-range" title={quote ? `Today's range ${fmtCurrency(quote.low)} to ${fmtCurrency(quote.high)}` : undefined}>
-        <span className="tile-range-track">
-          {rangePos !== null && <span className="tile-range-dot" style={{ left: `${rangePos * 100}%` }} />}
+      <div className="tile-foot">
+        <Sparkline hist={hist} dir={toneDir} />
+        <span
+          className={`tile-time ${staleQuote ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}
+          title={
+            quote?.timestampEstimated
+              ? "The provider did not supply a valid market timestamp; this is when the backend received the quote."
+              : freshness.title
+          }
+        >
+          {quote
+            ? `${quoteSourceName(quote.source, quote.exchange)} · ${quote.timestampEstimated ? "Recv " : ""}${istTimestamp(quote.ts)} IST`
+            : "No provider quote"}
         </span>
       </div>
-
-      <div className="tile-bottom">
-        {signal ? (
-          <>
-            <VerdictChip verdict={signal.verdict} prelim={signal.partial} />
-            <span className="tile-metrics">
-              <span title="Quant score out of 99">Q {fmtNum(signal.score)}/99</span>
-              <span title="RSI (14 day)">RSI {signal.rsi !== null ? fmtNum(signal.rsi, 1) : "—"}</span>
-            </span>
-            <ScoreRing score={signal.score} verdict={signal.verdict} size={34} />
-          </>
-        ) : (
-          <span className="vchip v-none">{live ? "Analysing" : ""}</span>
-        )}
-      </div>
-
-      {signal && (
-        <>
-          <div className="catalyst-box">
-            <span className="catalyst-text">{signal.catalysts[0] ?? "No standout catalyst in the current price action"}</span>
-            <span
-              className={`conv ${evidence === "edge" ? "conv-high" : evidence === "negative" ? "conv-bad" : ""}`}
-              title="Whether the track record panel found that this kind of signal beat the market in past data"
-            >
-              {EVIDENCE_LABEL[evidence]}
-            </span>
-          </div>
-          <div className="tgt-grid">
-            <span className="tgt">
-              <span className="tgt-l">Rule target (+8%)</span>
-              <span className="txt-up">{fmtCurrency(signal.target)}</span>
-            </span>
-            <span className="tgt">
-              <span className="tgt-l">Rule stop (−5%)</span>
-              <span className="txt-down">{fmtCurrency(signal.stop)}</span>
-            </span>
-            {isBuy(signal.verdict) && (
-              <span className="tgt">
-                <span className="tgt-l">Safe qty</span>
-                <span title="Includes costs, slippage allowance and a liquidity cap">
-                  {fmtNum(sizePosition(riskBudget, price, signal.stop, signal.atr, quote?.volume ?? 0).qty)}
-                </span>
-              </span>
-            )}
-          </div>
-        </>
-      )}
-
-      {live && (
-        <div className="hold-row" onClick={(e) => e.stopPropagation()}>
-          <span className="hold-info">
-            Held <b>{fmtNum(heldQty)}</b>
-            {heldPnlPct !== null && <span className={dirClass(dirOf(heldPnlPct))}> {fmtDirPct(heldPnlPct)}</span>}
-          </span>
-          <span className="hold-btns">
-            <span className="paper-tag" title="Paper trading: no order is sent to any broker">
-              paper
-            </span>
-            <button className="tbtn tbtn-buy" onClick={() => onTrade(stock.symbol, 1)} aria-label={`Buy 1 share of ${stock.name}`}>
-              +1 Buy
-            </button>
-            <button
-              className="tbtn tbtn-sell"
-              disabled={heldQty < 1}
-              onClick={() => onTrade(stock.symbol, -1)}
-              aria-label={`Sell 1 share of ${stock.name}`}
-            >
-              −1 Sell
-            </button>
-          </span>
-        </div>
-      )}
-    </div>
+    </article>
   );
 });
 
-export const ListRow = memo(function ListRow({ row, unavailable, starred, held, feed, nowMs, active, onOpen, onStar }: TileProps) {
-  const { stock, quote, signal } = row;
-  const live = Boolean(quote);
-  const dir = dirOf(row.pct);
-  const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
+export function StockTable({
+  rows,
+  missingSet,
+  watchSet,
+  heldSet,
+  feed,
+  nowMs,
+  selected,
+  sort,
+  onSort,
+  onOpen,
+  onStar,
+}: {
+  rows: Row[];
+  missingSet: Set<string>;
+  watchSet: Set<string>;
+  heldSet: Set<string>;
+  feed: FeedState;
+  nowMs: number;
+  selected: string | null;
+  sort: SortKey;
+  onSort: (next: SortKey) => void;
+  onOpen: (symbol: string) => void;
+  onStar: (symbol: string) => void;
+}) {
+  const handleRowKeyDown = (e: React.KeyboardEvent<HTMLTableRowElement>, symbol: string) => {
+    const target = e.target as HTMLElement;
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      const next = e.currentTarget.nextElementSibling as HTMLElement | null;
+      next?.focus();
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      const prev = e.currentTarget.previousElementSibling as HTMLElement | null;
+      prev?.focus();
+    } else if (e.key === "Enter" && target.tagName !== "BUTTON") {
+      e.preventDefault();
+      onOpen(symbol);
+    } else if ((e.key === "s" || e.key === "S") && target.tagName !== "INPUT") {
+      e.preventDefault();
+      onStar(symbol);
+    }
+  };
+
+  const toggleSort = (primary: SortKey, secondary?: SortKey) => {
+    if (sort === primary) {
+      onSort(secondary ?? "default");
+    } else if (secondary && sort === secondary) {
+      onSort("default");
+    } else {
+      onSort(primary);
+    }
+  };
+
+  const sortState = (ascKey: SortKey | null, descKey: SortKey | null): "ascending" | "descending" | "none" => {
+    if (ascKey && sort === ascKey) return "ascending";
+    if (descKey && sort === descKey) return "descending";
+    return "none";
+  };
+
   return (
-    <div
-      className={`lrow ${active ? "lrow-active" : ""}`}
-      role="button"
-      tabIndex={0}
-      onClick={() => onOpen(stock.symbol)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter" || e.key === " ") {
-          e.preventDefault();
-          onOpen(stock.symbol);
-        }
-      }}
-    >
-      <button
-        className={`star ${starred ? "star-on" : ""}`}
-        aria-label={starred ? `Remove ${stock.name} from watchlist` : `Add ${stock.name} to watchlist`}
-        aria-pressed={starred}
-        onClick={(e) => {
-          e.stopPropagation();
-          onStar(stock.symbol);
-        }}
-      >
-        <StarIcon filled={starred} />
-      </button>
-      <div className="lrow-id">
-        <span className="lrow-sym">
-          {tickerOf(stock.symbol)} {held && <span className="dot-held" title="In your portfolio" />}
-        </span>
-        <span className="lrow-name">{stock.name}</span>
-      </div>
-      <span className="lrow-sector">{stock.sector}</span>
-      <span className="lrow-verdict">{signal ? <VerdictChip verdict={signal.verdict} prelim={signal.partial} /> : null}</span>
-      <span className="lrow-score col-num">{signal ? <ScoreRing score={signal.score} verdict={signal.verdict} size={32} /> : null}</span>
-      <span className="lrow-rsi col-num">{signal?.rsi != null ? `RSI ${fmtNum(signal.rsi, 0)}` : ""}</span>
-      <span className="lrow-source-wrap" title={freshness.title}>
-        <span className={`fresh-badge ${freshness.cssClass}`}>{freshness.badge}</span>
-        <span className={`lrow-source num ${freshness.kind === "stale" ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}>
-          {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
-        </span>
-      </span>
-      <span className="lrow-price col-num">{live ? fmtCurrency(row.price) : <span className="shimmer" />}</span>
-      <span className={`lrow-pct col-num ${live ? dirClass(dir) : ""}`}>{live ? fmtDirPct(row.pct) : ""}</span>
+    <div className="list">
+      <table className="stock-table">
+        <thead>
+          <tr>
+            <th scope="col" aria-sort={sortState("name", null)}>
+              <button type="button" className="th-sort" onClick={() => toggleSort("name")}>
+                Symbol / Name {sort === "name" ? "▲" : ""}
+              </button>
+            </th>
+            <th scope="col" className="col-num" aria-sort={sortState(null, "price")}>
+              <button type="button" className="th-sort th-sort-num" onClick={() => toggleSort("price")}>
+                Price {sort === "price" ? "▼" : ""}
+              </button>
+            </th>
+            <th scope="col" className="col-num" aria-sort={sortState("losers", "gainers")}>
+              <button type="button" className="th-sort th-sort-num" onClick={() => toggleSort("gainers", "losers")}>
+                Change % {sort === "gainers" ? "▼" : sort === "losers" ? "▲" : ""}
+              </button>
+            </th>
+            <th scope="col" className="col-num col-hide-sm">
+              Day range
+            </th>
+            <th scope="col" className="col-num col-hide-sm" aria-sort={sortState(null, "turnover")}>
+              <button type="button" className="th-sort th-sort-num" onClick={() => toggleSort("turnover")}>
+                Volume {sort === "turnover" ? "▼" : ""}
+              </button>
+            </th>
+            <th scope="col" className="col-hide-sm" aria-sort={sortState(null, "score")}>
+              <button type="button" className="th-sort" onClick={() => toggleSort("score")}>
+                Signal {sort === "score" ? "▼" : ""}
+              </button>
+            </th>
+            <th scope="col" className="col-hide-sm">
+              Source / Time
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => {
+            const { stock, quote, signal } = r;
+            const live = Boolean(quote);
+            const dir = dirOf(r.pct);
+            const starred = watchSet.has(stock.symbol);
+            const held = heldSet.has(stock.symbol);
+            const unavailable = missingSet.has(stock.symbol);
+            const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
+            const active = selected === stock.symbol;
+
+            return (
+              <tr
+                key={stock.symbol}
+                data-stock-row="true"
+                tabIndex={0}
+                className={`trow ${active ? "trow-active" : ""}`}
+                onKeyDown={(e) => handleRowKeyDown(e, stock.symbol)}
+              >
+                <td className="tcell-id">
+                  <div className="tcell-id-wrap">
+                    <button
+                      type="button"
+                      className={`star star-sm ${starred ? "star-on" : ""}`}
+                      aria-label={starred ? `Remove ${stock.name} from watchlist` : `Add ${stock.name} to watchlist`}
+                      aria-pressed={starred}
+                      onClick={() => onStar(stock.symbol)}
+                    >
+                      <StarIcon filled={starred} size={18} />
+                    </button>
+                    <button type="button" className="trow-open" onClick={() => onOpen(stock.symbol)}>
+                      <span className="lrow-sym">
+                        {tickerOf(stock.symbol)} {held && <span className="dot-held" title="In your portfolio" />}
+                      </span>
+                      <span className="lrow-name" title={stock.name}>
+                        {stock.name}
+                      </span>
+                    </button>
+                  </div>
+                </td>
+                <td className="col-num tcell-price">
+                  <span className="lrow-price">{live ? fmtCurrency(r.price) : "—"}</span>
+                  <span className={`tcell-sub-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : ""}</span>
+                </td>
+                <td className={`col-num tcell-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : "—"}</td>
+                <td className="col-num col-hide-sm num">
+                  {quote && quote.high > 0 ? `${fmtCurrency(quote.low)} – ${fmtCurrency(quote.high)}` : "—"}
+                </td>
+                <td className="col-num col-hide-sm num">{quote && quote.volume > 0 ? fmtCompact(quote.volume) : "—"}</td>
+                <td className="col-hide-sm">
+                  {signal ? (
+                    <span className="tcell-sig">
+                      <VerdictChip verdict={signal.verdict} prelim={signal.partial} />
+                      <span className="num muted">{signal.score}</span>
+                    </span>
+                  ) : (
+                    <span className="muted">—</span>
+                  )}
+                </td>
+                <td className="col-hide-sm">
+                  <span className="lrow-source-wrap" title={freshness.title}>
+                    <span className={`fresh-badge ${freshness.cssClass}`}>{freshness.badge}</span>
+                    <span className={`lrow-source ${freshness.kind === "stale" ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}>
+                      {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
+                    </span>
+                  </span>
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
-});
+}

@@ -13,7 +13,7 @@ import {
 import { MarketPulse } from "./components/MarketPulse";
 import { MarketRibbon } from "./components/MarketRibbon";
 import { PortfolioModal } from "./components/PortfolioModal";
-import { ListRow, Tile } from "./components/StockCards";
+import { StockTable, Tile } from "./components/StockCards";
 import { StockDrawer } from "./components/StockDrawer";
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { lookupSymbol, useBacktest, useMarketSocket, WS_URL } from "./hooks/useMarketSocket";
@@ -224,6 +224,7 @@ function SignalDeskApp() {
   const watchSet = useMemo(() => new Set(watch), [watch]);
   const summary = useMemo(() => summarizePortfolio(holdings, quotes, stocks), [holdings, quotes, stocks]);
   const holdingBySym = useMemo(() => new Map(summary.rows.map((r) => [r.holding.symbol, r] as const)), [summary.rows]);
+  const heldSet = useMemo(() => new Set(holdings.map((h) => h.symbol)), [holdings]);
   const histStats = useMemo(() => portfolioFromHistory(holdings, analytics), [holdings, analytics]);
   const missingSet = useMemo(() => new Set(feed.missing), [feed.missing]);
 
@@ -298,14 +299,6 @@ function SignalDeskApp() {
       setJournal((prev) => [...prev, { t: Date.now(), symbol, side, qty, price, realized }].slice(-500));
     },
     [setHoldings, setJournal]
-  );
-
-  const tradeOne = useCallback(
-    (symbol: string, dir: 1 | -1) => {
-      const price = quotes[symbol]?.ltp;
-      if (price && price > 0) applyTrade(symbol, dir > 0 ? "buy" : "sell", 1, price);
-    },
-    [quotes, applyTrade]
   );
 
   const exportBackup = useCallback(() => {
@@ -455,6 +448,7 @@ function SignalDeskApp() {
     if (sort === "gainers") return [...list].sort((a, b) => b.pct - a.pct);
     if (sort === "losers") return [...list].sort((a, b) => a.pct - b.pct);
     if (sort === "score") return [...list].sort((a, b) => (b.signal?.score ?? -1) - (a.signal?.score ?? -1));
+    if (sort === "turnover") return [...list].sort((a, b) => (b.quote?.volume ?? 0) - (a.quote?.volume ?? 0));
     if (sort === "price") return [...list].sort((a, b) => b.price - a.price);
     if (sort === "name") return [...list].sort((a, b) => a.stock.name.localeCompare(b.stock.name));
     return list;
@@ -783,59 +777,33 @@ function SignalDeskApp() {
                           <Tile
                             key={r.stock.symbol}
                             row={r}
+                            hist={analytics[r.stock.symbol]?.hist}
                             unavailable={missingSet.has(r.stock.symbol)}
                             starred={watchSet.has(r.stock.symbol)}
                             held={Boolean(held)}
-                            heldQty={held?.holding.qty ?? 0}
-                            heldPnlPct={held ? held.pnlPct : null}
-                            riskBudget={riskBudget}
-                            evidence={evidence}
                             feed={feed}
                             nowMs={now}
                             active={selected === r.stock.symbol}
                             onOpen={open}
                             onStar={toggleWatch}
-                            onTrade={tradeOne}
                           />
                         );
                       })}
                     </div>
                   ) : (
-                    <div className="list">
-                      <div className="lhead">
-                        <span />
-                        <span>Stock</span>
-                        <span>Industry</span>
-                        <span>Signal</span>
-                        <span className="col-num">Score</span>
-                        <span className="col-num">RSI</span>
-                        <span>Source &amp; time</span>
-                        <span className="col-num">Price</span>
-                        <span className="col-num">Day %</span>
-                      </div>
-                      {grp.rows.map((r) => {
-                        const held = holdingBySym.get(r.stock.symbol);
-                        return (
-                          <ListRow
-                            key={r.stock.symbol}
-                            row={r}
-                            unavailable={missingSet.has(r.stock.symbol)}
-                            starred={watchSet.has(r.stock.symbol)}
-                            held={Boolean(held)}
-                            heldQty={held?.holding.qty ?? 0}
-                            heldPnlPct={held ? held.pnlPct : null}
-                            riskBudget={riskBudget}
-                            evidence={evidence}
-                            feed={feed}
-                            nowMs={now}
-                            active={selected === r.stock.symbol}
-                            onOpen={open}
-                            onStar={toggleWatch}
-                            onTrade={tradeOne}
-                          />
-                        );
-                      })}
-                    </div>
+                    <StockTable
+                      rows={grp.rows}
+                      missingSet={missingSet}
+                      watchSet={watchSet}
+                      heldSet={heldSet}
+                      feed={feed}
+                      nowMs={now}
+                      selected={selected}
+                      sort={sort}
+                      onSort={setSort}
+                      onOpen={open}
+                      onStar={toggleWatch}
+                    />
                   )}
                 </section>
               ))
