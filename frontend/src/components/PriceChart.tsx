@@ -46,6 +46,8 @@ export const PriceChart = memo(function PriceChart({
     const padB = 28;
     let raf = 0;
     let hoverX: number | null = null;
+    let cancelled = false;
+    let fontsReady = typeof document === "undefined" || !("fonts" in document) || document.fonts.status === "loaded";
 
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const drawStartedAt = performance.now();
@@ -61,6 +63,7 @@ export const PriceChart = memo(function PriceChart({
 
     const draw = () => {
       raf = 0;
+      if (!fontsReady) return;
       const dpr = window.devicePixelRatio || 1;
       const w = wrap.clientWidth;
       const h = wrap.clientHeight;
@@ -106,7 +109,7 @@ export const PriceChart = memo(function PriceChart({
       const Y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * ph;
 
       // Subtle dashed price grid lines
-      ctx.font = "11px 'DM Sans', system-ui, sans-serif";
+      ctx.font = "11px 'Inter Variable', system-ui, sans-serif";
       ctx.lineWidth = 1;
       ctx.textBaseline = "middle";
       ctx.textAlign = "left";
@@ -195,7 +198,7 @@ export const PriceChart = memo(function PriceChart({
         ctx.roundRect(w - padR + 4, ly - 10, padR - 6, 20, 5);
         ctx.fill();
         ctx.fillStyle = "#0B0F17";
-        ctx.font = "600 11px 'DM Sans', system-ui, sans-serif";
+        ctx.font = "600 11px 'Inter Variable', system-ui, sans-serif";
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.fillText(fmtINR(last.value), w - padR + 8, ly);
@@ -236,7 +239,7 @@ export const PriceChart = memo(function PriceChart({
         ctx.stroke();
 
         const text = `₹${fmtINR(hp.value)}  (${fmtPct(deltaPct)})  ·  ${label(hp.time)}`;
-        ctx.font = "600 11px 'DM Sans', system-ui, sans-serif";
+        ctx.font = "600 11px 'Inter Variable', system-ui, sans-serif";
         const tw = ctx.measureText(text).width + 20;
         const bx = Math.min(Math.max(hx - tw / 2, padL), w - padR - tw);
         ctx.fillStyle = "#1E293B";
@@ -285,8 +288,17 @@ export const PriceChart = memo(function PriceChart({
 
     const initialHasData = points().length > 1 || (mode === "live" && points().length > 0);
     const initRaf = requestAnimationFrame(() => setHasData(initialHasData));
-    schedule();
+    if (!fontsReady && "fonts" in document) {
+      void document.fonts.ready.then(() => {
+        if (cancelled) return;
+        fontsReady = true;
+        schedule();
+      });
+    } else {
+      schedule();
+    }
     return () => {
+      cancelled = true;
       cancelAnimationFrame(initRaf);
       unsubscribe();
       ro.disconnect();

@@ -1,0 +1,137 @@
+/* Scroll progress bar */
+.scroll-progress-track {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: rgba(148, 163, 184, 0.08);
+  z-index: var(--z-progress);
+  pointer-events: none;
+}
+
+.scroll-progress-bar {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--up), var(--accent-indigo));
+  transform-origin: left center;
+  transform: scaleX(0);
+  will-change: transform;
+}
+
+/* Scroll reveal animation (GPU composited, zero layout shift) */
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 520ms var(--ease-out), transform 520ms var(--ease-out);
+  will-change: opacity, transform;
+}
+
+[data-reveal="in"] {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.side .panel:nth-child(2) {
+  transition-delay: 60ms;
+}
+.side .panel:nth-child(3) {
+  transition-delay: 110ms;
+}
+.side .panel:nth-child(4) {
+  transition-delay: 150ms;
+}
+.side .panel:nth-child(5) {
+  transition-delay: 190ms;
+}
+.side .panel:nth-child(6) {
+  transition-delay: 230ms;
+}
+
+/* Hero entrance */
+.hero-enter {
+  animation: heroRise 480ms var(--ease-out) both;
+}
+
+@keyframes heroRise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Live tick flash */
+.tile-ping {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  animation: tickFlash 680ms var(--ease-out) both;
+}
+
+.ping-up {
+  background: radial-gradient(circle at 80% 45%, rgba(52, 211, 153, 0.18), transparent 70%);
+}
+
+.ping-down {
+  background: radial-gradient(circle at 80% 45%, rgba(251, 113, 133, 0.18), transparent 70%);
+}
+
+@keyframes tickFlash {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Shimmer skeletons */
+.shimmer {
+  display: inline-block;
+  width: 72px;
+  height: 16px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, rgba(148, 163, 184, 0.1), rgba(148, 163, 184, 0.22), rgba(148, 163, 184, 0.1));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s infinite;
+}
+
+.shimmer-sm {
+  width: 48px;
+  height: 12px;
+}
+
+.shimmer-lg {
+  width: 118px;
+  height: 28px;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+/* Respect Reduced Motion Preferences */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  [data-reveal],
+  .hero-enter,
+  .tile-ping,
+  .shimmer {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
+    transition: none !important;
+  }
+}

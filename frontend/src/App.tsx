@@ -1,5 +1,4 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import "./styles.css";
 import { AboutSection, DisclaimerFooter } from "./components/AboutSection";
 import { AlertBanner, LookupDock } from "./components/AlertBanner";
 import { BrandLogo } from "./components/BrandPrimitives";
@@ -100,6 +99,7 @@ function SignalDeskApp() {
   const [now, setNow] = useState(() => Date.now());
   const [activeChapter, setActiveChapter] = useState<"overview" | "market" | "evidence" | "about">("overview");
   const scrollProgressRef = useRef<HTMLDivElement | null>(null);
+  const headerHeightRef = useRef<number>(96);
 
   const [lookupInput, setLookupInput] = useState("");
   const [lookupBusy, setLookupBusy] = useState(false);
@@ -111,6 +111,26 @@ function SignalDeskApp() {
   useEffect(() => {
     const t = setInterval(() => setNow(Date.now()), 5000);
     return () => clearInterval(t);
+  }, []);
+
+  useEffect(() => {
+    const root = document.documentElement;
+    const ribbonEl = document.querySelector<HTMLElement>(".ribbon");
+    const topbarEl = document.querySelector<HTMLElement>(".topbar");
+    const syncHeaderHeights = () => {
+      const ribbonH = ribbonEl ? Math.round(ribbonEl.getBoundingClientRect().height) : 0;
+      const topbarH = topbarEl ? Math.round(topbarEl.getBoundingClientRect().height) : 0;
+      const totalH = ribbonH + topbarH;
+      headerHeightRef.current = totalH || 96;
+      root.style.setProperty("--ribbon-h", `${ribbonH}px`);
+      root.style.setProperty("--header-h", `${totalH}px`);
+    };
+    syncHeaderHeights();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(syncHeaderHeights);
+    if (ribbonEl) ro.observe(ribbonEl);
+    if (topbarEl) ro.observe(topbarEl);
+    return () => ro.disconnect();
   }, []);
 
   useEffect(() => {
@@ -129,7 +149,7 @@ function SignalDeskApp() {
         ["market", "market-board"],
         ["overview", "market-overview"],
       ];
-      const probe = 190;
+      const probe = headerHeightRef.current + 44;
       let next: "overview" | "market" | "evidence" | "about" = "overview";
       for (const [chapter, id] of sections) {
         const el = document.getElementById(id);

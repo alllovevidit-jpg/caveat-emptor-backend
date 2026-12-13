@@ -29,6 +29,30 @@ function seoPlugin(siteUrlRaw: string): Plugin {
   }
 }
 
+function fontPreloadPlugin(): Plugin {
+  return {
+    name: 'signaldesk-font-preload',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, ctx) {
+        if (!ctx.bundle) return html
+        const asset = Object.values(ctx.bundle).find(
+          (item) =>
+            item.type === 'asset' &&
+            item.fileName.includes('inter-latin-wght-normal') &&
+            item.fileName.endsWith('.woff2'),
+        )
+        if (!asset) return html
+        const tag = `    <link rel="preload" as="font" type="font/woff2" href="/${asset.fileName}" crossorigin />\n`
+        if (html.includes('<script type="module"')) {
+          return html.replace('<script type="module"', `${tag}    <script type="module"`)
+        }
+        return html.replace('</head>', `${tag}  </head>`)
+      },
+    },
+  }
+}
+
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -39,6 +63,6 @@ export default defineConfig(({ mode }) => {
     process.env.VITE_SITE_URL ||
     (vercelProdUrl ? `https://${vercelProdUrl}` : vercelUrl ? `https://${vercelUrl}` : '')
   return {
-    plugins: [react(), seoPlugin(siteUrl)],
+    plugins: [react(), fontPreloadPlugin(), seoPlugin(siteUrl)],
   }
 })
