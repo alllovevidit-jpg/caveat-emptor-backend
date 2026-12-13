@@ -615,8 +615,8 @@ def seed_closed_market_quotes() -> int:
     if cached_yahoo and hub.poll_source is None and not hub.fyers_healthy():
         hub.poll_source = "yahoo"
         hub.poll_delayed = True
-        hub.poll_detail = "Last available Yahoo prices; market closed, not intraday."
-        hub.note = "Live quote providers are unavailable; these cached prices are not intraday."
+        hub.poll_detail = "Last available Yahoo daily closes; market closed, not intraday."
+        hub.note = ""
         cached_timestamp = max(tick["t"] for tick in cached_yahoo)
         hub.updated_at = cached_timestamp
         hub.last_tick_at = cached_timestamp
@@ -722,20 +722,36 @@ async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
         if not market_open:
             hub.updated_at = hub.max_quote_timestamp() or time.time()
     else:
-        hub.poll_failing = True
         why = "; ".join(f"{k}: {v}" for k, v in errors.items()) or "no provider configured"
-        hub.last_poll_error = why
-        if hub.latest:
-            hub.note = (
-                f"Latest refresh failed ({why}); showing retained last valid quotes marked stale."
-            )
+        if market_open:
+            hub.poll_failing = True
+            hub.last_poll_error = why
+            if hub.latest:
+                hub.note = (
+                    f"Latest refresh failed ({why}); showing retained last valid quotes marked stale."
+                )
+            else:
+                hub.poll_source = None
+                hub.poll_detail = ""
+                hub.note = (
+                    f"No data source reachable ({why}). Check the backend's internet access, "
+                    "or set FYERS_APP_ID / FYERS_ACCESS_TOKEN."
+                )
         else:
-            hub.poll_source = None
-            hub.poll_detail = ""
-            hub.note = (
-                f"No data source reachable ({why}). Check the backend's internet access, "
-                "or set FYERS_APP_ID / FYERS_ACCESS_TOKEN."
-            )
+            seed_closed_market_quotes()
+            hub.poll_failing = False
+            if hub.latest:
+                hub.last_poll_error = ""
+                hub.poll_source = hub.poll_source or "yahoo"
+                hub.poll_detail = hub.poll_detail or "Last available trading session quotes; market closed."
+                hub.note = ""
+            else:
+                hub.last_poll_error = why
+                hub.poll_source = None
+                hub.poll_detail = ""
+                hub.note = (
+                    "Market closed; waiting for historical daily closes to finish loading for the last session."
+                )
     seed_closed_market_quotes()
     return counts
 
@@ -778,7 +794,13 @@ async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> N
             except Exception:  # noqa: BLE001
                 log.exception("Fyers restart attempt failed")
 
-        should_poll = now_open or len(hub.latest) < 20 or (time.time() - last_closed_poll >= POLL_CLOSED_SECONDS)
+        just_closed = was_open is True and not now_open
+        should_poll = (
+            now_open
+            or just_closed
+            or len(hub.latest) < 20
+            or (time.time() - last_closed_poll >= max(POLL_CLOSED_SECONDS, 1800.0))
+        )
         if should_poll:
             try:
                 await run_poll_cycle(providers)

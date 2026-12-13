@@ -4153,134 +4153,135 @@ function SignalDeskApp() {
       />
 
       <main className="shell">
-        <nav className="rail" aria-label="Stock filters">
-          <div className="rail-block">
-            <div className="rail-title">Quick filters</div>
-            {filterButtons.map((f) => (
-              <button key={f.id} className={`rail-btn ${filter === f.id ? "rail-on" : ""}`} onClick={() => setFilter(f.id)}>
-                <span>{f.label}</span>
-                <span className="rail-count">{f.count}</span>
-              </button>
-            ))}
-          </div>
-          <div className="rail-block">
-            <div className="rail-title">By sector</div>
-            <button className={`rail-btn ${group === "All" ? "rail-on" : ""}`} onClick={() => setGroup("All")}>
-              <span>Every sector</span>
-            </button>
-            {groupNames.map((g) => {
-              const avg = groupAvg.get(g) ?? null;
-              return (
-                <button key={g} className={`rail-btn ${group === g ? "rail-on" : ""}`} onClick={() => setGroup(group === g ? "All" : g)}>
-                  <span>{g}</span>
-                  {avg !== null && <span className={`rail-avg ${avg >= 0 ? "txt-up" : "txt-down"}`}>{fmtPct(avg)}</span>}
+        <div className="workspace-grid">
+          <nav className="rail" aria-label="Stock filters">
+            <div className="rail-block">
+              <div className="rail-title">Quick filters</div>
+              {filterButtons.map((f) => (
+                <button key={f.id} className={`rail-btn ${filter === f.id ? "rail-on" : ""}`} onClick={() => setFilter(f.id)}>
+                  <span>{f.label}</span>
+                  <span className="rail-count">{f.count}</span>
                 </button>
-              );
-            })}
-          </div>
-        </nav>
-
-        <div className="center">
-          <section className="workspace-heading scroll-reveal" id="market-board">
-            <div>
-              <span className="section-eyebrow">MARKET UNIVERSE · TECHNICAL SCAN</span>
-              <h2>Explore the market</h2>
-              <p>Compare quotes, momentum signals and risk context across the tracked universe.</p>
+              ))}
             </div>
-            <span className="workspace-count">
-              {backendUniverse.length > 0 ? `${backendUniverse.length} NIFTY 500 constituents` : "Loading NIFTY 500"}
-            </span>
-          </section>
-
-          <div className="controls">
-            <div className="seg" role="group" aria-label="View">
-              <button className={view === "board" ? "seg-on" : ""} onClick={() => setView("board")} aria-pressed={view === "board"}>
-                Board
+            <div className="rail-block">
+              <div className="rail-title">By sector</div>
+              <button className={`rail-btn ${group === "All" ? "rail-on" : ""}`} onClick={() => setGroup("All")}>
+                <span>Every sector</span>
               </button>
-              <button className={view === "list" ? "seg-on" : ""} onClick={() => setView("list")} aria-pressed={view === "list"}>
-                List
-              </button>
-            </div>
-            <span className="muted small count">
-              {flat.length} of {universe.length} stocks
-            </span>
-            <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort stocks">
-              <option value="default">{view === "board" ? "Group by sector" : "Company, A to Z"}</option>
-              <option value="score">Highest quant score</option>
-              <option value="gainers">Biggest gainers first</option>
-              <option value="losers">Biggest losers first</option>
-              <option value="price">Highest price first</option>
-              <option value="name">Name, A to Z</option>
-            </select>
-          </div>
-
-          {view === "board" ? (
-            <div className="board">
-              {groups.map((g) => {
-                const isCollapsed = g.name !== null && collapsed.includes(g.name);
+              {groupNames.map((g) => {
+                const avg = groupAvg.get(g) ?? null;
                 return (
-                  <section key={g.name ?? "flat"} className="group scroll-reveal">
-                    {g.name !== null && (
-                      <button className="group-head" onClick={() => toggleCollapsed(g.name as string)} aria-expanded={!isCollapsed}>
-                        <span className={`caret ${isCollapsed ? "" : "caret-open"}`} aria-hidden="true">
-                          ›
-                        </span>
-                        <span className="group-name">{g.name}</span>
-                        <span className="muted small">{g.rows.length} stocks</span>
-                        {g.avg !== null && <span className={`pill ${g.avg >= 0 ? "pill-up" : "pill-down"}`}>{fmtPct(g.avg)}</span>}
-                        {g.name === "Searched" && <span className="muted small grow">added from quote lookup</span>}
-                      </button>
-                    )}
-                    {!isCollapsed && (
-                      <div className="tiles-grid">
-                        {g.rows.map((r) => (
-                          <div key={r.stock.symbol} className="tile-wrap">
-                            <Tile {...viewTile(r)} />
-                            {r.stock.custom && (
-                              <button className="tile-x" onClick={() => removeCustom(r.stock.symbol)} aria-label={`Remove ${r.stock.name}`}>
-                                ✕
-                              </button>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </section>
+                  <button key={g} className={`rail-btn ${group === g ? "rail-on" : ""}`} onClick={() => setGroup(group === g ? "All" : g)}>
+                    <span>{g}</span>
+                    {avg !== null && <span className={`rail-avg ${avg >= 0 ? "txt-up" : "txt-down"}`}>{fmtPct(avg)}</span>}
+                  </button>
                 );
               })}
             </div>
-          ) : (
-            <div className="list" role="list">
-              <div className="list-head" aria-hidden="true">
-                <span>☆</span>
-                <span>Company</span>
-                <span>Industry</span>
-                <span>Signal</span>
-                <span>Score</span>
-                <span>RSI</span>
-                <span>Feed / time</span>
-                <span>Last</span>
-                <span>Day</span>
-              </div>
-              {flat.map((r) => (
-                <ListRow key={r.stock.symbol} {...viewTile(r)} />
-              ))}
-            </div>
-          )}
+          </nav>
 
-          {flat.length === 0 && (
-            <div className="empty">
-              {filter === "watch" && watch.length === 0
-                ? "Your watchlist is empty. Click the star on any stock to add it."
-                : filter === "sell" || filter === "growth"
-                  ? "No stocks carry that signal in this view. Try \"Every sector\" or clear the search."
-                  : "No stocks match these filters. Clear the search or pick another sector."}
+          <div className="center">
+            <section className="workspace-heading" id="market-board">
+              <div>
+                <span className="section-eyebrow">MARKET UNIVERSE · TECHNICAL SCAN</span>
+                <h2>Explore the market</h2>
+                <p>Compare quotes, momentum signals and risk context across the tracked universe.</p>
+              </div>
+              <span className="workspace-count">
+                {backendUniverse.length > 0 ? `${backendUniverse.length} NIFTY 500 constituents` : "Loading NIFTY 500"}
+              </span>
+            </section>
+
+            <div className="controls">
+              <div className="seg" role="group" aria-label="View">
+                <button className={view === "board" ? "seg-on" : ""} onClick={() => setView("board")} aria-pressed={view === "board"}>
+                  Board
+                </button>
+                <button className={view === "list" ? "seg-on" : ""} onClick={() => setView("list")} aria-pressed={view === "list"}>
+                  List
+                </button>
+              </div>
+              <span className="muted small count">
+                {flat.length} of {universe.length} stocks
+              </span>
+              <select value={sort} onChange={(e) => setSort(e.target.value as SortKey)} aria-label="Sort stocks">
+                <option value="default">{view === "board" ? "Group by sector" : "Company, A to Z"}</option>
+                <option value="score">Highest quant score</option>
+                <option value="gainers">Biggest gainers first</option>
+                <option value="losers">Biggest losers first</option>
+                <option value="price">Highest price first</option>
+                <option value="name">Name, A to Z</option>
+              </select>
             </div>
-          )}
-          <div className="dock-space" />
+
+            {view === "board" ? (
+              <div className="board">
+                {groups.map((g) => {
+                  const isCollapsed = g.name !== null && collapsed.includes(g.name);
+                  return (
+                    <section key={g.name ?? "flat"} className="group">
+                      {g.name !== null && (
+                        <button className="group-head" onClick={() => toggleCollapsed(g.name as string)} aria-expanded={!isCollapsed}>
+                          <span className={`caret ${isCollapsed ? "" : "caret-open"}`} aria-hidden="true">
+                            ›
+                          </span>
+                          <span className="group-name">{g.name}</span>
+                          <span className="muted small">{g.rows.length} stocks</span>
+                          {g.avg !== null && <span className={`pill ${g.avg >= 0 ? "pill-up" : "pill-down"}`}>{fmtPct(g.avg)}</span>}
+                          {g.name === "Searched" && <span className="muted small grow">added from quote lookup</span>}
+                        </button>
+                      )}
+                      {!isCollapsed && (
+                        <div className="tiles-grid">
+                          {g.rows.map((r) => (
+                            <div key={r.stock.symbol} className="tile-wrap">
+                              <Tile {...viewTile(r)} />
+                              {r.stock.custom && (
+                                <button className="tile-x" onClick={() => removeCustom(r.stock.symbol)} aria-label={`Remove ${r.stock.name}`}>
+                                  ✕
+                                </button>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </section>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="list" role="list">
+                <div className="list-head" aria-hidden="true">
+                  <span>☆</span>
+                  <span>Company</span>
+                  <span>Industry</span>
+                  <span>Signal</span>
+                  <span>Score</span>
+                  <span>RSI</span>
+                  <span>Feed / time</span>
+                  <span>Last</span>
+                  <span>Day</span>
+                </div>
+                {flat.map((r) => (
+                  <ListRow key={r.stock.symbol} {...viewTile(r)} />
+                ))}
+              </div>
+            )}
+
+            {flat.length === 0 && (
+              <div className="empty">
+                {filter === "watch" && watch.length === 0
+                  ? "Your watchlist is empty. Click the star on any stock to add it."
+                  : filter === "sell" || filter === "growth"
+                    ? "No stocks carry that signal in this view. Try \"Every sector\" or clear the search."
+                    : "No stocks match these filters. Clear the search or pick another sector."}
+              </div>
+            )}
+          </div>
         </div>
 
-        <aside className="side" id="market-insights">
+        <aside className="side" id="market-insights" aria-label="Market insights and data health">
           <MoverList title="Top gainers" rows={gainers} empty="Waiting for market quotes." onPick={open} />
           <MoverList title="Top losers" rows={losers} empty="Waiting for market quotes." onPick={open} />
           <MoverList title="Watchlist" rows={watchRows} empty="Star a stock to keep it here." onPick={open} />
@@ -4300,50 +4301,88 @@ function SignalDeskApp() {
         </aside>
       </main>
 
-      <section className="panel about-panel scroll-reveal" id="about" aria-labelledby="about-title">
+      <section className="panel about-panel" id="about" aria-labelledby="about-title">
         <div className="about-copy">
-          <span className="section-eyebrow">ABOUT SIGNALDESK</span>
-          <h2 id="about-title">Market research, with context.</h2>
+          <span className="section-eyebrow">ABOUT SIGNALDESK · COLLABORATIVE OWNERSHIP</span>
+          <h2 id="about-title">Market context, built with discipline.</h2>
           <p>
-            SignalDesk brings Indian-market price action, technical signals, and data provenance together in one research workspace.
+            SignalDesk is collaboratively owned by <strong>Vidit Pandey</strong> and <strong>Vedant Shekhar Tripathi</strong>. It brings
+            Indian equity breadth, rule-based technical indicators, signal track records, and source-verified quote freshness into one
+            transparent research workspace for retail investors.
           </p>
+          <div className="about-pillars" aria-label="Platform highlights">
+            <span className="about-pillar">NIFTY 500 Coverage</span>
+            <span className="about-pillar">Source &amp; IST Provenance</span>
+            <span className="about-pillar">Empirical Signal Backtest</span>
+          </div>
         </div>
-        <div className="about-profiles">
-          <a
-            className="about-profile btn btn-ghost"
-            href="https://github.com/alllovevidit-jpg"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
-          >
-            <span className="about-avatar" aria-hidden="true">VP</span>
-            <span className="about-profile-copy">
-              <span className="about-owner-label">GitHub</span>
-              <strong>Vidit Pandey</strong>
-            </span>
-            <span className="about-external" aria-hidden="true">↗</span>
-          </a>
-          <a
-            className="about-profile btn btn-ghost"
-            href="https://www.linkedin.com/in/vidit-pandey-095194309/"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="View Vidit Pandey's LinkedIn profile (opens in a new tab)"
-          >
-            <span className="about-avatar" aria-hidden="true">VP</span>
-            <span className="about-profile-copy">
-              <span className="about-owner-label">LinkedIn</span>
-              <strong>Vidit Pandey</strong>
-            </span>
-            <span className="about-external" aria-hidden="true">↗</span>
-          </a>
+        <div className="about-owners">
+          <span className="about-owners-heading">Collaborative Owners</span>
+          <div className="about-owners-grid">
+            <article className="owner-card">
+              <div className="owner-head">
+                <span className="about-avatar" aria-hidden="true">VP</span>
+                <div className="owner-meta">
+                  <strong className="owner-name">Vidit Pandey</strong>
+                  <span className="owner-role">Co-Owner · Engineering &amp; Architecture</span>
+                </div>
+              </div>
+              <div className="owner-links">
+                <a
+                  className="owner-link owner-link-primary"
+                  href="https://www.linkedin.com/in/vidit-pandey-095194309/"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="View Vidit Pandey's LinkedIn profile (opens in a new tab)"
+                >
+                  LinkedIn <span aria-hidden="true">↗</span>
+                </a>
+                <a
+                  className="owner-link"
+                  href="https://github.com/alllovevidit-jpg"
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
+                >
+                  GitHub <span aria-hidden="true">↗</span>
+                </a>
+              </div>
+            </article>
+
+            <article className="owner-card">
+              <div className="owner-head">
+                <span className="about-avatar owner-avatar-alt" aria-hidden="true">VST</span>
+                <div className="owner-meta">
+                  <strong className="owner-name">Vedant Shekhar Tripathi</strong>
+                  <span className="owner-role">Co-Owner · Product &amp; Market Research</span>
+                </div>
+              </div>
+              <div className="owner-links">
+                <span className="owner-badge">SignalDesk Co-Owner</span>
+              </div>
+            </article>
+          </div>
         </div>
       </section>
 
-      <footer className="site-foot">
-        SignalDesk is a research workspace, not a live execution system. Its technical labels have not demonstrated a reliable trading edge
-        in the current backtest. Paper trades stay in this browser; nothing is sent to a broker. Quotes may be delayed, so verify prices
-        and order details with your broker. Past performance does not predict future results.
+      <footer className="site-foot" role="contentinfo" aria-label="Risk disclaimer">
+        <div className="disclaimer-card">
+          <div className="disclaimer-head">
+            <span className="disclaimer-eyebrow">IMPORTANT DISCLAIMER · INVEST AT YOUR OWN RISK</span>
+          </div>
+          <p>
+            SignalDesk is an independent market research and educational context dashboard—not a SEBI-registered investment advisor,
+            research analyst, broker, or portfolio management service. All technical scores, moving-average/RSI readings, historical
+            backtest metrics, and paper-portfolio calculations are strictly informational and merely describe market context; they do not
+            constitute investment advice or a solicitation to buy or sell any security.
+          </p>
+          <p>
+            Investments in the securities market are subject to market risks. Market feeds may be delayed, cached, or temporarily
+            unavailable during provider outages. Past performance and simulated backtests do not guarantee future results. Every investor
+            should verify live prices directly with their broker or exchange, conduct independent due diligence, and invest strictly at
+            their own risk.
+          </p>
+        </div>
       </footer>
 
       <LookupDock value={lookupText} busy={lookupBusy} message={lookupMsg} onChange={setLookupText} onSubmit={doLookup} />

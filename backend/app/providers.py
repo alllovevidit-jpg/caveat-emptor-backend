@@ -318,7 +318,7 @@ class NseProvider:
     def _record_failure(self, reason: str, hard_block: bool = False) -> None:
         self.last_error = reason
         self._fail_streak += 1
-        if hard_block or self._fail_streak >= 3:
+        if hard_block or self._fail_streak >= 2:
             backoff = min(300.0, 30.0 * (2 ** min(self._fail_streak - 1, 4)))
             self._blocked_until = time.time() + backoff
 
@@ -452,6 +452,9 @@ class YahooProvider:
                     break
                 last_error = f"{host}: HTTP {resp.status_code}"
             if not self._crumb:
+                self._fail_streak += 1
+                backoff = min(300.0, 30.0 * (2 ** min(self._fail_streak - 1, 3)))
+                self._blocked_until = time.time() + backoff
                 self.last_error = f"Yahoo crumb request failed on all quote hosts ({last_error})"
                 raise ProviderError(self.last_error)
         return self._client

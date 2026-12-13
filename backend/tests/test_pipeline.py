@@ -110,6 +110,32 @@ class PipelineReliabilityTests(unittest.TestCase):
             self.assertFalse(fresh_hub.is_stale())
             self.assertEqual(fresh_hub.freshness_state(), "live")
 
+    def test_closed_market_provider_failure_does_not_mark_retained_session_data_stale(self):
+        fresh_hub = live_main.MarketHub()
+        last_close = make_tick("RELIANCE.NS", 1450.0, 1440.0, 10.0, 0.69, 1445.0, 1455.0, 1438.0, 0.0, time.time() - 86400)
+        last_close["src"] = "yahoo"
+        last_close["dc"] = True
+        fresh_hub.ingest(last_close)
+
+        class FailingProvider:
+            name = "nse"
+
+            async def fetch(self, _wanted):
+                raise ProviderError("NSE HTTP 404")
+
+        with (
+            patch.object(live_main, "hub", fresh_hub),
+            patch.object(live_main, "ALL_KEYS", {"RELIANCE.NS"}),
+            patch.object(live_main, "is_market_open", return_value=False),
+        ):
+            counts = asyncio.run(live_main.run_poll_cycle([FailingProvider()]))
+
+        self.assertEqual(counts, {})
+        self.assertFalse(fresh_hub.poll_failing)
+        self.assertFalse(fresh_hub.is_stale())
+        self.assertEqual(fresh_hub.freshness_state(), "closed")
+        self.assertEqual(fresh_hub.note, "")
+
     def test_fyers_fresh_keys_are_skipped_by_poll_cycle_to_avoid_duplicate_requests(self):
         fresh_hub = live_main.MarketHub()
         fresh_hub.fyers_configured = True
