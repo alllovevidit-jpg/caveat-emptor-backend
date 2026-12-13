@@ -1,24 +1,28 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
   <defs>
-    <linearGradient id="sd-bg" x1="6" y1="6" x2="58" y2="58" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#142744"/>
-      <stop offset="1" stop-color="#070C16"/>
+    <radialGradient id="sd-bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(19 16) rotate(52) scale(58)">
+      <stop offset="0%" stop-color="#162E52"/>
+      <stop offset="55%" stop-color="#0B1629"/>
+      <stop offset="100%" stop-color="#050912"/>
+    </radialGradient>
+    <linearGradient id="sd-rim" x1="3" y1="3" x2="61" y2="61" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.9"/>
+      <stop offset="48%" stop-color="#818CF8" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#3DDC97" stop-opacity="0.9"/>
     </linearGradient>
-    <linearGradient id="sd-rim" x1="4" y1="4" x2="60" y2="60" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#38BDF8" stop-opacity="0.9"/>
-      <stop offset="0.5" stop-color="#818CF8" stop-opacity="0.5"/>
-      <stop offset="1" stop-color="#3DDC97" stop-opacity="0.8"/>
+    <linearGradient id="sd-upper" x1="16" y1="14" x2="46" y2="31" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE"/>
+      <stop offset="45%" stop-color="#38BDF8"/>
+      <stop offset="100%" stop-color="#818CF8"/>
     </linearGradient>
-    <linearGradient id="sd-wave" x1="16" y1="44" x2="48" y2="20" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#38BDF8"/>
-      <stop offset="0.55" stop-color="#818CF8"/>
-      <stop offset="1" stop-color="#3DDC97"/>
+    <linearGradient id="sd-lower" x1="18" y1="50" x2="48" y2="32" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="55%" stop-color="#3DDC97"/>
+      <stop offset="100%" stop-color="#A7F3D0"/>
     </linearGradient>
   </defs>
-  <path d="M18.5 4H45.5L60 18.5V45.5L45.5 60H18.5L4 45.5V18.5L18.5 4Z" fill="url(#sd-bg)" stroke="url(#sd-rim)" stroke-width="2.4"/>
-  <path d="M32 10V15M32 49V54M10 32H15M49 32H54" stroke="#38BDF8" stroke-opacity="0.35" stroke-width="2.2" stroke-linecap="round"/>
-  <path d="M16.5 25.5C21.5 18 33.5 17 40.5 21" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="2.6" stroke-linecap="round"/>
-  <path d="M16.5 43L26.5 32.5L34 38L47 21" stroke="url(#sd-wave)" stroke-width="4.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="47" cy="21" r="8" fill="#3DDC97" fill-opacity="0.2"/>
-  <circle cx="47" cy="21" r="4.2" fill="#3DDC97"/>
+  <rect x="2.5" y="2.5" width="59" height="59" rx="17" fill="url(#sd-bg)" stroke="url(#sd-rim)" stroke-width="2.2"/>
+  <path d="M16 23.4C16 17.1 21.4 14.4 29.8 14.4H46L40.6 21.4H27.8C25 21.4 23.7 22.4 23.7 24C23.7 25.6 25.3 26.4 29.1 27L35.5 28L31 31.4L22.7 29.9C17.9 29 16 26.9 16 23.4Z" fill="url(#sd-upper)"/>
+  <path d="M48 40.6C48 46.9 42.6 49.6 34.2 49.6H18L23.4 42.6H36.2C39 42.6 40.3 41.6 40.3 40C40.3 38.4 38.7 37.6 34.9 37L28.5 36L33 32.6L41.3 34.1C46.1 35 48 37.1 48 40.6Z" fill="url(#sd-lower)"/>
+  <path d="M47.7 11.5L51.8 15.6L47.7 19.7L43.6 15.6Z" fill="#3DDC97"/>
 </svg>

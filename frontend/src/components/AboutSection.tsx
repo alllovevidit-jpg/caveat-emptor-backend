@@ -167,20 +167,20 @@ export function AboutSection() {
                   <div className="owner-meta">
                     <div className="owner-title-line">
                       <strong className="owner-name">Vidit Pandey</strong>
-                      <span className="owner-badge owner-badge-primary">Owner · Lead Coder</span>
+                      <span className="owner-badge owner-badge-primary">Owner · Lead Architect</span>
                     </div>
-                    <span className="owner-role">Creator, System Architect &amp; Full-Stack Lead</span>
+                    <span className="owner-role">Lead Architect &amp; Systems Engineer</span>
                   </div>
                 </div>
               </div>
               <p className="owner-bio">
-                Designed and engineered SignalDesk&apos;s FastAPI real-time ingestion pipeline, quantitative indicator engine,
-                source provenance classifier, and interactive NIFTY 500 terminal workspace.
+                Led system architecture, FastAPI WebSocket market streaming, automated NSE/Yahoo ingestion, and core quantitative
+                signal pipelines, while driving frontend terminal craftsmanship and deployment infrastructure.
               </p>
               <div className="owner-tags" aria-label="Owner focus areas">
-                <span className="owner-tag">Feed Ingestion</span>
-                <span className="owner-tag">Quant Analytics</span>
-                <span className="owner-tag">Terminal UX</span>
+                <span className="owner-tag">System Architecture</span>
+                <span className="owner-tag">Live Feed Engine</span>
+                <span className="owner-tag">Quant &amp; UI Lead</span>
               </div>
               <div className="owner-contact-row">
                 <span className="owner-contact-label">Direct Email</span>
@@ -229,18 +229,18 @@ export function AboutSection() {
                       <strong className="owner-name">Vedant Shekhar Tripathi</strong>
                       <span className="owner-badge owner-badge-secondary">Co-Owner</span>
                     </div>
-                    <span className="owner-role owner-role-co">Product Strategy, Market Validation &amp; Governance</span>
+                    <span className="owner-role owner-role-co">Co-Architect · Analytics, Risk &amp; Product</span>
                   </div>
                 </div>
               </div>
               <p className="owner-bio">
-                Oversees product direction, Indian equity workflow validation, transparency standards, and feedback triage to keep
-                SignalDesk practical and accountable for everyday market researchers.
+                Co-architected the NIFTY 500 market data model, backtest validation logic, and paper-portfolio risk sizing
+                workflows, while leading equity research accuracy, accessibility standards, and user feedback operations.
               </p>
               <div className="owner-tags" aria-label="Co-Owner focus areas">
-                <span className="owner-tag">Product Strategy</span>
-                <span className="owner-tag">Market Research</span>
-                <span className="owner-tag">User Feedback</span>
+                <span className="owner-tag">Market Data Model</span>
+                <span className="owner-tag">Backtest &amp; Risk UX</span>
+                <span className="owner-tag">QA &amp; Product Strategy</span>
               </div>
               <div className="owner-contact-row">
                 <span className="owner-contact-label">Direct Email</span>

@@ -35,9 +35,9 @@
     }
   }
 
-  /* Single reveal system for major section containers only (opacity-only to prevent scroll layout jumps) */
+  /* Major section containers render immediately (never trapped at opacity: 0 during scroll/load) */
   .has-js .reveal {
-    opacity: 0;
+    opacity: 1;
     transition: opacity var(--dur-base) var(--ease-out);
   }
 

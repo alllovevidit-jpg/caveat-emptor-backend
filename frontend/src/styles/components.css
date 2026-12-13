@@ -156,13 +156,32 @@
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  overflow: hidden;
+  border: 1px solid rgba(56, 189, 248, 0.34);
+  background: #09111e;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   color: var(--accent);
   flex-shrink: 0;
+  box-shadow: 0 6px 16px rgba(2, 6, 23, 0.45);
+  transition: transform 160ms var(--ease-out), border-color 160ms var(--ease-out), box-shadow 160ms var(--ease-out);
+}
+
+.brand:hover .brand-mark {
+  transform: translateY(-1px);
+  border-color: rgba(56, 189, 248, 0.65);
+  box-shadow: 0 8px 20px rgba(56, 189, 248, 0.2);
+}
+
+.brand-mark-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .brand-lockup {
@@ -173,9 +192,9 @@
 
 .brand-name {
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   color: var(--text-strong);
 }
 
@@ -1759,13 +1778,13 @@
   text-align: right;
   white-space: nowrap;
 }
-/* Market Insights Grid below workspace */
+/* Market Insights Grid below workspace (6 balanced panels: 3x2 desktop, 2x3 tablet, 1x6 mobile) */
 .side {
   margin-top: 28px;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .panel {
@@ -2331,11 +2350,32 @@
 }
 
 .owner-crest {
+  width: 64px;
+  height: 64px;
+  border-radius: 16px;
+  overflow: hidden;
+  background: #09111e;
+  border: 1px solid rgba(255, 255, 255, 0.16);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  filter: drop-shadow(0 8px 16px rgba(2, 6, 23, 0.5));
+  box-shadow: 0 10px 22px rgba(2, 6, 23, 0.55);
+}
+
+.owner-crest-primary {
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+.owner-crest-secondary {
+  border-color: rgba(129, 140, 248, 0.42);
+}
+
+.owner-crest-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .owner-meta {
@@ -3241,12 +3281,20 @@
   .about-panel {
     grid-template-columns: 1fr;
   }
+
+  .side {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (max-width: 900px) {
   .about-grid,
   .about-owners-grid,
   .about-owners-grid-single {
+    grid-template-columns: 1fr;
+  }
+
+  .side {
     grid-template-columns: 1fr;
   }
 

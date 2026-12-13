@@ -13,54 +13,7 @@ export function BrandLogo({
   return (
     <a className={`brand ${compact ? "brand-compact" : ""}`} href="#market-overview" onClick={onClick}>
       <span className="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 36 36" width="32" height="32" fill="none">
-          <defs>
-            <linearGradient id="sd-badge-bg" x1="4" y1="4" x2="32" y2="32" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#142744" />
-              <stop offset="100%" stopColor="#070C16" />
-            </linearGradient>
-            <linearGradient id="sd-badge-rim" x1="3" y1="3" x2="33" y2="33" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.85" />
-              <stop offset="50%" stopColor="#818CF8" stopOpacity="0.45" />
-              <stop offset="100%" stopColor="#3DDC97" stopOpacity="0.75" />
-            </linearGradient>
-            <linearGradient id="sd-wave" x1="9" y1="25" x2="27" y2="11" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="55%" stopColor="#818CF8" />
-              <stop offset="100%" stopColor="#3DDC97" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M10.5 2.5H25.5L33.5 10.5V25.5L25.5 33.5H10.5L2.5 25.5V10.5L10.5 2.5Z"
-            fill="url(#sd-badge-bg)"
-            stroke="url(#sd-badge-rim)"
-            strokeWidth="1.4"
-          />
-          <path
-            d="M18 6V8.5M18 27.5V30M6 18H8.5M27.5 18H30"
-            stroke="#38BDF8"
-            strokeOpacity="0.32"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-          />
-          <path
-            d="M9.5 14.5C12.2 10.2 18.8 9.6 22.8 11.8"
-            stroke="#38BDF8"
-            strokeOpacity="0.55"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-          />
-          <path
-            d="M9.5 24L15 18.2L19.2 21.4L26.2 11.8"
-            stroke="url(#sd-wave)"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <path d="M12.2 26.2V23.2M17.5 26.2V21.5M22.8 26.2V18.4" stroke="#94A7BA" strokeOpacity="0.45" strokeWidth="1.5" strokeLinecap="round" />
-          <circle cx="26.2" cy="11.8" r="4.6" fill="#3DDC97" fillOpacity="0.2" />
-          <circle cx="26.2" cy="11.8" r="2.3" fill="#3DDC97" />
-        </svg>
+        <img src="/brand-mark.png" alt="" width="40" height="40" className="brand-mark-img" decoding="async" />
       </span>
       {!compact && (
         <span className="brand-lockup">
@@ -195,83 +148,10 @@ export function NavIcon({ name, size = 16 }: { name: NavIconName; size?: number 
 }
 
 export function OwnerCrest({ initials, variant = "primary" }: { initials: "VP" | "VT"; variant?: "primary" | "secondary" }) {
-  if (initials === "VP") {
-    return (
-      <span className={`owner-crest owner-crest-${variant}`} aria-hidden="true">
-        <svg viewBox="0 0 60 60" width="58" height="58" fill="none">
-          <defs>
-            <linearGradient id="crest-vp-bg" x1="8" y1="4" x2="52" y2="56" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#163253" />
-              <stop offset="100%" stopColor="#08101E" />
-            </linearGradient>
-            <linearGradient id="crest-vp-rim" x1="6" y1="8" x2="54" y2="52" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.9" />
-              <stop offset="100%" stopColor="#3DDC97" stopOpacity="0.65" />
-            </linearGradient>
-            <linearGradient id="crest-vp-accent" x1="33" y1="20" x2="48" y2="41" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38BDF8" />
-              <stop offset="100%" stopColor="#3DDC97" />
-            </linearGradient>
-          </defs>
-          <path
-            d="M30 3L53 16.2V43.8L30 57L7 43.8V16.2L30 3Z"
-            fill="url(#crest-vp-bg)"
-            stroke="url(#crest-vp-rim)"
-            strokeWidth="1.6"
-          />
-          <circle cx="30" cy="30" r="20.5" stroke="#38BDF8" strokeOpacity="0.18" strokeWidth="1" strokeDasharray="2 4" />
-          {/* Geometric V */}
-          <path d="M14.5 21L22.2 39.5L29.8 21" stroke="#EEF4FA" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-          {/* Architectural P */}
-          <path
-            d="M33.5 39.5V21H41C44.8 21 47 23.1 47 26.4C47 29.7 44.8 31.8 41 31.8H36.5"
-            stroke="url(#crest-vp-accent)"
-            strokeWidth="3"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-          <circle cx="33.5" cy="15.5" r="2" fill="#3DDC97" />
-        </svg>
-      </span>
-    );
-  }
-
+  const src = initials === "VP" ? "/crest-vp.png" : "/crest-vt.png";
   return (
     <span className={`owner-crest owner-crest-${variant}`} aria-hidden="true">
-      <svg viewBox="0 0 60 60" width="58" height="58" fill="none">
-        <defs>
-          <linearGradient id="crest-vt-bg" x1="6" y1="6" x2="54" y2="54" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#232959" />
-            <stop offset="100%" stopColor="#090E1C" />
-          </linearGradient>
-          <linearGradient id="crest-vt-rim" x1="4" y1="4" x2="56" y2="56" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#818CF8" stopOpacity="0.9" />
-            <stop offset="100%" stopColor="#38BDF8" stopOpacity="0.65" />
-          </linearGradient>
-          <linearGradient id="crest-vt-accent" x1="30" y1="20" x2="48" y2="41" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="#A5B4FC" />
-            <stop offset="100%" stopColor="#38BDF8" />
-          </linearGradient>
-        </defs>
-        <path
-          d="M17.5 3.5H42.5L56.5 17.5V42.5L42.5 56.5H17.5L3.5 42.5V17.5L17.5 3.5Z"
-          fill="url(#crest-vt-bg)"
-          stroke="url(#crest-vt-rim)"
-          strokeWidth="1.6"
-        />
-        <path d="M19 8.5H41M19 51.5H41" stroke="#818CF8" strokeOpacity="0.32" strokeWidth="1.1" strokeLinecap="round" />
-        {/* Geometric V */}
-        <path d="M14 21L21.8 39.5L29.5 21" stroke="#EEF4FA" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
-        {/* Architectural T */}
-        <path
-          d="M31 21H46.5M38.8 21V39.5M35.2 39.5H42.4"
-          stroke="url(#crest-vt-accent)"
-          strokeWidth="3"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-        <circle cx="46.5" cy="15.5" r="2" fill="#38BDF8" />
-      </svg>
+      <img src={src} alt="" width="64" height="64" className="owner-crest-img" loading="lazy" decoding="async" />
     </span>
   );
 }
