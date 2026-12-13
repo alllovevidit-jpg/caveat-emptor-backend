@@ -4001,8 +4001,6 @@
 @media (max-width: 480px) {
   .hm-grid {
     grid-template-columns: 1fr;
-    max-height: 360px;
-    overflow-y: auto;
   }
 
   .hm-cell {

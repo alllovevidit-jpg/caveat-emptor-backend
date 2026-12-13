@@ -377,6 +377,7 @@
   max-width: 1540px;
   width: 100%;
   margin: 0 auto;
+  overflow-x: clip;
 }
 
 /* =========================================================================
@@ -391,13 +392,28 @@
 }
 
 .ov-header {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
   gap: 12px 20px;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--border);
+  padding: 14px 16px 16px;
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  background: radial-gradient(460px 200px at 14% 25%, rgba(45, 212, 255, 0.14), transparent 70%),
+    radial-gradient(360px 180px at 42% 80%, rgba(124, 92, 255, 0.1), transparent 70%),
+    var(--surface-1);
+}
+
+:root[data-theme="light"] .ov-header {
+  background: radial-gradient(460px 200px at 14% 25%, rgba(2, 132, 199, 0.08), transparent 70%), var(--surface-1);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .ov-header {
+    background: var(--surface-1);
+  }
 }
 
 .ov-kicker-line {
