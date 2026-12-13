@@ -1,28 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SignalDesk">
   <defs>
-    <radialGradient id="sd-bg" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(19 16) rotate(52) scale(58)">
-      <stop offset="0%" stop-color="#162E52"/>
-      <stop offset="55%" stop-color="#0B1629"/>
-      <stop offset="100%" stop-color="#050912"/>
-    </radialGradient>
-    <linearGradient id="sd-rim" x1="3" y1="3" x2="61" y2="61" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#7DD3FC" stop-opacity="0.9"/>
-      <stop offset="48%" stop-color="#818CF8" stop-opacity="0.5"/>
-      <stop offset="100%" stop-color="#3DDC97" stop-opacity="0.9"/>
+    <linearGradient id="sd-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#12304a"/><stop offset="1" stop-color="#070b12"/>
     </linearGradient>
-    <linearGradient id="sd-upper" x1="16" y1="14" x2="46" y2="31" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#E0F2FE"/>
-      <stop offset="45%" stop-color="#38BDF8"/>
-      <stop offset="100%" stop-color="#818CF8"/>
-    </linearGradient>
-    <linearGradient id="sd-lower" x1="18" y1="50" x2="48" y2="32" gradientUnits="userSpaceOnUse">
-      <stop offset="0%" stop-color="#38BDF8"/>
-      <stop offset="55%" stop-color="#3DDC97"/>
-      <stop offset="100%" stop-color="#A7F3D0"/>
+    <linearGradient id="sd-line" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2dd4ff"/><stop offset="1" stop-color="#3ddc97"/>
     </linearGradient>
   </defs>
-  <rect x="2.5" y="2.5" width="59" height="59" rx="17" fill="url(#sd-bg)" stroke="url(#sd-rim)" stroke-width="2.2"/>
-  <path d="M16 23.4C16 17.1 21.4 14.4 29.8 14.4H46L40.6 21.4H27.8C25 21.4 23.7 22.4 23.7 24C23.7 25.6 25.3 26.4 29.1 27L35.5 28L31 31.4L22.7 29.9C17.9 29 16 26.9 16 23.4Z" fill="url(#sd-upper)"/>
-  <path d="M48 40.6C48 46.9 42.6 49.6 34.2 49.6H18L23.4 42.6H36.2C39 42.6 40.3 41.6 40.3 40C40.3 38.4 38.7 37.6 34.9 37L28.5 36L33 32.6L41.3 34.1C46.1 35 48 37.1 48 40.6Z" fill="url(#sd-lower)"/>
-  <path d="M47.7 11.5L51.8 15.6L47.7 19.7L43.6 15.6Z" fill="#3DDC97"/>
+  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)"/>
+  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="#a4c1dd" stroke-opacity=".22" stroke-width="1.5"/>
+  <path d="M46 20 H27 a7 7 0 0 0 0 14 H37 a7 7 0 0 1 0 14 H17" fill="none" stroke="url(#sd-line)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="46" cy="20" r="7.5" fill="#3ddc97" fill-opacity=".18"/>
+  <circle cx="46" cy="20" r="4.2" fill="#3ddc97"/>
 </svg>

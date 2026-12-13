@@ -5,15 +5,34 @@ import type { Verdict } from "../types/market";
 
 export function BrandLogo({
   compact = false,
+  size = "header",
   onClick,
 }: {
   compact?: boolean;
+  size?: "header" | "footer";
   onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
+  const iconPx = size === "footer" ? 24 : 32;
   return (
-    <a className={`brand ${compact ? "brand-compact" : ""}`} href="#market-overview" onClick={onClick}>
-      <span className="brand-mark" aria-hidden="true">
-        <img src="/brand-mark.png" alt="" width="40" height="40" className="brand-mark-img" decoding="async" />
+    <a className={`brand ${compact ? "brand-compact" : ""} ${size === "footer" ? "brand-footer" : ""}`} href="#market-overview" onClick={onClick}>
+      <span className="brand-mark-svg" aria-hidden="true">
+        <svg viewBox="0 0 64 64" width={iconPx} height={iconPx} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="sd-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#12304a" />
+              <stop offset="1" stopColor="#070b12" />
+            </linearGradient>
+            <linearGradient id="sd-line" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#2dd4ff" />
+              <stop offset="1" stopColor="#3ddc97" />
+            </linearGradient>
+          </defs>
+          <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)" />
+          <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="#a4c1dd" strokeOpacity=".22" strokeWidth="1.5" />
+          <path d="M46 20 H27 a7 7 0 0 0 0 14 H37 a7 7 0 0 1 0 14 H17" fill="none" stroke="url(#sd-line)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle className="sd-node-pulse" cx="46" cy="20" r="7.5" fill="#3ddc97" fillOpacity=".18" />
+          <circle cx="46" cy="20" r="4.2" fill="#3ddc97" />
+        </svg>
       </span>
       {!compact && (
         <span className="brand-lockup">
@@ -148,10 +167,40 @@ export function NavIcon({ name, size = 16 }: { name: NavIconName; size?: number 
 }
 
 export function OwnerCrest({ initials, variant = "primary" }: { initials: "VP" | "VT"; variant?: "primary" | "secondary" }) {
-  const src = initials === "VP" ? "/crest-vp.png" : "/crest-vt.png";
   return (
     <span className={`owner-crest owner-crest-${variant}`} aria-hidden="true">
-      <img src={src} alt="" width="64" height="64" className="owner-crest-img" loading="lazy" decoding="async" />
+      {initials === "VP" ? (
+        <svg viewBox="0 0 96 96" width="72" height="72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="vp-g" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#2dd4ff" />
+              <stop offset="1" stopColor="#7c5cff" />
+            </linearGradient>
+          </defs>
+          <circle cx="48" cy="48" r="44" fill="#0d1724" />
+          <circle cx="48" cy="48" r="44" fill="none" stroke="url(#vp-g)" strokeWidth="3" strokeLinecap="round" strokeDasharray="230 46" transform="rotate(-70 48 48)" />
+          <circle cx="48" cy="48" r="36" fill="none" stroke="#a4c1dd" strokeOpacity=".15" />
+          <circle cx="82" cy="26" r="4" fill="#7c5cff" />
+          <text x="48" y="58" textAnchor="middle" fontFamily="Sora, Inter Variable, system-ui, sans-serif" fontWeight="700" fontSize="30" letterSpacing="-1" fill="#eef4fa">
+            VP
+          </text>
+        </svg>
+      ) : (
+        <svg viewBox="0 0 96 96" width="72" height="72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <linearGradient id="vt-g" x1="8" y1="4" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#3ddc97" />
+              <stop offset="1" stopColor="#2dd4ff" />
+            </linearGradient>
+          </defs>
+          <path d="M48 4 L88 26 V70 L48 92 L8 70 V26 Z" fill="#0d1724" stroke="url(#vt-g)" strokeWidth="3" strokeLinejoin="round" />
+          <path d="M48 14 L79 31 V65 L48 82 L17 65 V31 Z" fill="none" stroke="#a4c1dd" strokeOpacity=".14" />
+          <path d="M48 4 V14 M88 26 L79 31 M88 70 L79 65 M48 92 V82 M8 70 L17 65 M8 26 L17 31" stroke="url(#vt-g)" strokeWidth="2" strokeLinecap="round" />
+          <text x="48" y="58" textAnchor="middle" fontFamily="Sora, Inter Variable, system-ui, sans-serif" fontWeight="700" fontSize="30" letterSpacing="-1" fill="#eef4fa">
+            VT
+          </text>
+        </svg>
+      )}
     </span>
   );
 }

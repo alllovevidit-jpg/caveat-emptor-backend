@@ -57,9 +57,9 @@ function layout({ title, desc, path: p, body, jsonld }) {
   const url = `${SITE}${p}`;
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}">
-<meta name="theme-color" content="#070b12"><link rel="icon" type="image/png" href="/brand-mark.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}">
-<meta name="twitter:card" content="summary"><style>${CSS}</style>
+<meta name="theme-color" content="#070b12"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta property="og:type" content="website"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script></head>
 <body><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a></p></footer></main></body></html>`;
 }

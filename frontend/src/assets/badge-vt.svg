@@ -1,0 +1,8 @@
+<svg viewBox="0 0 96 96" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VT">
+  <defs><linearGradient id="vt-g" x1="8" y1="4" x2="88" y2="92" gradientUnits="userSpaceOnUse">
+    <stop offset="0" stop-color="#3ddc97"/><stop offset="1" stop-color="#2dd4ff"/></linearGradient></defs>
+  <path d="M48 4 L88 26 V70 L48 92 L8 70 V26 Z" fill="#0d1724" stroke="url(#vt-g)" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M48 14 L79 31 V65 L48 82 L17 65 V31 Z" fill="none" stroke="#a4c1dd" stroke-opacity=".14"/>
+  <path d="M48 4 V14 M88 26 L79 31 M88 70 L79 65 M48 92 V82 M8 70 L17 65 M8 26 L17 31" stroke="url(#vt-g)" stroke-width="2" stroke-linecap="round"/>
+  <text x="48" y="58" text-anchor="middle" font-family="Sora, Inter, system-ui, sans-serif" font-weight="700" font-size="30" letter-spacing="-1" fill="#eef4fa">VT</text>
+</svg>
