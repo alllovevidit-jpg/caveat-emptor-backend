@@ -1,7 +1,6 @@
 import type React from "react";
 import { useAnimatedNumber } from "../hooks/useMotion";
 import { dirClass, dirOf, fmtDirPct, fmtNum, istTimestamp } from "../lib/format";
-import { EVIDENCE_LABEL } from "../lib/quant";
 import type { Evidence, FeedState } from "../types/market";
 
 export function MarketPulse({
@@ -11,9 +10,6 @@ export function MarketPulse({
   avg,
   total,
   growth,
-  sells,
-  scored,
-  evidence,
   feed,
   onNavigateMarket,
 }: {
@@ -23,9 +19,9 @@ export function MarketPulse({
   avg: number | null;
   total: number;
   growth: number;
-  sells: number;
-  scored: number;
-  evidence: Evidence;
+  sells?: number;
+  scored?: number;
+  evidence?: Evidence;
   feed: FeedState;
   onNavigateMarket?: (e: React.MouseEvent<HTMLAnchorElement>, id: string) => void;
 }) {
@@ -36,8 +32,6 @@ export function MarketPulse({
   const animAdv = Math.round(useAnimatedNumber(advances));
   const animDec = Math.round(useAnimatedNumber(declines));
   const animGrowth = Math.round(useAnimatedNumber(growth));
-  const animSells = Math.round(useAnimatedNumber(sells));
-  const animScored = Math.round(useAnimatedNumber(scored));
   const animAvg = useAnimatedNumber(avg ?? 0);
 
   const mood =
@@ -62,20 +56,17 @@ export function MarketPulse({
         : "SESSION BREADTH · LIVE";
 
   const quoteTs = feed.lastQuoteAt || feed.updatedAt;
-  const freshnessFootnote = !feed.marketOpen
-    ? quoteTs > 0
-      ? `last session close (${istTimestamp(quoteTs)} IST)`
-      : "market closed"
-    : feed.freshness === "stale"
-      ? "stale quotes (refresh failing)"
-      : feed.delayed
-        ? "delayed quotes (Yahoo fallback)"
-        : feed.source === "fyers"
-          ? "Fyers live + polled"
-          : "NSE polled near real-time";
+  const sourceShort = feed.source === "fyers" ? "Fyers" : feed.source === "yahoo" ? "Yahoo" : feed.source === "nse" ? "NSE" : "Feed";
+  const readingAsOf = quoteTs > 0 ? `as of ${istTimestamp(quoteTs)} IST · ${sourceShort}` : "awaiting feed";
 
   const advPct = fmtNum((advances / sum) * 100, 1);
   const decPct = fmtNum((declines / sum) * 100, 1);
+  const avgDir = avg === null ? "flat" : dirOf(avg);
+
+  const breadthCaption =
+    live > 0
+      ? `${fmtNum(advances)} of ${fmtNum(live)} priced stocks are up today`
+      : `Waiting for quotes across ${fmtNum(total)} stocks`;
 
   return (
     <section className="pulse reveal" id="market-overview" aria-label="Market breadth">
@@ -83,7 +74,7 @@ export function MarketPulse({
         <div className="hero-copy">
           <div className="pulse-kicker">
             <span className={`hero-kicker-dot ${!feed.marketOpen ? "dot-closed" : feed.freshness === "stale" ? "dot-stale" : ""}`} />
-            SIGNALDESK <span>·</span> INDIA EQUITIES
+            SIGNALDESK · INDIA EQUITIES
           </div>
           <h1 className="hero-title">
             Read the market.
@@ -102,9 +93,13 @@ export function MarketPulse({
             >
               Explore NIFTY 500 <span aria-hidden="true">↓</span>
             </a>
-            <span className="hero-footnote">
-              Research only · {EVIDENCE_LABEL[evidence]} · {freshnessFootnote}
-            </span>
+            <a
+              className="btn btn-ghost"
+              href="#data-methodology"
+              onClick={onNavigateMarket ? (e) => onNavigateMarket(e, "data-methodology") : undefined}
+            >
+              How is this calculated?
+            </a>
           </div>
         </div>
 
@@ -116,13 +111,13 @@ export function MarketPulse({
             </span>
           </div>
           <div className="pulse-mood">{mood}</div>
-          <span className="muted small">
-            {live > 0 ? `${advPct}% advancing vs ${decPct}% declining` : "Connecting to quote feed"}
+          <span className="muted small num">
+            {live > 0 ? `${advPct}% advancing · ${decPct}% declining` : "Connecting to quote feed"}
           </span>
           <div className="hero-reading-rule" />
           <div className="hero-average">
-            <span className="muted small">Universe average move</span>
-            <span className={`pulse-avg-val ${avg === null ? "" : dirClass(dirOf(avg))}`}>
+            <span className="hero-reading-asof">{readingAsOf}</span>
+            <span className={`pulse-avg-val ${avg === null ? "" : dirClass(avgDir)}`}>
               {avg === null ? "—" : fmtDirPct(animAvg)}
             </span>
           </div>
@@ -142,25 +137,23 @@ export function MarketPulse({
 
       <div className="pulse-stats">
         <span className="pulse-stat txt-up">
+          <span aria-hidden="true">▲ </span>
           <b>{fmtNum(animAdv)}</b> advancing
         </span>
+        <span className="pulse-stat txt-flat">
+          <span aria-hidden="true">– </span>
+          <b>{fmtNum(unchanged)}</b> unchanged
+        </span>
         <span className="pulse-stat txt-down">
+          <span aria-hidden="true">▼ </span>
           <b>{fmtNum(animDec)}</b> declining
         </span>
         <span className="pulse-sep" aria-hidden="true" />
         <span className="pulse-stat txt-cyan">
           <b>{fmtNum(animGrowth)}</b> momentum setups
         </span>
-        <span className="pulse-stat txt-down">
-          <b>{fmtNum(animSells)}</b> sell alerts
-        </span>
-        <span className="pulse-stat muted">
-          <b>{fmtNum(animScored)}</b> scored
-        </span>
       </div>
-      <p className="hero-methodology">
-        Rule-based technical scores reflect recent price action, not predictions. Review the Signal Track Record before relying on any label.
-      </p>
+      <p className="hero-methodology num">{breadthCaption}</p>
     </section>
   );
 }

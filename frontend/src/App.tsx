@@ -17,9 +17,9 @@ import { StockTable, Tile } from "./components/StockCards";
 import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
-import { lookupSymbol, useBacktest, useMarketSocket, WS_URL } from "./hooks/useMarketSocket";
+import { IS_LOCAL_HOST, lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
 import { usePersistentState, useScrollReveal } from "./hooks/useMotion";
-import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, tickerOf } from "./lib/format";
+import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, istTimestamp, tickerOf } from "./lib/format";
 import {
   average,
   computeSignal,
@@ -82,7 +82,7 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
 function SignalDeskApp() {
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
   const customKeys = useMemo(() => custom.map((c) => c.symbol), [custom]);
-  const { quotes, analytics, universe, status, waking, feed, ingestExternal, track } = useMarketSocket(customKeys);
+  const { quotes, analytics, universe, status, waking, feed, ingestExternal, track, retry } = useMarketSocket(customKeys);
   const { data: backtest, error: btError } = useBacktest();
 
   const [holdings, setHoldings] = usePersistentState<Holding[]>(LS_HOLDINGS, []);
@@ -104,6 +104,9 @@ function SignalDeskApp() {
   const [selected, setSelected] = useState<string | null>(null);
   const [showPortfolio, setShowPortfolio] = useState(false);
   const [now, setNow] = useState(() => Date.now());
+  const [waitElapsedSec, setWaitElapsedSec] = useState(0);
+  const [hasHadData, setHasHadData] = useState(false);
+  const [loadAnnouncement, setLoadAnnouncement] = useState("");
   const [activeChapter, setActiveChapter] = useState<"overview" | "market" | "evidence" | "about">("overview");
   const headerHeightRef = useRef<number>(96);
 
@@ -514,6 +517,22 @@ function SignalDeskApp() {
   }, [selected, stepSelected]);
 
   const trackedCount = feed.universeCount > 0 ? feed.universeCount : baseUniverse.length;
+  const lastGoodTs = feed.lastQuoteAt || feed.updatedAt;
+  const isColdStartWaking = stats.priced === 0 && waitElapsedSec >= 10;
+
+  useEffect(() => {
+    if (stats.priced > 0) {
+      const id = requestAnimationFrame(() => {
+        if (!hasHadData) {
+          setHasHadData(true);
+          setLoadAnnouncement(`Market data loaded: ${fmtNum(stats.priced)} of ${fmtNum(trackedCount)} stocks priced.`);
+        }
+      });
+      return () => cancelAnimationFrame(id);
+    }
+    const timer = window.setInterval(() => setWaitElapsedSec((s) => s + 1), 1000);
+    return () => window.clearInterval(timer);
+  }, [stats.priced, hasHadData, trackedCount]);
   const evidence = evidenceOf(backtest);
   const filtersActive = tab !== "all" || group !== "All" || sort !== "default" || query.trim() !== "";
 
@@ -537,12 +556,28 @@ function SignalDeskApp() {
         onToggleColorBlind={() => setColorBlind((prev) => !prev)}
       />
 
-      {status === "offline" && (
+      {status === "offline" && hasHadData && (
+        <div className="notice notice-warn" role="status">
+          <span className="status-icon" aria-hidden="true">⚠</span>
+          <span>
+            Reconnecting… Showing last good values{lastGoodTs > 0 ? ` as of ${istTimestamp(lastGoodTs)} IST` : ""}.
+          </span>
+          <button type="button" className="alert-btn" onClick={retry}>
+            Retry
+          </button>
+        </div>
+      )}
+
+      {status === "offline" && !hasHadData && waitElapsedSec >= 1 && (
         <div className="notice" role="status">
           <span className="status-icon" aria-hidden="true">⊗</span>
           <span>
-            Connection lost{WS_URL.includes("onrender.com") ? " (backend may be asleep on free tier)" : ""}. Retrying automatically…
+            Unable to reach the market data server.{" "}
+            {IS_LOCAL_HOST ? "Start local backend with: uvicorn app.live_main:app --port 8000." : "Retrying automatically…"}
           </span>
+          <button type="button" className="alert-btn" onClick={retry}>
+            Retry
+          </button>
         </div>
       )}
 
@@ -639,7 +674,10 @@ function SignalDeskApp() {
             </div>
           </aside>
 
-          <section className="center" aria-label="Stock screener">
+          <section className="center" aria-label="Stock screener" aria-busy={stats.priced === 0}>
+            <div className="sr-only" aria-live="polite">
+              {loadAnnouncement}
+            </div>
             <div className="controls reveal">
               <div className="tabs" role="tablist" aria-label="Signal filter">
                 <button
@@ -744,10 +782,24 @@ function SignalDeskApp() {
               </div>
             )}
 
-            {visible.length === 0 ? (
+            {isColdStartWaking ? (
+              <div className="cold-start-card" role="status" aria-busy="true">
+                <p className="cold-start-title">Waking the data server. The first load can take up to a minute.</p>
+                <p className="muted small num">Elapsed: {waitElapsedSec}s</p>
+                {IS_LOCAL_HOST && (
+                  <p className="muted small">Local dev hint: uvicorn app.live_main:app --port 8000</p>
+                )}
+                {waitElapsedSec >= 60 && (
+                  <button type="button" className="btn btn-accent" onClick={retry}>
+                    Retry
+                  </button>
+                )}
+              </div>
+            ) : visible.length === 0 ? (
               <div className="empty">
-                No stocks match the current filter.{" "}
+                No stocks match {query.trim() ? `'${query.trim()}'` : "the current filters"}.{" "}
                 <button
+                  type="button"
                   className="link"
                   onClick={() => {
                     setTab("all");

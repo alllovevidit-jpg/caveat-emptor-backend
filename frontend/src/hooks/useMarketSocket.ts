@@ -64,7 +64,11 @@ export async function apiGet<T>(path: string): Promise<T> {
   try {
     resp = await fetch(`${API_BASE}${path}`, { headers: API_KEY ? { "X-API-Key": API_KEY } : {} });
   } catch {
-    throw new Error("Could not reach the backend. Check that uvicorn is running.");
+    throw new Error(
+      IS_LOCAL_HOST
+        ? "Could not reach the backend. Check that uvicorn is running."
+        : "Could not reach the data server. Please try again shortly."
+    );
   }
   if (!resp.ok) {
     let detail = `The backend returned an error (${resp.status}).`;
@@ -90,6 +94,8 @@ export function useMarketSocket(customKeys: string[]) {
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [waking, setWaking] = useState<boolean>(!IS_LOCAL_HOST);
   const [feed, setFeed] = useState<FeedState>(INITIAL_FEED);
+  const [reconnectSeq, setReconnectSeq] = useState(0);
+  const retry = useCallback(() => setReconnectSeq((n) => n + 1), []);
   const pending = useRef<Record<string, Quote>>({});
   const wsRef = useRef<WebSocket | null>(null);
   const customRef = useRef<string[]>(customKeys);
@@ -350,9 +356,9 @@ export function useMarketSocket(customKeys: string[]) {
       if (marketOpenTimer) clearTimeout(marketOpenTimer);
       ws?.close();
     };
-  }, [ingestWire, mergeAnalytics]);
+  }, [ingestWire, mergeAnalytics, reconnectSeq]);
 
-  return { quotes, analytics, universe, status, waking, feed, ingestExternal, track };
+  return { quotes, analytics, universe, status, waking, feed, ingestExternal, track, retry };
 }
 
 export function useBacktest(): { data: Backtest | null; error: string } {

@@ -219,7 +219,7 @@ export function DataHealthPanel({
       : "Closed";
 
   return (
-    <section className="panel reveal">
+    <section className="panel reveal" id="data-methodology">
       <h2 className="panel-title">Data &amp; methodology</h2>
       <ul className="health">
         <li>
