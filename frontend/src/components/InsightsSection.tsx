@@ -58,6 +58,7 @@ export function SectorBars({
               <button
                 className={`sbar ${activeGroup === i.name ? "sbar-active" : ""}`}
                 onClick={() => onPick(i.name)}
+                aria-label={`${i.name}: ${i.avg === null ? "no data" : fmtDirPct(i.avg)}, ${i.count} constituents`}
                 title={`${i.name} (${i.count} constituents) — click to filter`}
               >
                 <span className="sbar-name">{i.name}</span>

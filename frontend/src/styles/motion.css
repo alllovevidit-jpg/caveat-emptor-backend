@@ -132,7 +132,8 @@
   animation: shimmer 1.2s ease-in-out infinite;
 }
 
-.skel {
+.skel,
+.chart-skeleton {
   animation: shimmer 1.2s ease-in-out infinite;
 }
 
@@ -175,7 +176,8 @@
   }
 
   .shimmer,
-  .skel {
+  .skel,
+  .chart-skeleton {
     animation: none;
     opacity: 0.65;
   }

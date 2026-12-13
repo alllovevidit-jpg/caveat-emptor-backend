@@ -95,14 +95,15 @@ export function StockDrawer({
 }: DrawerProps) {
   const live = Boolean(quote);
   const dir = dirOf(quote?.changePct ?? 0);
-  const up = dir !== "down";
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
   type Range = "1d" | "1w" | "1m";
   const [picked, setSpan] = useState<Range | null>(null);
+  const [showData, setShowData] = useState(false);
   const span: Range = picked ?? (hist.length >= 2 ? "1m" : "1d");
   const rangeDays = span === "1w" ? 5 : 22;
   const shownHist = useMemo(() => (span === "1d" ? hist : hist.slice(-rangeDays)), [hist, span, rangeDays]);
   const effective: ChartMode = span === "1d" || hist.length < 2 ? "live" : "hist";
+  const rangeLabel = effective === "live" ? "live session" : span === "1w" ? "1 week" : "1 month";
   const stopLevel = row ? row.stopPrice : signal?.stop ?? null;
 
   const range = quote && quote.high > quote.low ? (quote.ltp - quote.low) / (quote.high - quote.low) : 0.5;
@@ -208,23 +209,66 @@ export function StockDrawer({
             </section>
           )}
 
-          <div className="seg seg-small" role="group" aria-label="Chart range">
-            <button className={effective === "live" ? "seg-on" : ""} onClick={() => setSpan("1d")} title="Live ticks since this page opened">
-              1D
-            </button>
-            <button className={effective === "hist" && span === "1w" ? "seg-on" : ""} onClick={() => setSpan("1w")} disabled={hist.length < 2}>
-              1W
-            </button>
-            <button className={effective === "hist" && span === "1m" ? "seg-on" : ""} onClick={() => setSpan("1m")} disabled={hist.length < 2}>
-              1M
+          <div className="chart-controls-row">
+            <div className="seg seg-small" role="group" aria-label="Chart range">
+              <button
+                type="button"
+                className={effective === "live" ? "seg-on" : ""}
+                aria-pressed={effective === "live"}
+                onClick={() => setSpan("1d")}
+                title="Live ticks since this page opened"
+              >
+                1D
+              </button>
+              <button
+                type="button"
+                className={effective === "hist" && span === "1w" ? "seg-on" : ""}
+                aria-pressed={effective === "hist" && span === "1w"}
+                onClick={() => setSpan("1w")}
+                disabled={hist.length < 2}
+              >
+                1W
+              </button>
+              <button
+                type="button"
+                className={effective === "hist" && span === "1m" ? "seg-on" : ""}
+                aria-pressed={effective === "hist" && span === "1m"}
+                onClick={() => setSpan("1m")}
+                disabled={hist.length < 2}
+              >
+                1M
+              </button>
+            </div>
+            <button
+              type="button"
+              className="btn btn-ghost chart-data-btn"
+              aria-expanded={showData}
+              onClick={() => setShowData((v) => !v)}
+            >
+              {showData ? "Hide data" : "View data"}
             </button>
           </div>
-          <PriceChart symbolKey={stock.symbol} mode={effective} hist={shownHist} up={up} stop={stopLevel} />
+          <PriceChart
+            symbolKey={stock.symbol}
+            stockName={stock.name}
+            rangeLabel={rangeLabel}
+            mode={effective}
+            hist={shownHist}
+            totalHistCount={hist.length}
+            stop={stopLevel}
+            stopLabel={row ? "Trailing stop (3.5%)" : "Suggested stop (−5%)"}
+            target={signal?.target ?? null}
+            sma50={ana?.sma50 ?? null}
+            showData={showData}
+          />
+          {effective === "hist" && hist.length > 0 && hist.length < 20 && (
+            <p className="muted small chart-note">Not enough history yet (needs 20 daily candles).</p>
+          )}
           <p className="muted small chart-note">
             {stopLevel !== null
               ? row
-                ? `Red dashed line: your 3.5% trailing stop at ${fmtCurrency(stopLevel)}.`
-                : `Red dashed line: suggested stop at ${fmtCurrency(stopLevel)}, ${signal?.stopBasis}.`
+                ? `Dashed stop line: your 3.5% trailing stop at ${fmtCurrency(stopLevel)}.`
+                : `Dashed stop line: suggested stop at ${fmtCurrency(stopLevel)}, ${signal?.stopBasis}.`
               : "A stop-loss line appears once price history is loaded."}
             {effective === "live" && live && !feed.marketOpen ? " The market is closed, so the live chart fills in after 9:15 IST." : ""}
           </p>

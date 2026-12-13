@@ -1,4 +1,4 @@
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { subscribeChart, tickHistory, type ChartPoint } from "../lib/chartBus";
 import { fmtCurrency, fmtDirPct, fmtINR, fmtNum, IST_OFFSET } from "../lib/format";
 
@@ -6,29 +6,140 @@ export type ChartMode = "live" | "hist";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
+function formatPointDate(t: number, mode: ChartMode): string {
+  const iso = new Date(t * 1000).toISOString();
+  return mode === "live" ? iso.slice(11, 19) : `${iso.slice(8, 10)} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+}
+
 export const PriceChart = memo(function PriceChart({
   symbolKey,
+  stockName,
+  rangeLabel,
   mode,
   hist,
-  up,
+  totalHistCount,
   stop,
+  stopLabel = "Stop",
+  target = null,
+  sma50 = null,
+  showData = false,
+  loading = false,
+  error = null,
+  onRetry,
 }: {
   symbolKey: string;
+  stockName: string;
+  rangeLabel: string;
   mode: ChartMode;
   hist: [number, number][];
-  up: boolean;
+  totalHistCount: number;
   stop: number | null;
+  stopLabel?: string;
+  target?: number | null;
+  sma50?: number | null;
+  showData?: boolean;
+  loading?: boolean;
+  error?: string | null;
+  onRetry?: () => void;
 }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stopRef = useRef<number | null>(stop);
+  const targetRef = useRef<number | null>(target);
+  const sma50Ref = useRef<number | null>(sma50);
   const scheduleRef = useRef<() => void>(() => undefined);
+  const focusIdxRef = useRef<number | null>(null);
+
   useLayoutEffect(() => {
     stopRef.current = stop;
-  }, [stop]);
-  const [hasData, setHasData] = useState<boolean>(() =>
-    mode === "live" ? (tickHistory.get(symbolKey)?.length ?? 0) > 0 : hist.length > 1
+    targetRef.current = target;
+    sma50Ref.current = sma50;
+  }, [stop, target, sma50]);
+
+  const [liveTicks, setLiveTicks] = useState<ChartPoint[]>(() => tickHistory.get(symbolKey) ?? []);
+  const [announcement, setAnnouncement] = useState("");
+
+  useEffect(() => {
+    if (mode !== "live") return;
+    const syncId = requestAnimationFrame(() => {
+      setLiveTicks([...(tickHistory.get(symbolKey) ?? [])]);
+    });
+    const unsub = subscribeChart(symbolKey, () => {
+      setLiveTicks([...(tickHistory.get(symbolKey) ?? [])]);
+      scheduleRef.current();
+    });
+    return () => {
+      cancelAnimationFrame(syncId);
+      unsub();
+    };
+  }, [symbolKey, mode]);
+
+  const pts: ChartPoint[] = useMemo(
+    () => (mode === "live" ? liveTicks : hist.map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))),
+    [mode, liveTicks, hist]
   );
+
+  const hasEnoughHistory = mode === "live" || totalHistCount >= 20;
+  const hasData = mode === "live" ? pts.length > 0 : pts.length > 1;
+
+  const summaryText = useMemo(() => {
+    if (!hasData) {
+      return mode === "live"
+        ? `${stockName} live price chart, waiting for ticks`
+        : `${stockName} price chart, not enough history yet`;
+    }
+    const first = pts[0];
+    const last = pts[pts.length - 1];
+    let hiPt = first;
+    let loPt = first;
+    for (const p of pts) {
+      if (p.value > hiPt.value) hiPt = p;
+      if (p.value < loPt.value) loPt = p;
+    }
+    const pct = first.value > 0 ? ((last.value - first.value) / first.value) * 100 : 0;
+    return `${stockName} price, ${rangeLabel}, from ${fmtCurrency(first.value)} to ${fmtCurrency(last.value)}, ${fmtDirPct(pct)}, high ${fmtCurrency(hiPt.value)} on ${formatPointDate(hiPt.time, mode)}, low ${fmtCurrency(loPt.value)} on ${formatPointDate(loPt.time, mode)}`;
+  }, [hasData, mode, pts, rangeLabel, stockName]);
+
+  const announcePoint = useCallback(
+    (idx: number | null) => {
+      if (idx === null || !pts[idx]) {
+        setAnnouncement("");
+        return;
+      }
+      const p = pts[idx];
+      const deltaPct = pts[0]?.value > 0 ? ((p.value / pts[0].value) - 1) * 100 : 0;
+      setAnnouncement(`${formatPointDate(p.time, mode)}: close ${fmtCurrency(p.value)}, ${fmtDirPct(deltaPct)}`);
+    },
+    [mode, pts]
+  );
+
+  const handleCanvasKeyDown = (e: React.KeyboardEvent<HTMLCanvasElement>) => {
+    if (pts.length === 0) return;
+    let next = focusIdxRef.current;
+    if (e.key === "ArrowRight") {
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 1;
+      next = next === null ? pts.length - 1 : Math.min(pts.length - 1, next + step);
+    } else if (e.key === "ArrowLeft") {
+      e.preventDefault();
+      const step = e.shiftKey ? 10 : 1;
+      next = next === null ? pts.length - 1 : Math.max(0, next - step);
+    } else if (e.key === "Home") {
+      e.preventDefault();
+      next = 0;
+    } else if (e.key === "End") {
+      e.preventDefault();
+      next = pts.length - 1;
+    } else if (e.key === "Escape" && next !== null) {
+      e.preventDefault();
+      next = null;
+    } else {
+      return;
+    }
+    focusIdxRef.current = next;
+    announcePoint(next);
+    scheduleRef.current();
+  };
 
   useEffect(() => {
     const wrap = wrapRef.current;
@@ -37,21 +148,20 @@ export const PriceChart = memo(function PriceChart({
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    const styles = getComputedStyle(document.documentElement);
-    const readTone = () => {
+    const readPalette = () => {
       const s = getComputedStyle(document.documentElement);
-      const upC = s.getPropertyValue("--up").trim() || "#3ddc97";
-      const downC = s.getPropertyValue("--down").trim() || "#ff5d5d";
-      const c = up ? upC : downC;
       return {
-        color: c,
-        downColor: downC,
-        bg: s.getPropertyValue("--bg").trim() || "#070b12",
+        accent: s.getPropertyValue("--accent").trim() || "#38bdf8",
+        up: s.getPropertyValue("--up").trim() || "#3ddc97",
+        down: s.getPropertyValue("--down").trim() || "#ff5d5d",
+        soft: s.getPropertyValue("--text-soft").trim() || "#cbd5e1",
         muted: s.getPropertyValue("--muted").trim() || "#94a7ba",
+        bg: s.getPropertyValue("--bg").trim() || "#070b12",
+        surface2: s.getPropertyValue("--surface-2").trim() || "#132235",
       };
     };
-    let tone = readTone();
-    void styles;
+    let pal = readPalette();
+
     const padL = 12;
     const padR = 84;
     const padT = 18;
@@ -64,14 +174,6 @@ export const PriceChart = memo(function PriceChart({
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const drawStartedAt = performance.now();
     const introMs = reducedMotion ? 0 : 420;
-
-    const points = (): ChartPoint[] =>
-      mode === "live" ? tickHistory.get(symbolKey) ?? [] : hist.map(([t, v]) => ({ time: t + IST_OFFSET, value: v }));
-
-    const label = (t: number): string => {
-      const iso = new Date(t * 1000).toISOString();
-      return mode === "live" ? iso.slice(11, 19) : `${iso.slice(8, 10)} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
-    };
 
     const draw = () => {
       raf = 0;
@@ -89,9 +191,10 @@ export const PriceChart = memo(function PriceChart({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const pts = points();
       if (pts.length === 0) return;
       const stopLevel = stopRef.current;
+      const targetLevel = targetRef.current;
+      const sma50Level = sma50Ref.current;
 
       const elapsed = performance.now() - drawStartedAt;
       const rawT = introMs > 0 ? Math.min(1, elapsed / introMs) : 1;
@@ -120,7 +223,7 @@ export const PriceChart = memo(function PriceChart({
       const X = (t: number) => padL + ((t - t0) / (t1 - t0)) * pw;
       const Y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * ph;
 
-      // Subtle dashed price grid lines
+      // Grid lines (8% white) + 12px secondary axis labels
       ctx.font = "12px 'Inter Variable', system-ui, sans-serif";
       ctx.lineWidth = 1;
       ctx.textBaseline = "middle";
@@ -131,17 +234,17 @@ export const PriceChart = memo(function PriceChart({
         const y = Math.round(Y(v)) + 0.5;
         ctx.save();
         ctx.setLineDash([3, 4]);
-        ctx.strokeStyle = "rgba(148,163,184,0.12)";
+        ctx.strokeStyle = "rgba(255,255,255,0.08)";
         ctx.beginPath();
         ctx.moveTo(padL, y);
         ctx.lineTo(w - padR, y);
         ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = "#94A3B8";
+        ctx.fillStyle = pal.muted;
         ctx.fillText(fmtNum(v, decimals), w - padR + 8, y);
       }
 
-      // Clipped reveal sweep for crisp draw-in without axis jitter
+      // Clipped reveal sweep for price line (1.75px cyan accent)
       const clipWidth = padL + pw * revealProgress + 2;
       ctx.save();
       ctx.beginPath();
@@ -155,8 +258,8 @@ export const PriceChart = memo(function PriceChart({
         if (i === 0) ctx.moveTo(x, y);
         else ctx.lineTo(x, y);
       });
-      ctx.strokeStyle = tone.color;
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = pal.accent;
+      ctx.lineWidth = 1.75;
       ctx.lineJoin = "round";
       ctx.lineCap = "round";
       ctx.stroke();
@@ -164,59 +267,65 @@ export const PriceChart = memo(function PriceChart({
       ctx.lineTo(X(t0), padT + ph);
       ctx.closePath();
       const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
-      grad.addColorStop(0, `${tone.color}38`);
-      grad.addColorStop(1, `${tone.color}00`);
+      grad.addColorStop(0, `${pal.accent}2e`);
+      grad.addColorStop(1, `${pal.accent}00`);
       ctx.fillStyle = grad;
       ctx.fill();
       ctx.restore();
 
-      // Stop-loss line
-      if (stopLevel !== null && stopLevel > 0) {
-        const sy = Y(stopLevel);
+      const drawOverlay = (val: number | null, color: string, dash: number[], text: string) => {
+        if (val === null || val <= 0 || val < lo || val > hi) return;
+        const oy = Y(val);
         ctx.save();
-        ctx.setLineDash([5, 5]);
-        ctx.strokeStyle = tone.downColor;
-        ctx.lineWidth = 1.4;
+        ctx.setLineDash(dash);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.5;
         ctx.beginPath();
-        ctx.moveTo(padL, sy);
-        ctx.lineTo(w - padR, sy);
+        ctx.moveTo(padL, oy);
+        ctx.lineTo(w - padR, oy);
         ctx.stroke();
         ctx.restore();
-        ctx.fillStyle = tone.downColor;
+        ctx.fillStyle = color;
         ctx.textAlign = "left";
-        ctx.fillText(`Stop ${fmtCurrency(stopLevel)}`, padL + 4, sy - 9);
-      }
+        ctx.textBaseline = "bottom";
+        ctx.fillText(text, padL + 4, Math.max(padT + 10, oy - 3));
+      };
+
+      drawOverlay(sma50Level, pal.soft, [2, 4], `SMA50 ${fmtCurrency(sma50Level ?? 0)}`);
+      drawOverlay(targetLevel, pal.up, [8, 4], `Target ${fmtCurrency(targetLevel ?? 0)}`);
+      drawOverlay(stopLevel, pal.down, [4, 4], `${stopLabel} ${fmtCurrency(stopLevel ?? 0)}`);
 
       // Time axis
-      ctx.fillStyle = tone.muted;
+      ctx.fillStyle = pal.muted;
       ctx.textBaseline = "top";
       ctx.textAlign = "left";
-      ctx.fillText(label(t0), padL, h - padB + 10);
+      ctx.fillText(formatPointDate(t0, mode), padL, h - padB + 10);
       ctx.textAlign = "center";
-      ctx.fillText(label((t0 + t1) / 2), padL + pw / 2, h - padB + 10);
+      ctx.fillText(formatPointDate((t0 + t1) / 2, mode), padL + pw / 2, h - padB + 10);
       ctx.textAlign = "right";
-      ctx.fillText(label(t1), w - padR, h - padB + 10);
+      ctx.fillText(formatPointDate(t1, mode), w - padR, h - padB + 10);
 
       // Last price marker & pill
       if (revealProgress >= 0.96) {
         const last = pts[pts.length - 1];
         const lx = X(last.time);
         const ly = Y(last.value);
-        ctx.fillStyle = tone.color;
+        ctx.fillStyle = pal.accent;
         ctx.beginPath();
-        ctx.arc(lx, ly, 3.8, 0, Math.PI * 2);
+        ctx.arc(lx, ly, 3.5, 0, Math.PI * 2);
         ctx.fill();
         ctx.beginPath();
         ctx.roundRect(w - padR + 4, ly - 10, padR - 6, 20, 5);
         ctx.fill();
-        ctx.fillStyle = tone.bg;
+        ctx.fillStyle = pal.bg;
         ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.fillText(fmtINR(last.value), w - padR + 8, ly);
       }
 
-      // Responsive crosshair tooltip
+      // Crosshair (mouse/touch hover OR keyboard focus index)
+      let activeIdx: number | null = focusIdxRef.current;
       if (hoverX !== null && hoverX >= padL && hoverX <= w - padR) {
         const target = t0 + ((hoverX - padL) / pw) * (t1 - t0);
         let a = 0;
@@ -227,7 +336,11 @@ export const PriceChart = memo(function PriceChart({
           else b = mid;
         }
         if (a > 0 && Math.abs(pts[a - 1].time - target) < Math.abs(pts[a].time - target)) a -= 1;
-        const hp = pts[a];
+        activeIdx = a;
+      }
+
+      if (activeIdx !== null && pts[activeIdx]) {
+        const hp = pts[activeIdx];
         const hx = X(hp.time);
         const hy = Y(hp.value);
         const deltaPct = pts[0].value > 0 ? ((hp.value / pts[0].value) - 1) * 100 : 0;
@@ -242,29 +355,33 @@ export const PriceChart = memo(function PriceChart({
         ctx.stroke();
         ctx.restore();
 
-        ctx.fillStyle = tone.bg;
-        ctx.strokeStyle = tone.color;
+        ctx.fillStyle = pal.bg;
+        ctx.strokeStyle = pal.accent;
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.arc(hx, hy, 4.2, 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
 
-        const text = `${fmtCurrency(hp.value)}  (${fmtDirPct(deltaPct)})  ·  ${label(hp.time)}`;
+        // Tooltip that never covers (hx, hy) and flips at edges
+        const text = `${fmtCurrency(hp.value)}  (${fmtDirPct(deltaPct)})  ·  ${formatPointDate(hp.time, mode)}`;
         ctx.font = "600 12px 'Inter Variable', system-ui, sans-serif";
         const tw = ctx.measureText(text).width + 20;
-        const bx = Math.min(Math.max(hx - tw / 2, padL), w - padR - tw);
-        ctx.fillStyle = "#1E293B";
-        ctx.strokeStyle = "rgba(148,163,184,0.35)";
+        const th = 24;
+        const bx = hx + 12 + tw <= w - padR ? hx + 12 : Math.max(padL, hx - tw - 12);
+        const by = hy - th - 10 >= 2 ? hy - th - 10 : Math.min(h - padB - th, hy + 12);
+
+        ctx.fillStyle = pal.surface2;
+        ctx.strokeStyle = "rgba(255,255,255,0.18)";
         ctx.lineWidth = 1;
         ctx.beginPath();
-        ctx.roundRect(bx, 2, tw, 22, 6);
+        ctx.roundRect(bx, by, tw, th, 6);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = "#F1F5F9";
+        ctx.fillStyle = "#eef4fa";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
-        ctx.fillText(text, bx + 10, 13);
+        ctx.fillText(text, bx + 10, by + th / 2);
       }
 
       if (rawT < 1) {
@@ -277,34 +394,34 @@ export const PriceChart = memo(function PriceChart({
     };
     scheduleRef.current = schedule;
 
-    const onMove = (e: MouseEvent) => {
-      hoverX = e.clientX - canvas.getBoundingClientRect().left;
+    const updatePointer = (clientX: number) => {
+      hoverX = clientX - canvas.getBoundingClientRect().left;
+      focusIdxRef.current = null;
       schedule();
+    };
+    const onMove = (e: MouseEvent) => updatePointer(e.clientX);
+    const onTouch = (e: TouchEvent) => {
+      if (e.touches[0]) updatePointer(e.touches[0].clientX);
     };
     const onLeave = () => {
       hoverX = null;
       schedule();
     };
+
     canvas.addEventListener("mousemove", onMove);
     canvas.addEventListener("mouseleave", onLeave);
+    canvas.addEventListener("touchstart", onTouch, { passive: true });
+    canvas.addEventListener("touchmove", onTouch, { passive: true });
+    canvas.addEventListener("touchend", onLeave);
+
     const ro = new ResizeObserver(schedule);
     ro.observe(wrap);
     const mo = new MutationObserver(() => {
-      tone = readTone();
+      pal = readPalette();
       schedule();
     });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-cb"] });
 
-    const unsubscribe =
-      mode === "live"
-        ? subscribeChart(symbolKey, () => {
-            setHasData((prev) => (prev ? prev : true));
-            schedule();
-          })
-        : () => undefined;
-
-    const initialHasData = points().length > 1 || (mode === "live" && points().length > 0);
-    const initRaf = requestAnimationFrame(() => setHasData(initialHasData));
     if (!fontsReady && "fonts" in document) {
       void document.fonts.ready.then(() => {
         if (cancelled) return;
@@ -314,30 +431,139 @@ export const PriceChart = memo(function PriceChart({
     } else {
       schedule();
     }
+
     return () => {
       cancelled = true;
-      cancelAnimationFrame(initRaf);
-      unsubscribe();
-      ro.disconnect();
-      mo.disconnect();
+      unsubscribeResize();
+      function unsubscribeResize() {
+        ro.disconnect();
+        mo.disconnect();
+      }
       canvas.removeEventListener("mousemove", onMove);
       canvas.removeEventListener("mouseleave", onLeave);
+      canvas.removeEventListener("touchstart", onTouch);
+      canvas.removeEventListener("touchmove", onTouch);
+      canvas.removeEventListener("touchend", onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [symbolKey, mode, hist, up]);
+  }, [mode, pts, stopLabel]);
 
   useEffect(() => {
     scheduleRef.current();
-  }, [stop]);
+  }, [stop, target, sma50]);
 
   return (
-    <div className="chart-wrap" ref={wrapRef}>
-      <canvas ref={canvasRef} className="chart-el" />
-      {!hasData && (
-        <div className="chart-empty">
-          {mode === "live" ? "Waiting for live ticks…" : "Price history is not loaded for this stock yet."}
+    <>
+      <div className={`chart-wrap ${loading && !hasData ? "chart-skeleton" : ""}`} ref={wrapRef} aria-busy={loading && !hasData}>
+        <canvas
+          ref={canvasRef}
+          className="chart-el"
+          tabIndex={0}
+          role="img"
+          aria-label={summaryText}
+          onKeyDown={handleCanvasKeyDown}
+        >
+          {summaryText}
+        </canvas>
+        {error ? (
+          <div className="chart-empty">
+            <span className="txt-error">
+              <span aria-hidden="true">⊗ </span>
+              {error}
+            </span>
+            {onRetry && (
+              <button type="button" className="btn btn-ghost" onClick={onRetry}>
+                Retry
+              </button>
+            )}
+          </div>
+        ) : !hasData ? (
+          <div className="chart-empty">
+            {mode === "live"
+              ? "Waiting for live ticks…"
+              : !hasEnoughHistory
+                ? "Not enough history yet (needs 20 daily candles)."
+                : "Price history is not loaded for this stock yet."}
+          </div>
+        ) : null}
+      </div>
+
+      <div className="sr-only" aria-live="polite">
+        {announcement}
+      </div>
+
+      {/* Overlay legend differentiated by line style + colour */}
+      <div className="chart-legend" aria-label="Chart line legend">
+        <span className="chart-legend-item">
+          <svg width="22" height="8" aria-hidden="true">
+            <line x1="0" y1="4" x2="22" y2="4" stroke="var(--accent)" strokeWidth="2" />
+          </svg>
+          Price
+        </span>
+        {sma50 !== null && sma50 > 0 && (
+          <span className="chart-legend-item">
+            <svg width="22" height="8" aria-hidden="true">
+              <line x1="0" y1="4" x2="22" y2="4" stroke="var(--text-soft)" strokeWidth="1.5" strokeDasharray="2 4" />
+            </svg>
+            50-day SMA
+          </span>
+        )}
+        {target !== null && target > 0 && (
+          <span className="chart-legend-item">
+            <svg width="22" height="8" aria-hidden="true">
+              <line x1="0" y1="4" x2="22" y2="4" stroke="var(--up)" strokeWidth="1.5" strokeDasharray="8 4" />
+            </svg>
+            Target (+8%)
+          </span>
+        )}
+        {stop !== null && stop > 0 && (
+          <span className="chart-legend-item">
+            <svg width="22" height="8" aria-hidden="true">
+              <line x1="0" y1="4" x2="22" y2="4" stroke="var(--down)" strokeWidth="1.5" strokeDasharray="4 4" />
+            </svg>
+            {stopLabel}
+          </span>
+        )}
+      </div>
+
+      {showData && (
+        <div className="chart-data-wrap">
+          <table className="tr-table chart-data-table">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col" className="col-num">
+                  Open
+                </th>
+                <th scope="col" className="col-num">
+                  High
+                </th>
+                <th scope="col" className="col-num">
+                  Low
+                </th>
+                <th scope="col" className="col-num">
+                  Close
+                </th>
+                <th scope="col" className="col-num">
+                  Volume
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {[...pts].reverse().map((p) => (
+                <tr key={p.time}>
+                  <td>{formatPointDate(p.time, mode)}</td>
+                  <td className="col-num">—</td>
+                  <td className="col-num">—</td>
+                  <td className="col-num">—</td>
+                  <td className="col-num">{fmtCurrency(p.value)}</td>
+                  <td className="col-num">—</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
-    </div>
+    </>
   );
 });
