@@ -15,16 +15,34 @@ Only the stdlib is imported at module level; httpx is imported lazily by the pro
 
 from __future__ import annotations
 
-import asyncio
 import logging
 import math
 import time
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
-log = logging.getLogger("marketmind.providers")
+try:
+    from .market_calendar import (
+        DEFAULT_CALENDAR,
+        IST,
+        MarketSession,
+        get_market_session,
+        is_market_open,
+        parse_nse_holidays,
+        parse_nse_market_status,
+    )
+except ImportError:  # pragma: no cover
+    from market_calendar import (  # type: ignore
+        DEFAULT_CALENDAR,
+        IST,
+        MarketSession,
+        get_market_session,
+        is_market_open,
+        parse_nse_holidays,
+        parse_nse_market_status,
+    )
 
-IST = timezone(timedelta(hours=5, minutes=30))
+log = logging.getLogger("marketmind.providers")
 
 NSE_INDEX_NAMES: Dict[str, str] = {
     "NIFTY 50": "NIFTY50",
@@ -74,15 +92,6 @@ def num(value: Any, default: float = 0.0) -> float:
         return parsed if math.isfinite(parsed) else default
     except ValueError:
         return default
-
-
-def is_market_open(now: Optional[datetime] = None) -> bool:
-    """NSE cash session: Mon-Fri 09:15-15:30 IST (exchange holidays are not modelled)."""
-    now = (now or datetime.now(IST)).astimezone(IST)
-    if now.weekday() >= 5:
-        return False
-    minutes = now.hour * 60 + now.minute
-    return 9 * 60 + 15 <= minutes <= 15 * 60 + 30
 
 
 def parse_nse_time(text: Any) -> float:
@@ -139,6 +148,7 @@ def make_daily_close_tick(
     tick = make_tick(key, close, previous_close, None, None, close, high, low, 0.0, ts)
     if tick is not None:
         tick["src"] = "yahoo"
+        tick["dc"] = True  # daily close from historical candles, not an intraday quote
     return tick
 
 
@@ -281,6 +291,10 @@ class NseProvider:
     def __init__(self) -> None:
         self._client: Any = None
         self._warmed_at = 0.0
+        self._fail_streak = 0
+        self._blocked_until = 0.0
+        self.last_error = ""
+        self.last_success_at = 0.0
 
     def _headers(self) -> Dict[str, str]:
         return {
@@ -291,41 +305,90 @@ class NseProvider:
             "Referer": f"{self.BASE}/market-data/live-equity-market",
         }
 
-    async def _ensure_client(self) -> Any:
-        if self._client is None:
-            import httpx
+    def in_cooldown(self) -> bool:
+        return time.time() < self._blocked_until
 
+    def cooldown_remaining(self) -> int:
+        return max(0, int(self._blocked_until - time.time()))
+
+    def reset_cooldown(self) -> None:
+        self._fail_streak = 0
+        self._blocked_until = 0.0
+
+    def _record_failure(self, reason: str, hard_block: bool = False) -> None:
+        self.last_error = reason
+        self._fail_streak += 1
+        if hard_block or self._fail_streak >= 3:
+            backoff = min(300.0, 30.0 * (2 ** min(self._fail_streak - 1, 4)))
+            self._blocked_until = time.time() + backoff
+
+    def _record_success(self) -> None:
+        self._fail_streak = 0
+        self._blocked_until = 0.0
+        self.last_error = ""
+        self.last_success_at = time.time()
+
+    async def _ensure_client(self) -> Any:
+        import httpx
+
+        if self._client is None:
             self._client = httpx.AsyncClient(timeout=12.0, follow_redirects=True)
         if time.time() - self._warmed_at > 240:  # NSE requires cookies from a normal page visit
-            await self._client.get(self.BASE + "/", headers={**self._headers(), "Accept": "text/html,*/*"})
+            try:
+                await self._client.get(self.BASE + "/", headers={**self._headers(), "Accept": "text/html,*/*"})
+            except httpx.HTTPError as exc:
+                self._record_failure(f"NSE cookie warm-up failed: {str(exc)[:80]}")
+                raise ProviderError(self.last_error) from exc
             self._warmed_at = time.time()
         return self._client
 
-    async def _get_json(self, path: str, params: Dict[str, str]) -> Dict[str, Any]:
+    async def _get_json(self, path: str, params: Dict[str, str], respect_cooldown: bool = True) -> Dict[str, Any]:
+        import httpx
+
+        if respect_cooldown and self.in_cooldown():
+            raise ProviderError(f"NSE cooldown active ({self.cooldown_remaining()}s remaining): {self.last_error}")
         client = await self._ensure_client()
-        resp = await client.get(self.BASE + path, params=params, headers=self._headers())
-        if resp.status_code in (401, 403):
-            self._warmed_at = 0.0
-            raise ProviderError(f"NSE blocked the request (HTTP {resp.status_code})")
-        if resp.status_code != 200:
-            raise ProviderError(f"NSE HTTP {resp.status_code}")
         try:
-            return resp.json()
+            resp = await client.get(self.BASE + path, params=params, headers=self._headers())
+        except httpx.HTTPError as exc:
+            self._record_failure(f"NSE network error: {str(exc)[:80]}")
+            raise ProviderError(self.last_error) from exc
+        if resp.status_code in (401, 403, 429):
+            self._warmed_at = 0.0
+            self._record_failure(f"NSE blocked the request (HTTP {resp.status_code})", hard_block=True)
+            raise ProviderError(self.last_error)
+        if resp.status_code != 200:
+            self._record_failure(f"NSE HTTP {resp.status_code}")
+            raise ProviderError(self.last_error)
+        try:
+            data = resp.json()
         except ValueError as exc:
             self._warmed_at = 0.0
-            raise ProviderError("NSE returned non-JSON (cookie/anti-bot page)") from exc
+            self._record_failure("NSE returned non-JSON (cookie/anti-bot page)", hard_block=True)
+            raise ProviderError(self.last_error) from exc
+        self._record_success()
+        return data
 
     async def fetch(self, wanted: Set[str]) -> Dict[str, Dict[str, Any]]:
         stocks = await self._get_json("/api/equity-stockIndices", {"index": "NIFTY 500"})
         out = parse_nse_stocks(stocks, wanted)
-        try:
-            indices = await self._get_json("/api/allIndices", {})
-            out.update(parse_nse_indices(indices, wanted))
-        except ProviderError as exc:
-            log.warning("NSE indices unavailable: %s", exc)
+        if any(k in wanted for k in NSE_INDEX_NAMES.values()):
+            try:
+                indices = await self._get_json("/api/allIndices", {}, respect_cooldown=False)
+                out.update(parse_nse_indices(indices, wanted))
+            except ProviderError as exc:
+                log.warning("NSE indices unavailable: %s", exc)
         if not out:
             raise ProviderError("NSE responded but contained none of the tracked symbols")
         return out
+
+    async def fetch_holidays(self) -> Dict[str, str]:
+        payload = await self._get_json("/api/holiday-master", {"type": "trading"}, respect_cooldown=False)
+        return parse_nse_holidays(payload)
+
+    async def fetch_market_status(self) -> Optional[Dict[str, Any]]:
+        payload = await self._get_json("/api/marketStatus", {}, respect_cooldown=False)
+        return parse_nse_market_status(payload)
 
     async def quote_one(self, symbol: str) -> Optional[Dict[str, Any]]:
         key = f"{symbol}.NS"
@@ -346,14 +409,36 @@ class YahooProvider:
         self._client: Any = None
         self._crumb = ""
         self._quote_host = self.QUOTE_HOSTS[0]
+        self._blocked_until = 0.0
+        self._fail_streak = 0
+        self.last_error = ""
+        self.last_success_at = 0.0
+
+    def in_cooldown(self) -> bool:
+        return time.time() < self._blocked_until
+
+    def cooldown_remaining(self) -> int:
+        return max(0, int(self._blocked_until - time.time()))
+
+    def reset_cooldown(self) -> None:
+        self._fail_streak = 0
+        self._blocked_until = 0.0
+
+    def _alternate_host(self) -> str:
+        idx = self.QUOTE_HOSTS.index(self._quote_host) if self._quote_host in self.QUOTE_HOSTS else 0
+        return self.QUOTE_HOSTS[(idx + 1) % len(self.QUOTE_HOSTS)]
 
     async def _ensure_client(self) -> Any:
-        if self._client is None:
-            import httpx
+        import httpx
 
+        if self._client is None:
             self._client = httpx.AsyncClient(timeout=12.0, follow_redirects=True, headers={"User-Agent": BROWSER_UA})
         if not self._crumb:
-            await self._client.get("https://fc.yahoo.com")  # sets the consent cookie (404 body is expected)
+            try:
+                await self._client.get("https://fc.yahoo.com")  # sets the consent cookie (404 body is expected)
+            except httpx.HTTPError as exc:
+                self.last_error = f"fc.yahoo.com: {str(exc)[:90]}"
+                raise ProviderError(self.last_error) from exc
             last_error = "no quote host configured"
             for host in self.QUOTE_HOSTS:
                 try:
@@ -367,33 +452,64 @@ class YahooProvider:
                     break
                 last_error = f"{host}: HTTP {resp.status_code}"
             if not self._crumb:
-                raise ProviderError(f"Yahoo crumb request failed on all quote hosts ({last_error})")
+                self.last_error = f"Yahoo crumb request failed on all quote hosts ({last_error})"
+                raise ProviderError(self.last_error)
         return self._client
 
     async def fetch(self, wanted: Set[str]) -> Dict[str, Dict[str, Any]]:
+        import httpx
+
+        if self.in_cooldown():
+            raise ProviderError(f"Yahoo rate-limit cooldown ({self.cooldown_remaining()}s remaining): {self.last_error}")
         symbol_to_key = {self._key_to_yahoo[k]: k for k in wanted if k in self._key_to_yahoo}
         symbols: List[str] = list(symbol_to_key)
+        if not symbols:
+            return {}
         out: Dict[str, Dict[str, Any]] = {}
         client = await self._ensure_client()
         for i in range(0, len(symbols), 100):
             chunk = symbols[i : i + 100]
+            resp = None
             for attempt in (1, 2):
-                resp = await client.get(
-                    f"https://{self._quote_host}/v7/finance/quote",
-                    params={"symbols": ",".join(chunk), "crumb": self._crumb},
-                )
+                try:
+                    resp = await client.get(
+                        f"https://{self._quote_host}/v7/finance/quote",
+                        params={"symbols": ",".join(chunk), "crumb": self._crumb},
+                    )
+                except httpx.HTTPError as exc:
+                    if attempt == 1:
+                        self._quote_host = self._alternate_host()
+                        continue
+                    self._fail_streak += 1
+                    self.last_error = f"Yahoo network error: {str(exc)[:90]}"
+                    raise ProviderError(self.last_error) from exc
                 if resp.status_code == 401 and attempt == 1:
                     self._crumb = ""
                     client = await self._ensure_client()
                     continue
+                if resp.status_code == 429 and attempt == 1:
+                    self._quote_host = self._alternate_host()
+                    continue
                 break
+            assert resp is not None
             if resp.status_code == 429:
-                raise ProviderError("Yahoo rate limit (HTTP 429)")
+                self._fail_streak += 1
+                backoff = min(180.0, 20.0 * (2 ** min(self._fail_streak - 1, 3)))
+                self._blocked_until = time.time() + backoff
+                self.last_error = "Yahoo rate limit (HTTP 429)"
+                raise ProviderError(self.last_error)
             if resp.status_code != 200:
-                raise ProviderError(f"Yahoo HTTP {resp.status_code}")
+                self._fail_streak += 1
+                self.last_error = f"Yahoo HTTP {resp.status_code}"
+                raise ProviderError(self.last_error)
             out.update(parse_yahoo_quotes(resp.json(), symbol_to_key))
         if not out:
-            raise ProviderError("Yahoo responded but contained none of the tracked symbols")
+            self.last_error = "Yahoo responded but contained none of the tracked symbols"
+            raise ProviderError(self.last_error)
+        self._fail_streak = 0
+        self._blocked_until = 0.0
+        self.last_error = ""
+        self.last_success_at = time.time()
         return out
 
     async def close(self) -> None:

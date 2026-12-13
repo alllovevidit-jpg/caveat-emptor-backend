@@ -1,4 +1,5 @@
 import React, { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import "./styles.css";
 
 /* ==========================================================================
    SignalDesk — market intelligence workspace
@@ -39,6 +40,7 @@ interface Quote {
   source?: string;
   exchange?: string;
   timestampEstimated: boolean;
+  dailyClose?: boolean;
 }
 
 interface WireTick {
@@ -56,6 +58,7 @@ interface WireTick {
   y52l?: number;
   c30?: number;
   te?: boolean; // source omitted or supplied an invalid quote timestamp
+  dc?: boolean; // daily-close fallback from candle history, not an intraday quote
   src?: string;
   ex?: string;
 }
@@ -108,14 +111,34 @@ interface HistoryPoint {
   i: number; // total invested at that moment
 }
 
+interface MarketSessionInfo {
+  isOpen: boolean;
+  phase: string;
+  isTradingDay: boolean;
+  sessionDate: string;
+  holidayName: string | null;
+  specialSession: string | null;
+  nextOpenEpoch: number | null;
+  secondsUntilOpen: number | null;
+  secondsUntilClose: number | null;
+}
+
 interface FeedState {
   source: string; // "fyers" | "nse" | "yahoo" | "none"
   label: string;
   detail: string;
   note: string;
   delayed: boolean;
+  freshness: "live" | "delayed" | "stale" | "closed" | "unavailable";
   updatedAt: number;
+  lastQuoteAt: number;
+  lastPollAttemptAt: number;
+  lastPollSuccessAt: number;
+  lastPollError: string;
+  pollFailing: boolean;
   marketOpen: boolean;
+  marketPhase: string;
+  session: MarketSessionInfo | null;
   stale: boolean; // backend says nothing fresh has arrived during market hours
   missing: string[]; // universe stocks no source could price
   receivedAt: number; // browser clock (ms) of the last status message
@@ -123,6 +146,7 @@ interface FeedState {
   analyticsRefreshSeconds: number;
   analyticsUpdatedAt: number;
   estimatedTimestampCount: number;
+  dailyCloseCount: number;
   universeSource: string;
   universeUpdatedAt: number;
   universeCount: number;
@@ -880,14 +904,88 @@ const fromWire = (w: WireTick): Quote => ({
   source: w.src,
   exchange: w.ex,
   timestampEstimated: w.te ?? false,
+  dailyClose: w.dc ?? false,
 });
 
 const quoteSourceName = (source?: string, exchange?: string): string => {
   if (source === "fyers") return "Fyers";
   if (source === "nse") return "NSE";
-  if (source === "yahoo") return `Yahoo · delayed${exchange ? ` · ${exchange}` : ""}`;
+  if (source === "yahoo") return `Yahoo${exchange ? ` · ${exchange}` : ""}`;
   return "Source unknown";
 };
+
+type QuoteFreshnessKind = "live" | "delayed" | "cached" | "stale" | "unavailable";
+
+interface QuoteFreshness {
+  kind: QuoteFreshnessKind;
+  badge: string;
+  cssClass: string;
+  title: string;
+}
+
+function classifyQuoteFreshness(quote: Quote | undefined, feed: FeedState, nowMs: number, unavailable = false): QuoteFreshness {
+  if (!quote) {
+    return {
+      kind: "unavailable",
+      badge: unavailable ? "Unavailable" : "Waiting",
+      cssClass: "fresh-unavailable",
+      title: unavailable ? "No provider returned a quote for this symbol." : "Waiting for the backend to deliver a quote.",
+    };
+  }
+  const ageSec = Math.max(0, Math.round(nowMs / 1000 - quote.ts));
+  if (!feed.marketOpen || quote.dailyClose) {
+    return {
+      kind: "cached",
+      badge: quote.dailyClose ? "Last close" : "Last session",
+      cssClass: "fresh-cached",
+      title: quote.dailyClose
+        ? "End-of-day close from historical candles (not an intraday quote)."
+        : "Last available trading session quote; market is currently closed.",
+    };
+  }
+  const isFyers = quote.source === "fyers";
+  const staleLimit = quote.source === "yahoo" ? 1200 : Math.max(90, (feed.pollIntervalSeconds || 6) * 8);
+  const refreshFailing = feed.pollFailing && !isFyers;
+  if (refreshFailing || (feed.stale && !isFyers) || ageSec > staleLimit) {
+    return {
+      kind: "stale",
+      badge: "Stale",
+      cssClass: "fresh-stale",
+      title: refreshFailing
+        ? `Refresh failed (${feed.lastPollError || "provider error"}). Retaining last valid quote.`
+        : `Quote timestamp is ${Math.floor(ageSec / 60)}m ${ageSec % 60}s old during market hours. Verify before acting.`,
+    };
+  }
+  if (quote.source === "yahoo") {
+    return {
+      kind: "delayed",
+      badge: "Delayed",
+      cssClass: "fresh-delayed",
+      title: "Yahoo Finance quotes are provider-delayed (~15 min) and not real-time.",
+    };
+  }
+  return {
+    kind: "live",
+    badge: isFyers ? "Live" : "Near RT",
+    cssClass: "fresh-live",
+    title: isFyers ? "Live Fyers WebSocket quote." : "Near real-time polled NSE quote.",
+  };
+}
+
+const currentIstSessionStartEpoch = (): number => {
+  const istNow = new Date(Date.now() + IST_OFFSET * 1000);
+  const utcMidnightIst = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate(), 3, 30, 0);
+  return Math.floor(utcMidnightIst / 1000); // 09:00 IST in epoch seconds
+};
+
+function clearPriorSessionIntradayHistory(): void {
+  const cutoff = currentIstSessionStartEpoch() + IST_OFFSET;
+  for (const [key, pts] of tickHistory.entries()) {
+    const kept = pts.filter((p) => p.time >= cutoff);
+    if (kept.length === 0) tickHistory.delete(key);
+    else if (kept.length !== pts.length) tickHistory.set(key, kept);
+  }
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -923,8 +1021,16 @@ const INITIAL_FEED: FeedState = {
   detail: "",
   note: "",
   delayed: false,
+  freshness: "unavailable",
   updatedAt: 0,
+  lastQuoteAt: 0,
+  lastPollAttemptAt: 0,
+  lastPollSuccessAt: 0,
+  lastPollError: "",
+  pollFailing: false,
   marketOpen: false,
+  marketPhase: "CLOSED",
+  session: null,
   stale: false,
   missing: [],
   receivedAt: 0,
@@ -932,6 +1038,7 @@ const INITIAL_FEED: FeedState = {
   analyticsRefreshSeconds: 0,
   analyticsUpdatedAt: 0,
   estimatedTimestampCount: 0,
+  dailyCloseCount: 0,
   universeSource: "",
   universeUpdatedAt: 0,
   universeCount: 0,
@@ -949,10 +1056,12 @@ function useMarketSocket(customKeys: string[]) {
   const [analytics, setAnalytics] = useState<Record<string, Analytics>>({});
   const [universe, setUniverse] = useState<Stock[]>([]);
   const [status, setStatus] = useState<ConnStatus>("connecting");
+  const [waking, setWaking] = useState<boolean>(!IS_LOCAL_HOST);
   const [feed, setFeed] = useState<FeedState>(INITIAL_FEED);
   const pending = useRef<Record<string, Quote>>({});
   const wsRef = useRef<WebSocket | null>(null);
   const customRef = useRef<string[]>(customKeys);
+  const wasMarketOpenRef = useRef<boolean | null>(null);
   useLayoutEffect(() => {
     customRef.current = customKeys;
   }, [customKeys]);
@@ -960,7 +1069,9 @@ function useMarketSocket(customKeys: string[]) {
   const ingestWire = useCallback((w: WireTick) => {
     const q = fromWire(w);
     pending.current[q.key] = q;
-    pushChartPoint(q.key, q.ts, q.ltp);
+    if (!w.dc && q.ts >= currentIstSessionStartEpoch()) {
+      pushChartPoint(q.key, q.ts, q.ltp);
+    }
   }, []);
 
   const mergeAnalytics = useCallback((data: Record<string, AnaWire>) => {
@@ -988,6 +1099,9 @@ function useMarketSocket(customKeys: string[]) {
     let closedByUs = false;
     let attempt = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
+    let marketOpenTimer: ReturnType<typeof setTimeout> | undefined;
+    let lastInboundAt = Date.now();
+    let healthWakeInFlight = false;
 
     // Charts are fed immediately; React state is flushed at 4 Hz so 170+ symbols never swamp the renderer.
     const flushTimer = setInterval(() => {
@@ -997,15 +1111,74 @@ function useMarketSocket(customKeys: string[]) {
       setQuotes((prev) => ({ ...prev, ...batch }));
     }, 250);
 
+    const wakeBackend = () => {
+      if (healthWakeInFlight || closedByUs) return;
+      healthWakeInFlight = true;
+      setWaking(true);
+      fetch(`${API_BASE}/health`, { headers: API_KEY ? { "X-API-Key": API_KEY } : {} })
+        .catch(() => undefined)
+        .finally(() => {
+          healthWakeInFlight = false;
+        });
+    };
+
+    const scheduleMarketOpenWake = (session: MarketSessionInfo | null) => {
+      if (marketOpenTimer) clearTimeout(marketOpenTimer);
+      if (!session || session.isOpen || session.secondsUntilOpen == null) return;
+      // Cap setTimeout at 6 hours so browser 32-bit timer limits are never exceeded.
+      const waitMs = Math.min(6 * 3600 * 1000, Math.max(1000, session.secondsUntilOpen * 1000 + 1500));
+      marketOpenTimer = setTimeout(() => {
+        if (closedByUs) return;
+        wakeBackend();
+        const cur = wsRef.current;
+        if (!cur || cur.readyState !== WebSocket.OPEN) {
+          attempt = 0;
+          if (retryTimer) clearTimeout(retryTimer);
+          connect();
+        } else {
+          cur.send(JSON.stringify({ action: "ping" }));
+        }
+      }, waitMs);
+    };
+
     const applyStatus = (m: Record<string, unknown>) => {
+      const marketOpen = Boolean(m.marketOpen);
+      if (wasMarketOpenRef.current === false && marketOpen) {
+        clearPriorSessionIntradayHistory();
+      }
+      wasMarketOpenRef.current = marketOpen;
+      const rawSession = isRecord(m.session) ? m.session : null;
+      const session: MarketSessionInfo | null = rawSession
+        ? {
+            isOpen: Boolean(rawSession.isOpen),
+            phase: String(rawSession.phase ?? "CLOSED"),
+            isTradingDay: Boolean(rawSession.isTradingDay),
+            sessionDate: String(rawSession.sessionDate ?? ""),
+            holidayName: rawSession.holidayName ? String(rawSession.holidayName) : null,
+            specialSession: rawSession.specialSession ? String(rawSession.specialSession) : null,
+            nextOpenEpoch: rawSession.nextOpenEpoch == null ? null : Number(rawSession.nextOpenEpoch),
+            secondsUntilOpen: rawSession.secondsUntilOpen == null ? null : Number(rawSession.secondsUntilOpen),
+            secondsUntilClose: rawSession.secondsUntilClose == null ? null : Number(rawSession.secondsUntilClose),
+          }
+        : null;
+      scheduleMarketOpenWake(session);
+
       setFeed({
         source: String(m.source ?? "none"),
         label: String(m.label ?? ""),
         detail: String(m.detail ?? ""),
         note: String(m.note ?? ""),
         delayed: Boolean(m.delayed),
+        freshness: (String(m.freshness ?? "unavailable") as FeedState["freshness"]),
         updatedAt: Number(m.updatedAt ?? 0),
-        marketOpen: Boolean(m.marketOpen),
+        lastQuoteAt: Number(m.lastQuoteAt ?? m.updatedAt ?? 0),
+        lastPollAttemptAt: Number(m.lastPollAttemptAt ?? 0),
+        lastPollSuccessAt: Number(m.lastPollSuccessAt ?? 0),
+        lastPollError: String(m.lastPollError ?? ""),
+        pollFailing: Boolean(m.pollFailing),
+        marketOpen,
+        marketPhase: String(m.marketPhase ?? (marketOpen ? "OPEN" : "CLOSED")),
+        session,
         stale: Boolean(m.stale),
         missing: Array.isArray(m.missing) ? (m.missing as unknown[]).map(String) : [],
         receivedAt: Date.now(),
@@ -1013,6 +1186,7 @@ function useMarketSocket(customKeys: string[]) {
         analyticsRefreshSeconds: Number(m.analyticsRefreshSeconds ?? 0),
         analyticsUpdatedAt: Number(m.analyticsUpdatedAt ?? 0),
         estimatedTimestampCount: Number(m.estimatedTimestampCount ?? 0),
+        dailyCloseCount: Number(m.dailyCloseCount ?? 0),
         universeSource: String(m.universeSource ?? ""),
         universeUpdatedAt: Number(m.universeUpdatedAt ?? 0),
         universeCount: Number(m.universeCount ?? 0),
@@ -1020,11 +1194,17 @@ function useMarketSocket(customKeys: string[]) {
     };
 
     const scheduleRetry = () => {
+      if (retryTimer) clearTimeout(retryTimer);
       retryTimer = setTimeout(connect, Math.min(15000, 1000 * 2 ** attempt++));
     };
 
     const connect = () => {
+      if (closedByUs) return;
+      if (wsRef.current && (wsRef.current.readyState === WebSocket.OPEN || wsRef.current.readyState === WebSocket.CONNECTING)) {
+        return;
+      }
       setStatus("connecting");
+      if (attempt === 1) wakeBackend();
       try {
         ws = new WebSocket(WS_URL);
       } catch (err) {
@@ -1037,6 +1217,8 @@ function useMarketSocket(customKeys: string[]) {
 
       ws.onopen = () => {
         attempt = 0;
+        lastInboundAt = Date.now();
+        setWaking(false);
         setStatus("live");
         if (customRef.current.length > 0) {
           ws?.send(JSON.stringify({ action: "track", symbols: customRef.current }));
@@ -1044,12 +1226,14 @@ function useMarketSocket(customKeys: string[]) {
       };
 
       ws.onmessage = (ev: MessageEvent<string>) => {
+        lastInboundAt = Date.now();
         let msg: { type: string; data?: unknown } & Record<string, unknown>;
         try {
           msg = JSON.parse(ev.data);
         } catch {
           return;
         }
+        if (msg.type === "pong") return;
         if (msg.type === "hello" || msg.type === "status") applyStatus(msg);
         else if (msg.type === "universe") {
           const parsed = parseUniverse(msg.data);
@@ -1064,22 +1248,69 @@ function useMarketSocket(customKeys: string[]) {
       ws.onerror = () => ws?.close();
 
       ws.onclose = () => {
+        if (wsRef.current === ws) wsRef.current = null;
         if (closedByUs) return;
         setStatus("offline");
+        if (attempt >= 4) setWaking(false);
         scheduleRetry();
       };
     };
 
+    // Keep WebSocket alive across idle proxies and detect silent half-open drops quickly.
+    const heartbeatTimer = setInterval(() => {
+      const cur = wsRef.current;
+      if (!cur || cur.readyState !== WebSocket.OPEN) return;
+      if (Date.now() - lastInboundAt > 24000) {
+        cur.close();
+        return;
+      }
+      try {
+        cur.send(JSON.stringify({ action: "ping" }));
+      } catch {
+        cur.close();
+      }
+    }, 15000);
+
+    const ensureConnected = () => {
+      if (closedByUs) return;
+      const cur = wsRef.current;
+      if (!cur || cur.readyState === WebSocket.CLOSED || cur.readyState === WebSocket.CLOSING) {
+        attempt = 0;
+        if (retryTimer) clearTimeout(retryTimer);
+        connect();
+      } else if (cur.readyState === WebSocket.OPEN) {
+        if (Date.now() - lastInboundAt > 20000) {
+          cur.close();
+        } else {
+          try {
+            cur.send(JSON.stringify({ action: "ping" }));
+          } catch {
+            cur.close();
+          }
+        }
+      }
+    };
+
+    const onVisibility = () => {
+      if (document.visibilityState === "visible") ensureConnected();
+    };
+    window.addEventListener("online", ensureConnected);
+    document.addEventListener("visibilitychange", onVisibility);
+
     connect();
     return () => {
       closedByUs = true;
+      window.removeEventListener("online", ensureConnected);
+      document.removeEventListener("visibilitychange", onVisibility);
       clearInterval(flushTimer);
+      clearInterval(heartbeatTimer);
       if (retryTimer) clearTimeout(retryTimer);
+      if (marketOpenTimer) clearTimeout(marketOpenTimer);
       ws?.close();
     };
   }, [ingestWire, mergeAnalytics]);
 
-  return { quotes, analytics, universe, status, feed, ingestExternal, track };
+  return { quotes, analytics, universe, status, waking, feed, ingestExternal, track };
 }
 
 async function lookupSymbol(symbol: string): Promise<LookupResult> {
@@ -1472,8 +1703,8 @@ interface TileProps {
   heldPnlPct: number | null;
   riskBudget: number;
   evidence: Evidence;
-  marketOpen: boolean;
-  nowMin: number;
+  feed: FeedState;
+  nowMs: number;
   active: boolean;
   onOpen: (symbol: string) => void;
   onStar: (symbol: string) => void;
@@ -1490,14 +1721,14 @@ const istTimestamp = (ts: number): string =>
     hour12: false,
   });
 
-const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, heldPnlPct, riskBudget, evidence, marketOpen, nowMin, active, onOpen, onStar, onTrade }: TileProps) {
+const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, heldPnlPct, riskBudget, evidence, feed, nowMs, active, onOpen, onStar, onTrade }: TileProps) {
   const { stock, quote, signal } = row;
   const live = Boolean(quote);
   const price = row.price;
   const pct = row.pct;
   const up = pct >= 0;
-  const quoteAgeSeconds = quote ? Math.max(0, nowMin * 60 - quote.ts) : 0;
-  const staleQuote = Boolean(quote && marketOpen && quoteAgeSeconds > 900);
+  const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
+  const staleQuote = freshness.kind === "stale";
   const rangePos = quote && quote.high > quote.low ? clamp((price - quote.low) / (quote.high - quote.low), 0, 1) : null;
 
   const prev = useRef(price);
@@ -1562,18 +1793,19 @@ const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, held
 
       <div className="tile-meta">
         <span className="tag">{groupOf(stock)}</span>
+        <span className={`fresh-badge ${freshness.cssClass}`} title={freshness.title}>
+          {freshness.badge}
+        </span>
         <span
-          className={`tile-time ${staleQuote || quote?.timestampEstimated ? "tile-time-stale" : ""}`}
+          className={`tile-time ${staleQuote ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}
           title={
             quote?.timestampEstimated
               ? "The provider did not supply a valid market timestamp; this is when the backend received the quote."
-              : staleQuote
-                ? "The source timestamp is over 15 minutes old during market hours. Verify this price."
-                : "Provider market timestamp, shown in India Standard Time."
+              : freshness.title
           }
         >
           {quote
-            ? `${quoteSourceName(quote.source, quote.exchange)} · ${quote.timestampEstimated ? "Received" : "Quote"} · ${istTimestamp(quote.ts)} IST`
+            ? `${quoteSourceName(quote.source, quote.exchange)} · ${quote.timestampEstimated ? "Recv" : ""} ${istTimestamp(quote.ts)} IST`
             : unavailable ? "No provider quote" : "Waiting for quote"}
         </span>
       </div>
@@ -1661,10 +1893,11 @@ const Tile = memo(function Tile({ row, unavailable, starred, held, heldQty, held
 
 /* -------------------------------- List row -------------------------------- */
 
-const ListRow = memo(function ListRow({ row, unavailable, starred, held, active, onOpen, onStar }: TileProps) {
+const ListRow = memo(function ListRow({ row, unavailable, starred, held, feed, nowMs, active, onOpen, onStar }: TileProps) {
   const { stock, quote, signal } = row;
   const live = Boolean(quote);
   const up = row.pct >= 0;
+  const freshness = classifyQuoteFreshness(quote, feed, nowMs, unavailable);
   return (
     <div
       className={`lrow ${active ? "lrow-active" : ""}`}
@@ -1699,11 +1932,11 @@ const ListRow = memo(function ListRow({ row, unavailable, starred, held, active,
       <span className="lrow-verdict">{signal ? <VerdictChip verdict={signal.verdict} prelim={signal.partial} /> : null}</span>
       <span className="lrow-score">{signal ? <ScoreRing score={signal.score} verdict={signal.verdict} size={28} /> : null}</span>
       <span className="lrow-rsi">{signal?.rsi != null ? `RSI ${signal.rsi.toFixed(0)}` : ""}</span>
-      <span
-        className="lrow-source"
-        title={quote ? `${quoteSourceName(quote.source, quote.exchange)} quote timestamp: ${istTimestamp(quote.ts)} IST` : "Waiting for a provider quote"}
-      >
-        {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
+      <span className="lrow-source-wrap" title={freshness.title}>
+        <span className={`fresh-badge ${freshness.cssClass}`}>{freshness.badge}</span>
+        <span className={`lrow-source ${freshness.kind === "stale" ? "tile-time-bad" : quote?.timestampEstimated ? "tile-time-stale" : ""}`}>
+          {quote ? `${quoteSourceName(quote.source, quote.exchange)} · ${istTimestamp(quote.ts)} IST` : unavailable ? "Unavailable" : "Waiting"}
+        </span>
       </span>
       <span className="lrow-price">{live ? `₹${fmtINR(row.price)}` : <span className="shimmer" />}</span>
       <span className={`lrow-pct ${live ? (up ? "txt-up" : "txt-down") : ""}`}>{live ? fmtPct(row.pct) : ""}</span>
@@ -1807,27 +2040,43 @@ function ActiveList({ rows, onPick }: { rows: Row[]; onPick: (symbol: string) =>
 
 /* --------------------------------- Ribbon --------------------------------- */
 
-function FeedPill({ status, feed, now }: { status: ConnStatus; feed: FeedState; now: number }) {
+function FeedPill({ status, waking, feed, now }: { status: ConnStatus; waking: boolean; feed: FeedState; now: number }) {
   let tone: "ok" | "warn" | "bad" = "ok";
   let text = feed.label;
   if (status !== "live") {
-    tone = status === "connecting" ? "warn" : "bad";
-    text = status === "connecting" ? "Connecting to backend" : "Backend offline";
-  } else if (feed.source === "none") {
+    tone = status === "connecting" || waking ? "warn" : "bad";
+    text = waking ? "Waking backend…" : status === "connecting" ? "Connecting to backend" : "Backend offline";
+  } else if (feed.source === "none" && feed.freshness === "unavailable") {
     tone = "bad";
     text = "No data source";
+  } else if (feed.freshness === "stale" || (feed.marketOpen && (feed.stale || feed.pollFailing))) {
+    tone = "bad";
+    text = "Stale · Refresh failing";
   } else if (!feed.marketOpen) {
     tone = "warn";
-    text = `${feed.label || "Market data"} · market closed`;
-  } else if (feed.delayed) {
+    if (feed.session?.phase === "HOLIDAY" && feed.session.holidayName) {
+      text = `NSE holiday (${feed.session.holidayName}) · Last session`;
+    } else if (feed.session?.phase === "WEEKEND") {
+      text = "Weekend · Last session";
+    } else if (feed.session?.phase === "PRE_OPEN") {
+      text = "Pre-open · Last session";
+    } else {
+      text = "Market closed · Last session";
+    }
+  } else if (feed.delayed || feed.freshness === "delayed") {
     tone = "warn";
+    text = feed.label || "Yahoo · Delayed";
   }
-  const activity = feed.source === "fyers" ? "tick" : "poll";
+  const quoteTs = feed.lastQuoteAt || feed.updatedAt;
   return (
     <div className={`feed feed-${tone}`} title={feed.detail || text}>
       <span className="feed-dot" />
       <span className="feed-text">{text}</span>
-      {status === "live" && feed.updatedAt > 0 && <span className="feed-age">{activity} {ago(now, feed.updatedAt)}</span>}
+      {status === "live" && quoteTs > 0 && (
+        <span className="feed-age">
+          {feed.marketOpen ? `quote ${ago(now, quoteTs)}` : `as of ${istTimestamp(quoteTs)} IST`}
+        </span>
+      )}
     </div>
   );
 }
@@ -1835,11 +2084,13 @@ function FeedPill({ status, feed, now }: { status: ConnStatus; feed: FeedState; 
 function MarketRibbon({
   quotes,
   status,
+  waking,
   feed,
   now,
 }: {
   quotes: Record<string, Quote>;
   status: ConnStatus;
+  waking: boolean;
   feed: FeedState;
   now: number;
 }) {
@@ -1850,8 +2101,17 @@ function MarketRibbon({
           {INDICES.map(({ key, label }) => {
             const q = quotes[key];
             const up = (q?.changePct ?? 0) >= 0;
+            const freshness = classifyQuoteFreshness(q, feed, now);
             return (
-              <div className="ribbon-item" key={key}>
+              <div
+                className="ribbon-item"
+                key={key}
+                title={
+                  q
+                    ? `${label}: ${quoteSourceName(q.source, q.exchange)} · ${freshness.badge} · ${istTimestamp(q.ts)} IST (${freshness.title})`
+                    : `${label}: Waiting for quote`
+                }
+              >
                 <span className="ribbon-label">{label}</span>
                 {q ? (
                   <>
@@ -1859,6 +2119,11 @@ function MarketRibbon({
                     <span className={up ? "txt-up" : "txt-down"}>
                       {up ? "▲" : "▼"} {fmtPct(q.changePct)}
                     </span>
+                    {freshness.kind === "stale" && <span className="ribbon-fresh fresh-stale">Stale</span>}
+                    {freshness.kind === "delayed" && <span className="ribbon-fresh fresh-delayed">Delayed</span>}
+                    {freshness.kind === "cached" && (
+                      <span className="ribbon-meta">{istTimestamp(q.ts)}</span>
+                    )}
                   </>
                 ) : (
                   <span className="shimmer shimmer-sm" />
@@ -1867,7 +2132,7 @@ function MarketRibbon({
             );
           })}
         </div>
-        <FeedPill status={status} feed={feed} now={now} />
+        <FeedPill status={status} waking={waking} feed={feed} now={now} />
       </div>
     </div>
   );
@@ -1885,7 +2150,7 @@ function Pulse({
   sells,
   scored,
   evidence,
-  delayed,
+  feed,
 }: {
   advances: number;
   declines: number;
@@ -1896,7 +2161,7 @@ function Pulse({
   sells: number;
   scored: number;
   evidence: Evidence;
-  delayed: boolean;
+  feed: FeedState;
 }) {
   const live = advances + declines + unchanged;
   const sum = Math.max(1, live);
@@ -1912,6 +2177,25 @@ function Pulse({
             : advances / sum >= 0.25
               ? "Leaning negative"
               : "Broad sell-off";
+  const breadthLabel = !feed.marketOpen
+    ? "LAST SESSION BREADTH · CLOSED"
+    : feed.freshness === "stale"
+      ? "SESSION BREADTH · STALE"
+      : feed.delayed
+        ? "SESSION BREADTH · DELAYED"
+        : "SESSION BREADTH · LIVE";
+  const quoteTs = feed.lastQuoteAt || feed.updatedAt;
+  const freshnessFootnote = !feed.marketOpen
+    ? quoteTs > 0
+      ? `last session close (${istTimestamp(quoteTs)} IST)`
+      : "market closed"
+    : feed.freshness === "stale"
+      ? "stale quotes (refresh failing)"
+      : feed.delayed
+        ? "delayed quotes (Yahoo fallback)"
+        : feed.source === "fyers"
+          ? "Fyers live + polled"
+          : "NSE polled near real-time";
   return (
     <section className="pulse scroll-reveal" id="market-overview" aria-label="Market breadth">
       <div className="pulse-main">
@@ -1930,12 +2214,12 @@ function Pulse({
               Explore the market <span aria-hidden="true">↓</span>
             </a>
             <span className="hero-footnote">
-              Research only · {EVIDENCE_LABEL[evidence]} · {delayed ? "delayed quotes" : "verify quote freshness"}
+              Research only · {EVIDENCE_LABEL[evidence]} · {freshnessFootnote}
             </span>
           </div>
         </div>
         <div className="hero-reading">
-          <span className="hero-reading-label">SESSION BREADTH</span>
+          <span className="hero-reading-label">{breadthLabel}</span>
           <div className="pulse-mood">{mood}</div>
           <span className="muted small">{live} of {total} constituents reporting</span>
           <div className="hero-reading-rule" />
@@ -2024,6 +2308,7 @@ interface DrawerProps {
   row: PortfolioRow | undefined;
   starred: boolean;
   feed: FeedState;
+  nowMs: number;
   index: number;
   count: number;
   riskBudget: number;
@@ -2058,6 +2343,7 @@ function Drawer({
   row,
   starred,
   feed,
+  nowMs,
   index,
   count,
   riskBudget,
@@ -2128,11 +2414,21 @@ function Drawer({
             )}
           </div>
           <div className="muted small drawer-asof">
-            {live
-              ? `${quote!.timestampEstimated ? "Received" : "Quote as of"} ${istClock(quote!.ts)} IST${
-                  quote!.timestampEstimated ? " (provider timestamp unavailable)" : ""
-                }${feed.delayed ? " (delayed feed)" : ""}`
-              : "Waiting for the first price from the backend."}
+            {live ? (() => {
+              const drawerFresh = classifyQuoteFreshness(quote, feed, nowMs);
+              return (
+                <>
+                  <span className={`fresh-badge ${drawerFresh.cssClass}`} style={{ marginRight: 8 }} title={drawerFresh.title}>
+                    {drawerFresh.badge}
+                  </span>
+                  {`${quoteSourceName(quote!.source, quote!.exchange)} · ${quote!.timestampEstimated ? "Received" : "Quote as of"} ${istClock(quote!.ts)} IST${
+                    quote!.timestampEstimated ? " (provider timestamp unavailable)" : ""
+                  }`}
+                </>
+              );
+            })() : (
+              "Waiting for the first price from the backend."
+            )}
           </div>
 
           {signal ? (
@@ -2930,16 +3226,33 @@ function DataHealthPanel({
   missing: string[];
   stale: boolean;
 }) {
-  const age = feed.updatedAt > 0 ? Math.max(0, Math.round(nowMs / 1000 - feed.updatedAt)) : null;
+  const quoteTs = feed.lastQuoteAt || feed.updatedAt;
+  const age = quoteTs > 0 ? Math.max(0, Math.round(nowMs / 1000 - quoteTs)) : null;
+  const pollAge = feed.lastPollSuccessAt > 0 ? Math.max(0, Math.round(nowMs / 1000 - feed.lastPollSuccessAt)) : null;
   const historyAge =
     feed.analyticsUpdatedAt > 0 ? Math.max(0, Math.round(nowMs / 1000 - feed.analyticsUpdatedAt)) : null;
   const universeAge =
     feed.universeUpdatedAt > 0 ? Math.max(0, Math.round(nowMs / 1000 - feed.universeUpdatedAt)) : null;
-  const pollCadence = feed.pollIntervalSeconds || (feed.marketOpen ? 6 : 120);
+  const pollCadence = feed.pollIntervalSeconds || (feed.marketOpen ? 6 : 300);
   const historyCadence = feed.analyticsRefreshSeconds || 3 * 60 * 60;
   const cadenceLabel = (seconds: number): string =>
     seconds >= 3600 ? `~${Math.round(seconds / 3600)}h` : seconds >= 60 ? `~${Math.round(seconds / 60)}m` : `~${Math.round(seconds)}s`;
-  const tone = status !== "live" || feed.source === "none" ? "bad" : stale ? "warn" : "ok";
+  const tone = status !== "live" || feed.freshness === "unavailable" || stale ? "bad" : feed.delayed || !feed.marketOpen ? "warn" : "ok";
+  const marketLabel = feed.session
+    ? feed.session.isOpen
+      ? feed.session.specialSession
+        ? `Open (${feed.session.specialSession})`
+        : "Open (NSE cash)"
+      : feed.session.holidayName
+        ? `Closed (${feed.session.holidayName})`
+        : feed.session.phase === "WEEKEND"
+          ? "Closed (Weekend)"
+          : feed.session.phase === "PRE_OPEN"
+            ? "Pre-open"
+            : "Closed"
+    : feed.marketOpen
+      ? "Open"
+      : "Closed";
   return (
     <section className="panel scroll-reveal">
       <h2 className="panel-title">Data &amp; methodology</h2>
@@ -2949,17 +3262,29 @@ function DataHealthPanel({
           <b className={`hl-${status === "live" ? "ok" : "bad"}`}>{status === "live" ? "Connected" : status === "connecting" ? "Connecting" : "Offline"}</b>
         </li>
         <li>
+          <span>Pipeline freshness</span>
+          <b className={`hl-${tone}`}>{feed.freshness.toUpperCase()}</b>
+        </li>
+        <li>
           <span>Price source</span>
           <b className={`hl-${tone}`}>{feed.label || "None"}</b>
         </li>
         <li>
           <span>Quote collection</span>
-          <b>{feed.source === "fyers" ? `Fyers stream + ${cadenceLabel(pollCadence)} market-wide polling` : `${cadenceLabel(pollCadence)} polling`}</b>
+          <b>{feed.source === "fyers" ? `Fyers stream + ${cadenceLabel(pollCadence)} polling` : `${cadenceLabel(pollCadence)} polling`}</b>
         </li>
         <li>
-          <span>Last feed activity</span>
-          <b className={`hl-${stale ? "warn" : "ok"}`}>{age === null ? "none yet" : age < 5 ? "just now" : `${age}s ago`}</b>
+          <span>Latest quote time</span>
+          <b className={`hl-${stale ? "bad" : "ok"}`}>
+            {quoteTs > 0 ? `${istTimestamp(quoteTs)} IST (${age !== null && age < 60 ? `${age}s` : ago(nowMs, quoteTs)})` : "none yet"}
+          </b>
         </li>
+        {pollAge !== null && (
+          <li>
+            <span>Last successful poll</span>
+            <b className={feed.pollFailing ? "hl-warn" : "hl-ok"}>{pollAge < 5 ? "just now" : `${pollAge}s ago`}</b>
+          </li>
+        )}
         <li>
           <span>Stocks priced</span>
           <b>
@@ -2991,10 +3316,15 @@ function DataHealthPanel({
           <b className={feed.estimatedTimestampCount > 0 ? "hl-warn" : "hl-ok"}>{feed.estimatedTimestampCount}</b>
         </li>
         <li>
-          <span>Market</span>
-          <b>{feed.marketOpen ? "Open" : "Closed"}</b>
+          <span>Market session</span>
+          <b>{marketLabel}</b>
         </li>
       </ul>
+      {feed.lastPollError && feed.pollFailing && (
+        <p className="health-warning">
+          Refresh failing ({feed.lastPollError}). Existing prices are retained and marked stale until fresh quotes arrive.
+        </p>
+      )}
       {feed.detail && <p className="health-note">{feed.detail}</p>}
       {missing.length > 0 && (
         <p className="muted small">
@@ -3239,7 +3569,7 @@ const average = (xs: number[]): number | null => (xs.length ? xs.reduce((a, b) =
 function SignalDeskApp() {
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
   const customKeys = useMemo(() => custom.map((c) => c.symbol), [custom]);
-  const { quotes, analytics, universe: backendUniverse, status, feed, ingestExternal, track } = useMarketSocket(customKeys);
+  const { quotes, analytics, universe: backendUniverse, status, waking, feed, ingestExternal, track } = useMarketSocket(customKeys);
 
   const [query, setQuery] = useState("");
   const [group, setGroup] = useState("All");
@@ -3583,17 +3913,19 @@ function SignalDeskApp() {
   const openIndex = openSymbol ? Math.max(0, flatSymbols.indexOf(openSymbol)) : 0;
 
   const silent = status === "live" && feed.receivedAt > 0 && now - feed.receivedAt > 20000;
-  const stale = status === "live" && feed.source !== "none" && (silent || (feed.marketOpen && feed.stale));
+  const stale = status === "live" && feed.source !== "none" && (silent || (feed.marketOpen && (feed.stale || feed.pollFailing)));
 
   const bannerText =
     status === "offline"
-      ? `Cannot reach the SignalDesk backend at ${WS_URL}. Start it with: uvicorn app.live_main:app --port 8000`
-      : status === "live" && feed.source === "none"
+      ? waking
+        ? "Waking the SignalDesk market-data backend (cold start can take 30–60s). Live quotes will connect automatically."
+        : `Cannot reach the SignalDesk backend at ${WS_URL}. Check that the service is running.`
+      : status === "live" && feed.source === "none" && feed.freshness === "unavailable"
         ? feed.note || "The backend has no working data source yet."
         : stale
           ? silent
-            ? "The backend has stopped sending updates. Prices on screen may be out of date. Check that uvicorn is still running."
-            : "Data may be stale: no fresh prices have arrived for a while during market hours. Verify important prices in your broker before trading."
+            ? "The backend WebSocket stopped sending updates. Displayed prices may be out of date."
+            : feed.note || "Data is stale: fresh quotes are not arriving during market hours. Retained prices are marked stale—verify in your broker before acting."
           : feed.note;
 
   const heldInfo = useMemo(() => {
@@ -3700,6 +4032,7 @@ function SignalDeskApp() {
     }
   }, [summary]);
 
+  const nowBucket = Math.floor(now / 15000) * 15000;
   const viewTile = (r: Row) => ({
     row: r,
     unavailable: missingSet.has(r.stock.symbol),
@@ -3709,8 +4042,8 @@ function SignalDeskApp() {
     heldPnlPct: heldInfo.get(r.stock.symbol)?.pnlPct ?? null,
     riskBudget,
     evidence,
-    marketOpen: feed.marketOpen,
-    nowMin: Math.floor(now / 60000),
+    feed,
+    nowMs: nowBucket,
     active: openSymbol === r.stock.symbol,
     onOpen: open,
     onStar: toggleWatch,
@@ -3726,13 +4059,12 @@ function SignalDeskApp() {
 
   return (
     <div className="app">
-      <style>{CSS}</style>
       <div className="scroll-progress" ref={scrollProgressRef} aria-hidden="true">
         <span className="scroll-progress-fill" />
         <span className="scroll-progress-head" />
       </div>
 
-      <MarketRibbon quotes={quotes} status={status} feed={feed} now={now} />
+      <MarketRibbon quotes={quotes} status={status} waking={waking} feed={feed} now={now} />
 
       <header className="topbar">
         <div className="topbar-inner">
@@ -3785,7 +4117,14 @@ function SignalDeskApp() {
       </header>
 
       {bannerText && (
-        <div className={`banner ${status === "offline" || feed.source === "none" || silent ? "banner-bad" : "banner-warn"}`} role="status">
+        <div
+          className={`banner ${
+            (status === "offline" && !waking) || feed.source === "none" || silent || stale
+              ? "banner-bad"
+              : "banner-warn"
+          }`}
+          role="status"
+        >
           {bannerText}
         </div>
       )}
@@ -3810,7 +4149,7 @@ function SignalDeskApp() {
         sells={stats.sells}
         scored={stats.scored}
         evidence={evidence}
-        delayed={feed.delayed}
+        feed={feed}
       />
 
       <main className="shell">
@@ -3967,23 +4306,38 @@ function SignalDeskApp() {
           <h2 id="about-title">Market research, with context.</h2>
           <p>
             SignalDesk brings Indian-market price action, technical signals, and data provenance together in one research workspace.
-            It is owned by Vidit Pandey.
           </p>
         </div>
-        <a
-          className="about-profile btn btn-ghost"
-          href="https://github.com/alllovevidit-jpg"
-          target="_blank"
-          rel="noreferrer"
-          aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
-        >
-          <span className="about-avatar" aria-hidden="true">VP</span>
-          <span className="about-profile-copy">
-            <span className="about-owner-label">Owner</span>
-            <strong>Vidit Pandey</strong>
-          </span>
-          <span className="about-external" aria-hidden="true">↗</span>
-        </a>
+        <div className="about-profiles">
+          <a
+            className="about-profile btn btn-ghost"
+            href="https://github.com/alllovevidit-jpg"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="View Vidit Pandey's GitHub profile (opens in a new tab)"
+          >
+            <span className="about-avatar" aria-hidden="true">VP</span>
+            <span className="about-profile-copy">
+              <span className="about-owner-label">GitHub</span>
+              <strong>Vidit Pandey</strong>
+            </span>
+            <span className="about-external" aria-hidden="true">↗</span>
+          </a>
+          <a
+            className="about-profile btn btn-ghost"
+            href="https://www.linkedin.com/in/vidit-pandey-095194309/"
+            target="_blank"
+            rel="noreferrer"
+            aria-label="View Vidit Pandey's LinkedIn profile (opens in a new tab)"
+          >
+            <span className="about-avatar" aria-hidden="true">VP</span>
+            <span className="about-profile-copy">
+              <span className="about-owner-label">LinkedIn</span>
+              <strong>Vidit Pandey</strong>
+            </span>
+            <span className="about-external" aria-hidden="true">↗</span>
+          </a>
+        </div>
       </section>
 
       <footer className="site-foot">
@@ -4003,6 +4357,7 @@ function SignalDeskApp() {
           row={summary.rows.find((r) => r.holding.symbol === openStock.symbol)}
           starred={watchSet.has(openStock.symbol)}
           feed={feed}
+          nowMs={nowBucket}
           index={openIndex}
           count={flatSymbols.length}
           riskBudget={riskBudget}
@@ -4038,604 +4393,3 @@ function SignalDeskApp() {
   );
 }
 
-/* ---------------------------------- Styles -------------------------------- */
-
-const CSS = `
-@import url("https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap");
-
-:root{
-  --bg:#070b12; --bg2:#0b1421; --surface:#0d1724; --raised:#132235; --line:rgba(164,193,221,.11); --line2:rgba(164,193,221,.2);
-  --ink:#eef4fa; --muted:#94a7ba; --faint:#63778d;
-  --up:#5ce2ad; --down:#ff7188; --violet:#9b8cff; --cyan:#63d8ed; --amber:#f2c879;
-  --display:"Sora","DM Sans",system-ui,sans-serif; --body:"DM Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-  --r-tile:18px; --r-panel:22px; --r-pill:999px;
-  --glow:0 16px 38px -22px rgba(99,216,237,.6);
-}
-*{box-sizing:border-box}
-html,body,#root{margin:0!important;padding:0!important;min-height:100%;width:100%!important;max-width:none!important;text-align:left!important;display:block!important;place-items:initial!important}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased;font-variant-numeric:tabular-nums}
-.app{min-height:100vh;background:
-  radial-gradient(900px 520px at 8% -8%,rgba(255,138,61,.16),transparent 60%),
-  radial-gradient(820px 480px at 96% 4%,rgba(0,229,255,.11),transparent 60%),
-  var(--bg)}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-button:disabled{cursor:not-allowed;opacity:.5}
-:focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
-.muted{color:var(--muted)} .small{font-size:12px} .grow{flex:1}
-.txt-up{color:var(--up)} .txt-down{color:var(--down)} .txt-cyan{color:var(--cyan)}
-
-/* ---------- Ribbon ---------- */
-.ribbon{position:sticky;top:0;z-index:60;background:rgba(8,12,24,.82);backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
-.ribbon-inner{max-width:1600px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:0 24px;height:48px}
-.ribbon-scroll{display:flex;gap:30px;overflow-x:auto;flex:1;scrollbar-width:none;white-space:nowrap}
-.ribbon-scroll::-webkit-scrollbar{display:none}
-.ribbon-item{display:flex;align-items:baseline;gap:8px;font-size:13px}
-.ribbon-label{font-weight:500;color:var(--muted);font-size:12px}
-.ribbon-value{font-weight:600}
-.feed{display:flex;align-items:center;gap:8px;font-size:12px;white-space:nowrap;padding:5px 12px;border-radius:var(--r-pill);background:rgba(255,255,255,.06);border:1px solid var(--line)}
-.feed-dot{width:8px;height:8px;border-radius:50%;background:var(--muted)}
-.feed-ok .feed-dot{background:var(--up);animation:ping 2.2s infinite}
-.feed-warn .feed-dot{background:var(--amber)} .feed-bad .feed-dot{background:var(--down)}
-.feed-text{font-weight:600} .feed-age{color:var(--muted)}
-@keyframes ping{0%{box-shadow:0 0 0 0 rgba(0,245,160,.5)}70%{box-shadow:0 0 0 8px rgba(0,245,160,0)}100%{box-shadow:0 0 0 0 rgba(0,245,160,0)}}
-
-/* ---------- Top bar ---------- */
-.topbar{border-bottom:1px solid var(--line)}
-.topbar-inner{max-width:1600px;margin:0 auto;display:flex;align-items:center;gap:20px;padding:14px 24px}
-.brand{display:flex;align-items:center;gap:11px}
-.brand-mark{width:38px;height:38px;border-radius:50%;background:linear-gradient(145deg,var(--amber),var(--violet));display:grid;place-items:center;box-shadow:var(--glow)}
-.brand-name{font-family:var(--display);font-weight:700;font-size:21px;letter-spacing:-.03em}
-.search{flex:1;max-width:580px;display:flex;align-items:center;gap:10px;height:44px;padding:0 16px;border:1px solid var(--line);background:rgba(255,255,255,.04);border-radius:var(--r-pill);color:var(--muted);transition:border-color .15s,background-color .15s,box-shadow .15s}
-.search:focus-within{border-color:var(--violet);background:rgba(255,255,255,.07);box-shadow:0 0 0 4px rgba(255,138,61,.18)}
-.search input{flex:1;min-width:0;border:none;background:transparent;outline:none;color:var(--ink)}
-.search input::placeholder{color:var(--faint)}
-.search kbd{font:500 11px var(--body);border:1px solid var(--line2);border-radius:6px;padding:1px 7px;color:var(--muted)}
-
-/* ---------- Buttons ---------- */
-.btn{height:44px;border-radius:var(--r-pill);border:1px solid var(--line2);background:rgba(255,255,255,.04);padding:0 20px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:transform .12s,filter .15s,background-color .15s}
-.btn:active:not(:disabled){transform:scale(.97)}
-.btn-accent{background:linear-gradient(135deg,var(--violet),var(--cyan));border:none;color:#070b16;box-shadow:var(--glow)}
-.btn-accent:hover:not(:disabled){filter:brightness(1.1)}
-.btn-ghost:hover{background:rgba(255,255,255,.08)}
-.btn-on{background:rgba(255,225,77,.14);border-color:rgba(255,225,77,.5);color:var(--amber)}
-.btn-primary{background:var(--ink);color:#070b16;border-color:var(--ink)}
-.btn-wide{width:100%;margin-top:22px}
-.badge{background:#070b16;color:var(--ink);border-radius:var(--r-pill);font-size:11px;padding:1px 8px}
-.icon-btn{border:none;background:transparent;color:var(--muted);font-size:16px;padding:7px 10px;border-radius:10px}
-.icon-btn:hover{background:rgba(255,255,255,.08);color:var(--ink)}
-
-/* ---------- Banners ---------- */
-.banner{padding:11px 24px;font-size:13px;text-align:center;border-bottom:1px solid}
-.banner-bad{background:rgba(255,77,125,.12);color:#ffa3bb;border-color:rgba(255,77,125,.3)}
-.banner-warn{background:rgba(255,225,77,.1);color:#ffd08a;border-color:rgba(255,225,77,.28)}
-.alert{max-width:1600px;margin:14px auto 0;display:flex;align-items:center;gap:14px;padding:12px 18px;border-radius:16px;background:linear-gradient(90deg,rgba(255,77,125,.16),rgba(255,77,125,.05));border:1px solid rgba(255,77,125,.35);width:calc(100% - 48px)}
-.alert-held{background:linear-gradient(90deg,rgba(255,225,77,.2),rgba(255,77,125,.1));border-color:rgba(255,225,77,.5)}
-.alert-text{flex:1;font-size:13.5px;line-height:1.5}
-.alert-link{border:none;background:transparent;color:var(--ink);font-weight:700;text-decoration:underline;padding:0}
-.alert-btn{border:1px solid var(--line2);background:rgba(255,255,255,.06);border-radius:var(--r-pill);padding:7px 14px;font-weight:600;font-size:12.5px;white-space:nowrap}
-.alert-btn:hover{background:rgba(255,255,255,.12)}
-
-/* ---------- Shell ---------- */
-.shell{max-width:1920px;margin:0 auto;display:grid;grid-template-columns:232px minmax(0,1fr) 316px;gap:24px;padding:20px 24px 24px;align-items:start}
-.center{min-width:0}
-.rail{position:sticky;top:68px;display:flex;flex-direction:column;gap:18px}
-.rail-block{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:var(--r-panel);padding:10px}
-.rail-title{font-family:var(--display);font-size:13px;font-weight:600;color:var(--muted);padding:6px 10px 8px}
-.rail-btn{display:flex;justify-content:space-between;align-items:center;gap:8px;width:100%;border:none;background:transparent;text-align:left;padding:9px 10px;border-radius:12px;font-size:13.5px;font-weight:500;transition:background-color .12s}
-.rail-btn:hover{background:rgba(255,255,255,.06)}
-.rail-on{background:linear-gradient(135deg,rgba(255,138,61,.28),rgba(0,229,255,.16));box-shadow:inset 0 0 0 1px rgba(255,138,61,.45)}
-.rail-count{font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.07);border-radius:var(--r-pill);padding:1px 8px}
-.rail-avg{font-size:12px;font-weight:600}
-.side{position:sticky;top:68px;display:flex;flex-direction:column;gap:16px;max-height:calc(100vh - 150px);overflow:auto;scrollbar-width:thin}
-.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-panel);padding:16px 16px 8px}
-.panel-title{margin:0 0 6px;font-family:var(--display);font-size:15px;font-weight:600}
-
-/* ---------- Pulse ---------- */
-.pulse{position:relative;overflow:hidden;border-radius:26px;padding:22px 24px;margin-bottom:18px;background:
-  radial-gradient(520px 200px at 100% 0%,rgba(255,138,61,.28),transparent 70%),
-  radial-gradient(420px 220px at 0% 100%,rgba(0,229,255,.18),transparent 70%),
-  var(--surface);border:1px solid var(--line2)}
-.pulse-main{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:18px}
-.pulse-kicker{font-size:12px;color:var(--muted);margin-bottom:2px}
-.pulse-mood{font-family:var(--display);font-size:28px;font-weight:700;letter-spacing:-.03em}
-.pulse-avg{display:flex;flex-direction:column;align-items:flex-end}
-.pulse-avg-val{font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.03em}
-.breadth-bar{display:flex;height:12px;border-radius:var(--r-pill);overflow:hidden;background:rgba(255,255,255,.07);gap:2px}
-.breadth-adv{background:linear-gradient(90deg,#1fbf8a,var(--up));transition:width .5s ease}
-.breadth-unch{background:rgba(255,255,255,.2);transition:width .5s ease}
-.breadth-dec{background:linear-gradient(90deg,var(--down),#ff8aa0);transition:width .5s ease}
-.pulse-stats{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:13px;align-items:center}
-.pulse-sep{width:1px;height:14px;background:var(--line2)}
-
-/* ---------- Controls ---------- */
-.controls{display:flex;align-items:center;gap:14px;margin:4px 0 16px}
-.controls select{margin-left:auto;height:40px;border:1px solid var(--line2);border-radius:var(--r-pill);background:var(--surface);padding:0 14px}
-.seg{display:inline-flex;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px}
-.seg button{border:none;background:transparent;border-radius:var(--r-pill);padding:7px 18px;font-weight:600;font-size:13px;color:var(--muted)}
-.seg .seg-on{background:linear-gradient(135deg,var(--violet),var(--cyan));color:#070b16}
-.seg-small{margin:20px 0 10px} .seg-small button{padding:5px 14px;font-size:12.5px}
-
-/* ---------- Board ---------- */
-.board{display:flex;flex-direction:column;gap:24px}
-.group-head{display:flex;align-items:center;gap:10px;width:100%;border:none;background:transparent;padding:4px 2px 12px;text-align:left}
-.group-name{font-family:var(--display);font-size:18px;font-weight:600;letter-spacing:-.02em}
-.caret{display:inline-block;font-size:20px;line-height:1;color:var(--muted);transition:transform .18s}
-.caret-open{transform:rotate(90deg)}
-.pill{font-size:12px;font-weight:600;border-radius:var(--r-pill);padding:3px 10px}
-.pill-up{background:rgba(0,245,160,.14);color:var(--up)} .pill-down{background:rgba(255,77,125,.14);color:var(--down)}
-.tiles-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(285px,1fr));gap:12px}
-.tile-wrap{position:relative;content-visibility:auto;contain-intrinsic-size:auto 330px}
-.tile-x{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:1px solid var(--line2);background:var(--raised);color:var(--muted);font-size:11px;display:none;place-items:center;z-index:3}
-.tile-wrap:hover .tile-x{display:grid}
-
-.tile-card{position:relative;overflow:hidden;display:flex;flex-direction:column;gap:3px;min-height:150px;padding:14px 15px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-tile);cursor:pointer;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,border-color .25s;outline-offset:3px;backdrop-filter:blur(4px)}
-.tile-card::after{content:"";position:absolute;inset:0;z-index:0;border-radius:inherit;pointer-events:none;opacity:0;background:radial-gradient(260px circle at var(--pointer-x,50%) var(--pointer-y,50%),rgba(99,216,237,.16),transparent 72%);transition:opacity .2s ease}
-.tile-card:hover::after,.tile-card:focus-visible::after{opacity:1}
-.tile-card>*:not(.tile-rail):not(.tile-ping){position:relative;z-index:1}
-.tile-card>.tile-rail,.tile-card>.tile-ping{z-index:2}
-.tile-card:hover{transform:translateY(-4px);box-shadow:0 18px 36px -14px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.12);z-index:2}
-.tile-active{box-shadow:0 0 0 2px var(--cyan)!important}
-.tile-top{display:flex;justify-content:space-between;align-items:center;min-height:24px}
-.tile-sym{font-family:var(--display);font-weight:600;font-size:15px;letter-spacing:-.02em}
-.tile-badges{display:flex;align-items:center;gap:4px}
-.tile-namerow{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
-.tile-name{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.tile-namerow .spark{width:44px;flex:none}
-.tile-mid{display:flex;justify-content:space-between;align-items:baseline;gap:6px;margin-top:auto;padding-top:12px}
-.tile-price{font-size:19px;font-weight:600;letter-spacing:-.02em}
-.tile-pct{font-size:12.5px;font-weight:700;white-space:nowrap}
-.tile-bottom{display:flex;justify-content:space-between;align-items:center;margin-top:8px;min-height:34px}
-.tile-end{display:flex;align-items:center;gap:10px}
-.tile-ping{position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:flash .7s ease-out forwards}
-.ping-up{box-shadow:inset 0 0 0 2px rgba(0,245,160,.9),inset 0 0 30px rgba(0,245,160,.35)}
-.ping-down{box-shadow:inset 0 0 0 2px rgba(255,77,125,.9),inset 0 0 30px rgba(255,77,125,.35)}
-@keyframes flash{from{opacity:1}to{opacity:0}}
-.spark{width:56px;height:22px} .spark-none{display:inline-block}
-.dot-held{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);box-shadow:0 0 0 2px rgba(255,225,77,.25)}
-
-.ring{display:inline-grid;place-items:center;border-radius:50%;flex:none}
-.ring-in{display:grid;place-items:center;width:calc(100% - 7px);height:calc(100% - 7px);border-radius:50%;background:var(--surface);font-weight:700}
-.vchip{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.01em;border-radius:var(--r-pill);padding:3px 9px;white-space:nowrap}
-.v-strong{background:rgba(0,245,160,.16);color:var(--up)}
-.v-accum{background:rgba(0,229,255,.16);color:var(--cyan)}
-.v-hold{background:rgba(255,225,77,.16);color:var(--amber)}
-.v-sell{background:rgba(255,77,125,.18);color:var(--down)}
-.v-none{background:transparent;color:var(--faint);font-weight:500}
-
-.star{border:none;background:transparent;color:var(--faint);padding:4px;border-radius:8px;display:grid;place-items:center;opacity:0;transition:opacity .15s,color .15s,transform .15s}
-.tile-card:hover .star,.star:focus-visible,.lrow:hover .star,.star-on{opacity:1}
-.star:hover{color:var(--amber);transform:scale(1.15)}
-.star-on{color:var(--amber)!important}
-
-.shimmer{display:inline-block;width:92px;height:18px;border-radius:8px;background:linear-gradient(90deg,rgba(255,255,255,.05) 25%,rgba(255,255,255,.12) 50%,rgba(255,255,255,.05) 75%);background-size:200% 100%;animation:shine 1.4s infinite linear;vertical-align:middle}
-.shimmer-sm{width:60px;height:12px} .shimmer-lg{width:200px;height:40px;border-radius:10px}
-@keyframes shine{to{background-position:-200% 0}}
-
-/* ---------- List ---------- */
-.list{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:var(--r-panel);overflow:hidden}
-.lrow{display:grid;grid-template-columns:34px minmax(150px,1.5fr) .9fr 118px 40px 70px 1fr 82px;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 56px;transition:background-color .12s}
-.lrow:last-child{border-bottom:none}
-.lrow:hover,.lrow-active{background:rgba(255,255,255,.05)}
-.lrow-id{display:flex;flex-direction:column;min-width:0}
-.lrow-sym{font-weight:600;font-size:14px}
-.lrow-name{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.lrow-sector{font-size:12px;color:var(--muted)}
-.lrow-rsi{font-size:12px;color:var(--muted)}
-.lrow-price{text-align:right;font-weight:600}
-.lrow-pct{text-align:right;font-weight:700}
-
-/* ---------- Movers ---------- */
-.movers{list-style:none;margin:0;padding:0}
-.mover{display:flex;justify-content:space-between;gap:10px;width:100%;border:none;background:transparent;text-align:left;padding:10px 8px;margin:0 -8px;border-radius:12px;transition:background-color .12s}
-.mover:hover{background:rgba(255,255,255,.06)}
-.mover-id{display:flex;flex-direction:column;min-width:0}
-.mover-sym{font-weight:600;font-size:13.5px}
-.mover-name{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.mover-right{display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;font-weight:600}
-.panel .muted.small{padding-bottom:10px}
-
-/* ---------- Drawer ---------- */
-.scrim{position:fixed;inset:0;background:rgba(2,4,10,.62);backdrop-filter:blur(3px);z-index:80;animation:fade .18s ease-out}
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100%);background:linear-gradient(180deg,#0f1730,#0a1020);border-left:1px solid var(--line2);z-index:90;display:flex;flex-direction:column;box-shadow:-30px 0 70px -20px rgba(0,0,0,.8);animation:slide .24s cubic-bezier(.2,.8,.2,1)}
-@keyframes slide{from{transform:translateX(44px);opacity:0}to{transform:none;opacity:1}}
-@keyframes fade{from{opacity:0}to{opacity:1}}
-.drawer-bar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
-.drawer-nav{display:flex;align-items:center;gap:6px}
-.drawer-body{padding:20px 24px 40px;overflow:auto}
-.drawer-title{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.drawer-sym{margin:0;font-family:var(--display);font-size:32px;font-weight:700;letter-spacing:-.04em}
-.tag{font-size:11px;color:var(--muted);background:rgba(255,255,255,.07);border-radius:8px;padding:2px 8px;margin-left:6px}
-.drawer-price-row{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;margin-top:18px}
-.drawer-price{font-family:var(--display);font-size:42px;font-weight:700;letter-spacing:-.04em}
-.chg{font-weight:600;font-size:14px}
-.drawer-asof{margin:4px 0 18px}
-.quant{margin:4px 0 6px;padding:16px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
-.quant-empty{padding:14px 16px}
-.quant-head{display:flex;align-items:center;gap:16px}
-.quant-head-text{display:flex;flex-direction:column;gap:6px;flex:1}
-.quant-head-text .vchip{font-size:12.5px;padding:4px 12px;align-self:flex-start}
-.quant-rsi{display:flex;flex-direction:column;align-items:flex-end}
-.quant-rsi-val{font-family:var(--display);font-size:24px;font-weight:700}
-.gauge{margin-top:16px}
-.gauge-track{position:relative;height:8px;border-radius:var(--r-pill);background:rgba(255,255,255,.1)}
-.gauge-zone{position:absolute;top:0;bottom:0}
-.gauge-low{left:0;width:30%;background:rgba(0,245,160,.45);border-radius:var(--r-pill) 0 0 var(--r-pill)}
-.gauge-high{right:0;width:30%;background:rgba(255,77,125,.45);border-radius:0 var(--r-pill) var(--r-pill) 0}
-.gauge-dot{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:3px solid var(--violet);box-shadow:0 2px 8px rgba(0,0,0,.5)}
-.gauge-scale{display:flex;justify-content:space-between;font-size:11px;color:var(--faint);margin-top:6px}
-.catalysts{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.catalysts li{font-size:13px;padding:7px 12px;border-radius:10px;background:rgba(255,138,61,.12);border:1px solid rgba(255,138,61,.25)}
-.chart-wrap{position:relative;height:260px;border:1px solid var(--line);border-radius:var(--r-tile);overflow:hidden;background:rgba(255,255,255,.025)}
-.chart-el{position:absolute;inset:0;width:100%;height:100%}
-.chart-empty{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;text-align:center;padding:0 24px;pointer-events:none}
-.chart-note{margin:8px 2px 0;line-height:1.5}
-.range{margin-top:22px}
-.range-head{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:8px}
-.range-track{position:relative;height:8px;border-radius:var(--r-pill);background:linear-gradient(90deg,rgba(255,77,125,.3),rgba(255,255,255,.1) 50%,rgba(0,245,160,.3))}
-.range-now{position:absolute;top:50%;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;border:3px solid #0a1020;box-shadow:0 1px 6px rgba(0,0,0,.6);transition:left .4s ease}
-.range-up{background:var(--up)} .range-down{background:var(--down)}
-.range-prev{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink);opacity:.5;border-radius:2px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:14px 18px;margin-top:22px}
-.stat{display:flex;flex-direction:column;gap:3px}
-.stat-label{font-size:12px;color:var(--muted)}
-.stat-value{font-size:15px;font-weight:600}
-.sizing,.holding{margin-top:24px;padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
-.holding-title{font-family:var(--display);font-weight:600;font-size:15px}
-.sizing-row{display:flex;gap:18px;align-items:flex-end;margin-top:12px;flex-wrap:wrap}
-.sizing-input{display:flex;flex-direction:column;gap:5px}
-.sizing-input input{height:42px;width:150px;border:1px solid var(--line2);border-radius:12px;background:rgba(0,0,0,.25);padding:0 12px;outline:none}
-.sizing-input input:focus{border-color:var(--violet)}
-.sizing-result{display:flex;flex-direction:column}
-.sizing-qty{font-family:var(--display);font-size:26px;font-weight:700;color:var(--cyan)}
-.holding .stats{margin-top:14px}
-.stop-hit{color:#fff;background:var(--down);font-size:11px;font-weight:700;border-radius:var(--r-pill);padding:3px 12px;display:inline-block;margin-top:10px}
-.fineprint{font-size:12px;color:var(--faint);margin:20px 0 0;line-height:1.55}
-
-/* ---------- Portfolio modal ---------- */
-.modal-backdrop{position:fixed;inset:0;background:rgba(2,4,10,.7);backdrop-filter:blur(4px);z-index:100;display:grid;place-items:center;padding:20px;animation:fade .15s ease-out}
-.modal{background:linear-gradient(180deg,#0f1730,#0a1020);border:1px solid var(--line2);border-radius:26px;width:min(1040px,100%);max-height:92vh;overflow:auto;padding:26px;box-shadow:0 40px 90px rgba(0,0,0,.7)}
-.modal-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
-.modal-head h2{margin:0 0 3px;font-family:var(--display);font-size:24px;letter-spacing:-.03em}
-.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(172px,1fr));gap:12px;margin:20px 0}
-.mtile{background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:16px;padding:13px 15px;display:flex;flex-direction:column;gap:4px}
-.mtile-label{font-size:12px;color:var(--muted)} .mtile-value{font-size:15.5px;font-weight:700}
-.add-row{display:grid;grid-template-columns:1.4fr 1fr 1fr auto;gap:10px}
-.add-row input{height:44px;border:1px solid var(--line2);border-radius:var(--r-pill);background:rgba(0,0,0,.25);padding:0 16px;outline:none;min-width:0}
-.add-row input:focus{border-color:var(--violet)}
-.form-error{color:var(--down);font-size:13px;margin-top:8px}
-.holds{display:flex;flex-direction:column;gap:14px;margin-top:18px}
-.hold{padding:16px 18px;border-radius:20px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
-.hold-stop{border-color:rgba(255,77,125,.55);background:rgba(255,77,125,.07)}
-.hold-head{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.hold-id{display:flex;flex-direction:column;align-items:flex-start;border:none;background:transparent;padding:0;text-align:left;flex:1;min-width:120px}
-.hold-sym{font-family:var(--display);font-weight:700;font-size:18px}
-.hold-pnl{display:flex;flex-direction:column;align-items:flex-end;font-weight:700;font-size:16px}
-.hold-pnl small{font-size:12px;font-weight:600}
-.advice{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-direction:column;gap:6px}
-.advice li{font-size:13px;padding:8px 12px;border-radius:10px;background:rgba(255,255,255,.05);line-height:1.45}
-.adv-good{background:rgba(0,245,160,.12)!important;color:#9dffd5}
-.adv-bad{background:rgba(255,77,125,.14)!important;color:#ffa3bb}
-.adv-none{color:var(--muted)}
-.empty{padding:44px 20px;text-align:center;color:var(--muted);line-height:1.6}
-
-/* ---------- On-demand quote dock ---------- */
-.dock{position:fixed;left:0;right:0;bottom:0;z-index:70;background:rgba(8,12,24,.86);backdrop-filter:blur(14px);border-top:1px solid var(--line2)}
-.dock-inner{max-width:1600px;margin:0 auto;display:flex;align-items:center;gap:14px;padding:12px 24px;flex-wrap:wrap}
-.dock-copy{display:flex;flex-direction:column;min-width:190px}
-.dock-title{font-family:var(--display);font-weight:600;font-size:14px}
-.dock-inner input{flex:1;min-width:200px;max-width:420px;height:42px;border:1px solid var(--line2);border-radius:var(--r-pill);background:rgba(255,255,255,.05);padding:0 16px;outline:none;letter-spacing:.02em}
-.dock-inner input:focus{border-color:var(--cyan)}
-.dock-inner .btn{height:42px}
-.dock-msg{font-size:13px;flex:1;min-width:200px}
-.dock-space{height:96px}
-
-@media (max-width:1320px){
-  .shell{grid-template-columns:minmax(0,1fr);gap:16px}
-  .rail{position:static;flex-direction:row;overflow-x:auto;gap:12px;scrollbar-width:none}
-  .rail-block{display:flex;gap:6px;align-items:center;padding:6px;flex:none}
-  .rail-title{display:none}
-  .rail-btn{width:auto;white-space:nowrap}
-  .side{position:static;max-height:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-}
-@media (max-width:760px){
-  .topbar-inner{flex-wrap:wrap}
-  .search{order:3;max-width:none;flex-basis:100%}
-  .shell,.topbar-inner,.ribbon-inner,.dock-inner{padding-left:14px;padding-right:14px}
-  .alert{width:calc(100% - 28px);flex-wrap:wrap}
-  .feed-age{display:none}
-  .add-row{grid-template-columns:1fr 1fr}
-  .lrow{grid-template-columns:30px minmax(0,1fr) 92px 90px}
-  .lrow-sector,.lrow-score,.lrow-rsi,.lrow-verdict{display:none}
-  .tiles-grid{grid-template-columns:minmax(0,1fr)}
-  .tile-namerow .spark{display:none}
-  .pulse{padding:18px}
-  .pulse-mood{font-size:22px}
-  .controls{gap:10px}
-  .controls>.count{display:none}
-  .controls select{flex:1;min-width:0;margin-left:0}
-  .drawer{width:100%}
-  .dock-copy{display:none}
-  .dock-inner{gap:8px;padding-top:10px;padding-bottom:10px}
-  .dock-inner input{min-width:0;flex:1;height:40px}
-  .dock-inner .btn{height:40px;padding:0 14px;font-size:13px}
-  .dock-msg{order:3;flex-basis:100%;min-width:0;font-size:12.5px}
-  .dock-space{height:120px}
-}
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
-}
-
-.tile-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px}
-.tile-time{font-size:10.5px;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
-.tile-metrics{display:flex;gap:10px;font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;margin:0 auto 0 8px}
-.catalyst-box{display:flex;flex-direction:column;gap:5px;margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
-.catalyst-text{font-size:11.5px;line-height:1.35;color:var(--ink)}
-.conv{align-self:flex-start;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:99px;background:rgba(0,229,255,.14);color:var(--cyan)}
-.conv-high{background:rgba(255,138,61,.2);color:var(--violet)}
-.tgt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:8px}
-.tgt{display:flex;justify-content:space-between;gap:6px;font-size:12px;font-variant-numeric:tabular-nums}
-.tgt-l{color:var(--muted)}
-.hold-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line);font-size:12px}
-.hold-btns{display:flex;gap:6px}
-.tbtn{font:inherit;font-size:11.5px;font-weight:700;padding:5px 9px;border-radius:8px;border:1px solid var(--line2);background:var(--raised);color:var(--ink);cursor:pointer}
-.tbtn-buy{color:var(--up);border-color:rgba(0,245,160,.4)}
-.tbtn-sell{color:var(--down);border-color:rgba(255,77,125,.4)}
-.tbtn:disabled{opacity:.35;cursor:not-allowed}
-.tbtn:hover:not(:disabled){filter:brightness(1.25)}
-
-.tile-head{display:flex;align-items:center;gap:10px;min-width:0}
-.tile-id{display:flex;flex-direction:column;min-width:0;flex:1}
-.avatar{flex:none;width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-family:var(--display);font-weight:700;font-size:12px;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.35)}
-.tile-rail{position:absolute;left:0;top:14px;bottom:14px;width:3px;border-radius:0 3px 3px 0;background:var(--faint)}
-.tile-up .tile-rail{background:var(--up);box-shadow:0 0 12px var(--up)}
-.tile-down .tile-rail{background:var(--down);box-shadow:0 0 12px var(--down)}
-.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;white-space:nowrap}
-.pill-up{background:rgba(0,245,160,.15);color:var(--up)}
-.pill-down{background:rgba(255,77,125,.15);color:var(--down)}
-.tile-range{margin-top:8px}
-.tile-range-track{position:relative;display:block;height:4px;border-radius:4px;background:linear-gradient(90deg,var(--down),var(--amber),var(--up));opacity:.55}
-.tile-range-dot{position:absolute;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.4)}
-.vchip-prelim{border:1px dashed currentColor}
-.prelim-note{font-size:12px;color:var(--amber);margin:8px 0 0;line-height:1.4}
-.panel-title{font-family:var(--display);font-size:14px;font-weight:600;margin:0 0 12px}
-.sbars,.movers{list-style:none;margin:0;padding:0}
-.sbar{all:unset;box-sizing:border-box;display:grid;grid-template-columns:96px minmax(0,1fr) 54px;align-items:center;gap:8px;width:100%;padding:5px 0;cursor:pointer;font-size:12px}
-.sbar-name{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sbar-track{position:relative;height:8px;border-radius:6px;background:rgba(255,255,255,.05)}
-.sbar-mid{position:absolute;left:50%;top:-2px;bottom:-2px;width:1px;background:var(--line2)}
-.sbar-fill{position:absolute;top:0;bottom:0;border-radius:6px}
-.sbar-up{background:var(--up)}.sbar-down{background:var(--down)}
-.sbar-val{text-align:right;font-weight:600}
-
-.tile-time-stale{color:var(--amber)}
-.conv-bad{background:rgba(255,77,125,.18);color:var(--down)}
-.paper-tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;padding:2px 6px;border-radius:6px;border:1px dashed var(--faint);color:var(--muted);vertical-align:middle;margin-right:2px}
-.mtile-sub{display:block;font-size:10.5px;color:var(--muted);margin-top:2px}
-.sizing-break,.health{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
-.sizing-break li,.health li{display:flex;justify-content:space-between;gap:10px;font-size:12.5px}
-.sizing-break li span,.health li span{color:var(--muted)}
-.hl-ok{color:var(--up)}.hl-warn{color:var(--amber)}.hl-bad{color:var(--down)}
-.news{margin-top:18px}
-.news-list{list-style:none;margin:8px 0;padding:0;display:grid;gap:10px}
-.news-list li{display:flex;flex-direction:column;gap:2px}
-.news-list a{color:var(--ink);text-decoration:none;font-size:13px;line-height:1.35}
-.news-list a:hover{color:var(--cyan);text-decoration:underline}
-.tr-table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}
-.tr-table th{text-align:left;font-weight:600;color:var(--muted);padding:4px 4px 4px 0;border-bottom:1px solid var(--line)}
-.tr-table td{padding:5px 4px 5px 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
-.tr-verdict{font-size:12.5px;line-height:1.45;margin:0 0 8px;padding:8px 10px;border-radius:10px;border:1px solid var(--line2)}
-.tr-edge{background:rgba(0,245,160,.08)}.tr-negative{background:rgba(255,77,125,.1)}.tr-none,.tr-pending{background:rgba(255,225,77,.07)}
-.journal{margin-top:20px}
-.backup-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:16px}
-.site-foot{max-width:1920px;margin:8px auto 90px;padding:0 24px;font-size:11.5px;line-height:1.5;color:var(--faint)}
-.about-panel{max-width:1760px;width:calc(100% - clamp(32px,6vw,88px));margin:0 auto 20px;padding:clamp(20px,3vw,34px);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:28px;background:linear-gradient(120deg,rgba(17,30,46,.94),rgba(9,17,28,.96));border-color:rgba(164,193,221,.16)}
-.about-copy{max-width:760px}
-.about-copy h2{margin:9px 0 8px;font:600 clamp(22px,3vw,30px)/1.15 var(--display);letter-spacing:-.045em}
-.about-copy p{margin:0;color:var(--muted);font-size:13px;line-height:1.65}
-.about-profile{flex:none;display:flex;align-items:center;gap:12px;padding:10px 14px;text-decoration:none}
-.about-avatar{width:42px;height:42px;display:grid;place-items:center;border-radius:13px;background:linear-gradient(145deg,rgba(99,216,237,.18),rgba(155,140,255,.2));color:var(--cyan);font:700 14px var(--display);letter-spacing:.02em}
-.about-profile-copy{display:grid;gap:2px;text-align:left}
-.about-owner-label{color:var(--faint);font-size:10px;text-transform:uppercase;letter-spacing:.1em}
-.about-profile-copy strong{color:var(--ink);font-size:13px}
-.about-external{color:var(--cyan);font-size:15px}
-
-/* ---------- SignalDesk visual system ---------- */
-html{scroll-padding-top:126px}
-.app{overflow-x:clip;background:
-  radial-gradient(900px 540px at 6% 6%,rgba(99,216,237,.09),transparent 63%),
-  radial-gradient(800px 520px at 94% 18%,rgba(155,140,255,.08),transparent 65%),
-  linear-gradient(180deg,#070b12 0%,#09111c 48%,#070b12 100%)}
-.scroll-progress{position:fixed;inset:0 0 auto;height:4px;z-index:120;pointer-events:none;overflow:hidden;background:rgba(164,193,221,.1);box-shadow:0 1px 14px rgba(2,7,13,.4)}
-.scroll-progress-fill{position:absolute;inset:0;background:linear-gradient(90deg,var(--cyan),var(--up) 58%,var(--violet));transform:scaleX(var(--scroll-progress,0));transform-origin:left center;box-shadow:0 0 16px rgba(99,216,237,.7)}
-.scroll-progress-head{position:absolute;left:var(--scroll-progress-percent,0%);top:50%;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px rgba(99,216,237,.2),0 0 16px 5px rgba(99,216,237,.75);transform:translate(-50%,-50%)}
-.ribbon{background:rgba(7,11,18,.86);border-bottom-color:rgba(164,193,221,.1)}
-.ribbon-inner{max-width:1840px;height:42px;padding-inline:clamp(16px,3vw,44px)}
-.ribbon-scroll{gap:clamp(16px,2.4vw,34px)}
-.ribbon-item{font-variant-numeric:tabular-nums}
-.topbar{position:sticky;top:42px;z-index:55;background:rgba(7,11,18,.78);backdrop-filter:blur(18px);border-bottom-color:rgba(164,193,221,.1)}
-.topbar-inner{max-width:1840px;min-height:74px;padding:12px clamp(16px,3vw,44px)}
-.brand-mark{background:linear-gradient(145deg,var(--cyan),var(--violet));box-shadow:0 10px 24px -16px rgba(99,216,237,.8)}
-.brand-name{letter-spacing:-.045em}
-.search{max-width:620px;border-radius:14px;background:rgba(255,255,255,.035)}
-.search:focus-within{border-color:rgba(99,216,237,.65);box-shadow:0 0 0 4px rgba(99,216,237,.1)}
-.top-nav{display:flex;align-items:center;gap:6px}
-.top-nav a{padding:9px 12px;border-radius:10px;color:var(--muted);font-size:13px;font-weight:600;text-decoration:none;transition:background .18s,color .18s}
-.top-nav a:hover{color:var(--ink);background:rgba(255,255,255,.06)}
-.top-nav a[aria-current="location"]{color:var(--ink);background:linear-gradient(120deg,rgba(155,140,255,.13),rgba(99,216,237,.1));box-shadow:inset 0 0 0 1px rgba(99,216,237,.18)}
-#market-overview,#market-board,#signal-track-record,#about{scroll-margin-top:132px}
-.btn{border-radius:12px}
-.btn-accent,.seg .seg-on{background:linear-gradient(120deg,#a99aff,#67d9e8);color:#071019;box-shadow:0 12px 30px -20px rgba(99,216,237,.75)}
-.btn-accent{padding-inline:18px}
-.alert{max-width:1760px;width:calc(100% - clamp(32px,6vw,88px));margin-top:16px;border-radius:16px;background:linear-gradient(110deg,rgba(255,113,136,.12),rgba(255,255,255,.025));border-color:rgba(255,113,136,.25)}
-.alert-held{background:linear-gradient(110deg,rgba(242,200,121,.12),rgba(255,255,255,.025));border-color:rgba(242,200,121,.3)}
-.alert-btn{border-radius:10px}
-.pulse{max-width:1760px;width:calc(100% - clamp(32px,6vw,88px));margin:28px auto 0;padding:clamp(26px,4vw,54px);border:1px solid rgba(164,193,221,.16);border-radius:28px;background:
-  radial-gradient(720px 360px at 92% 10%,rgba(99,216,237,.1),transparent 68%),
-  radial-gradient(620px 360px at 4% 100%,rgba(155,140,255,.09),transparent 70%),
-  linear-gradient(135deg,rgba(17,30,46,.97),rgba(9,17,28,.98));
-  box-shadow:0 30px 90px -64px rgba(99,216,237,.45)}
-.pulse-main{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);align-items:stretch;gap:clamp(24px,5vw,72px);margin-bottom:34px}
-.hero-copy{align-self:center;max-width:820px}
-.pulse-kicker,.hero-reading-label,.section-eyebrow{display:flex;align-items:center;gap:9px;color:#a6bad0;font-size:10px;font-weight:700;letter-spacing:.17em;text-transform:uppercase}
-.hero-kicker-dot{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 12px rgba(92,226,173,.7)}
-.hero-title{margin:24px 0 14px;font-family:var(--display);font-size:clamp(40px,6vw,76px);line-height:.99;letter-spacing:-.075em;font-weight:600;color:var(--ink)}
-.hero-title span{background:linear-gradient(100deg,#e9f4fb 0%,#8fe0eb 48%,#afa2ff 100%);background-clip:text;-webkit-background-clip:text;color:transparent}
-.hero-description{max-width:590px;margin:0;color:#a0b1c2;font-size:clamp(14px,1.4vw,17px);line-height:1.7}
-.hero-actions{display:flex;align-items:center;gap:18px;flex-wrap:wrap;margin-top:26px}
-.hero-actions a{text-decoration:none}
-.hero-actions .btn{min-height:44px}
-.hero-footnote{font-size:11px;color:var(--faint)}
-.hero-reading{align-self:stretch;display:flex;flex-direction:column;justify-content:center;min-height:226px;padding:26px;border-radius:20px;border:1px solid rgba(164,193,221,.15);background:linear-gradient(145deg,rgba(255,255,255,.045),rgba(255,255,255,.015))}
-.hero-reading-label{font-size:9px;color:var(--faint)}
-.pulse-mood{margin-top:17px;font-family:var(--display);font-size:clamp(23px,2.5vw,34px);line-height:1.15;font-weight:600;letter-spacing:-.045em}
-.hero-reading-rule{height:1px;margin:22px 0 18px;background:var(--line2)}
-.hero-average{display:flex;justify-content:space-between;align-items:flex-end;gap:12px}
-.hero-average>span:first-child{font-size:12px}
-.pulse-avg-val{font-size:clamp(24px,3vw,34px);line-height:1;font-family:var(--display)}
-.breadth-bar{height:8px;border-radius:5px;background:rgba(255,255,255,.07)}
-.pulse-stats{gap:12px 24px;margin-top:17px;font-size:12px;color:#c5d2de}
-.pulse-stats b{font-variant-numeric:tabular-nums;color:var(--ink)}
-.pulse-sep{background:var(--line2)}
-.hero-methodology{margin:18px 0 0;color:var(--faint);font-size:11px;line-height:1.5}
-.shell{max-width:1840px;grid-template-columns:220px minmax(0,1fr);gap:22px;padding:38px clamp(16px,3vw,44px) 42px}
-.rail{top:132px;max-height:calc(100vh - 150px);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
-.rail-block,.panel,.list{background:rgba(13,23,36,.78);border-color:rgba(164,193,221,.12);border-radius:17px}
-.rail-block{padding:12px}
-.rail-btn{font-size:12.5px}
-.rail-on{background:linear-gradient(120deg,rgba(155,140,255,.16),rgba(99,216,237,.1));box-shadow:inset 0 0 0 1px rgba(99,216,237,.23)}
-.side{grid-column:1/-1;position:static;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:start;max-height:none;overflow:visible;gap:14px}
-.side>section:last-child{grid-column:span 2}
-.panel{padding:17px 17px 12px;box-shadow:0 12px 30px -28px rgba(0,0,0,.8)}
-.panel-title{font-size:13px;letter-spacing:.015em}
-.workspace-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:18px;margin:0 0 20px;scroll-margin-top:132px}
-.section-eyebrow{font-size:9px;color:var(--cyan)}
-.workspace-heading h2{margin:9px 0 5px;color:var(--ink);font:600 clamp(24px,3vw,34px)/1.1 var(--display);letter-spacing:-.055em}
-.workspace-heading p{margin:0;color:var(--muted);font-size:12px;line-height:1.5}
-.workspace-count{flex:none;padding:8px 11px;border:1px solid var(--line2);border-radius:10px;color:#b9c9d8;font-size:11px;font-variant-numeric:tabular-nums}
-.controls{margin:10px 0 18px}
-.controls select{border-radius:10px;background:#111d2b;font-size:12px}
-.seg{border-radius:12px}
-.seg button{border-radius:9px}
-.group{scroll-margin-top:132px}
-.group-head{padding-bottom:11px}
-.group-name{font-size:16px}
-.tiles-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:13px}
-.tile-card{min-height:158px;padding:15px 16px;border-radius:16px;background:linear-gradient(150deg,rgba(17,30,46,.96),rgba(11,20,32,.98));border-color:rgba(164,193,221,.12)}
-.tile-card:hover{border-color:rgba(99,216,237,.3);box-shadow:0 20px 46px -30px rgba(99,216,237,.28),0 0 0 1px rgba(99,216,237,.12);transform:translateY(-3px)}
-.tile-active{box-shadow:0 0 0 1px var(--cyan)!important}
-.list{border-radius:16px;background:rgba(13,23,36,.78);border-color:rgba(164,193,221,.12)}
-.list-head,.lrow{grid-template-columns:34px minmax(170px,1.55fr) minmax(110px,.9fr) 118px 40px 62px minmax(132px,1fr) 100px 72px}
-.list-head{display:grid;align-items:center;gap:12px;padding:12px 16px;background:rgba(255,255,255,.035);border-bottom:1px solid var(--line2);color:var(--faint);font-size:9px;font-weight:700;letter-spacing:.1em;text-transform:uppercase}
-.list-head span,.lrow-source{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lrow{min-height:58px;padding-block:9px}
-.lrow-source{color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums}
-.tile-price{font-family:var(--display);font-size:21px;letter-spacing:-.04em}
-.tile-time{font-size:10px}
-.tile-time-stale{color:var(--amber)}
-.tag{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:7px}
-.avatar{border-radius:10px;filter:saturate(.8)}
-.v-strong{background:rgba(92,226,173,.13);color:var(--up)}
-.v-accum{background:rgba(99,216,237,.13);color:var(--cyan)}
-.v-hold{background:rgba(242,200,121,.13);color:var(--amber)}
-.v-sell{background:rgba(255,113,136,.14);color:var(--down)}
-.star{opacity:.6}
-.star-on{opacity:1}
-.mover{border-radius:10px}
-.sbar{border-radius:8px}
-.health-note,.health-warning{margin:11px 0 5px;color:var(--muted);font-size:10.5px;line-height:1.5}
-.health-warning{padding:9px 10px;border:1px solid rgba(242,200,121,.2);border-radius:10px;background:rgba(242,200,121,.06);color:#e5c986}
-.hl-ok{color:var(--up)}
-.hl-warn{color:var(--amber)}
-.hl-bad{color:var(--down)}
-.site-foot{max-width:1840px;margin:8px auto 88px;padding:0 clamp(16px,3vw,44px);color:#72849a}
-.btn:focus-visible,.rail-btn:focus-visible,.tile-card:focus-visible,.top-nav a:focus-visible,.icon-btn:focus-visible{outline:2px solid var(--cyan);outline-offset:3px}
-.dock{background:rgba(7,11,18,.9);border-top-color:rgba(164,193,221,.15)}
-.dock-inner{max-width:1840px;padding-inline:clamp(16px,3vw,44px)}
-.dock-title{font-size:13px}
-.drawer,.modal{background:linear-gradient(180deg,#101d2d,#08111d);border-color:rgba(164,193,221,.17)}
-.modal{border-radius:22px}
-.scrim,.modal-backdrop{background:rgba(2,7,13,.75)}
-@keyframes chapter-arrive{from{opacity:.2;filter:blur(8px);clip-path:inset(0 0 14% 0);transform:translate3d(0,48px,0) scale(.96)}to{opacity:1;filter:blur(0);clip-path:inset(0);transform:translate3d(0,0,0) scale(1)}}
-@keyframes card-rise{from{opacity:.25;filter:blur(6px);transform:translate3d(0,34px,0) scale(.96)}to{opacity:1;filter:blur(0);transform:translate3d(0,0,0) scale(1)}}
-@keyframes hero-copy-drift{to{opacity:.16;filter:blur(10px);transform:translate3d(-4vw,-7vh,0) scale(.92)}}
-@keyframes hero-card-drift{to{opacity:.28;filter:blur(5px);transform:translate3d(3vw,8vh,0) rotateY(-7deg) scale(.94)}}
-@supports (animation-timeline:view()){
-  .scroll-reveal,.group,.side .panel{animation:chapter-arrive linear both;animation-timeline:view();animation-range:entry 0% entry 48%}
-  .group .tile-card{animation:card-rise linear both;animation-timeline:view();animation-range:entry 0% entry 40%;transform-origin:center top}
-}
-@supports (animation-timeline:scroll(root block)){
-  .hero-copy{animation:hero-copy-drift linear both;animation-timeline:scroll(root block);animation-range:200px 1000px}
-  .hero-reading{animation:hero-card-drift linear both;animation-timeline:scroll(root block);animation-range:200px 1000px}
-}
-@media (max-width:1320px){
-  .shell{grid-template-columns:minmax(0,1fr);gap:16px}
-  .rail{top:116px}
-  .side{top:auto;max-height:none;overflow:visible;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
-  .side>section:last-child{grid-column:auto}
-}
-@media (max-width:900px){
-  .top-nav{display:flex;order:4;flex-basis:100%;overflow-x:auto;scrollbar-width:none}
-  .top-nav::-webkit-scrollbar{display:none}
-  .pulse-main{grid-template-columns:minmax(0,1fr) minmax(230px,.72fr);gap:24px}
-  .shell{padding-top:28px}
-}
-@media (max-width:760px){
-  html{scroll-padding-top:94px}
-  #market-overview,#market-board,#signal-track-record,#about{scroll-margin-top:174px}
-  .app{overflow-x:clip}
-  .ribbon-inner{height:40px;padding-inline:14px}
-  .ribbon-scroll{gap:18px}
-  .ribbon-label{font-size:10px}
-  .ribbon-item{font-size:11px}
-  .topbar{top:40px}
-  .topbar-inner{min-height:unset;padding:12px 14px;gap:11px}
-  .brand{gap:8px}
-  .brand-mark{width:34px;height:34px}
-  .brand-name{font-size:18px}
-  .topbar-inner>.btn{height:38px;padding-inline:12px;font-size:12px}
-  .search{height:40px;order:3;flex-basis:100%}
-  .top-nav{gap:4px}
-  .top-nav a{padding:8px 10px;font-size:11px}
-  .alert{width:calc(100% - 28px);margin-top:12px}
-  .pulse{width:calc(100% - 28px);margin-top:16px;padding:23px 20px;border-radius:21px}
-  .pulse-main{grid-template-columns:1fr;gap:22px;margin-bottom:24px}
-  .hero-title{margin-top:18px;font-size:clamp(38px,12vw,58px)}
-  .hero-description{font-size:13px}
-  .hero-actions{gap:12px;margin-top:19px}
-  .hero-footnote{flex-basis:100%;font-size:10px}
-  .hero-reading{min-height:0;padding:18px}
-  .pulse-mood{margin-top:10px;font-size:24px}
-  .hero-reading-rule{margin:15px 0 13px}
-  .pulse-stats{gap:9px 14px;font-size:10.5px}
-  .hero-methodology{font-size:10px}
-  .shell{padding:24px 14px 28px}
-  .rail{gap:8px}
-  .rail-block{gap:4px;padding:5px}
-  .rail-btn{padding:8px 10px;font-size:11.5px}
-  .workspace-heading{align-items:flex-start}
-  .workspace-heading h2{font-size:25px}
-  .workspace-heading p{max-width:40ch}
-  .workspace-count{display:none}
-  .controls{flex-wrap:wrap}
-  .list-head,.lrow{grid-template-columns:30px minmax(0,1fr) 88px 70px}
-  .list-head span:nth-child(3),.list-head span:nth-child(4),.list-head span:nth-child(5),.list-head span:nth-child(6),.list-head span:nth-child(7),
-  .lrow-sector,.lrow-score,.lrow-rsi,.lrow-verdict,.lrow-source{display:none}
-  .controls select{min-width:0}
-  .side{grid-template-columns:minmax(0,1fr)}
-  .feed-age{display:none}
-  .dock-inner{padding:10px 14px}
-  .site-foot{padding-inline:14px}
-}
-@media (max-width:420px){
-  .feed{gap:5px;padding:5px 8px;font-size:10px}
-  .ribbon-inner{gap:8px}
-  .controls select{width:100%;margin-left:0}
-  .hero-actions .btn{width:100%}
-}
-@media (prefers-reduced-motion:reduce){
-  html{scroll-behavior:auto}
-  .scroll-reveal,.group,.side .panel,.group .tile-card,.hero-copy,.hero-reading{animation:none!important}
-  .scroll-progress{display:none}
-}
-`;

@@ -2,17 +2,83 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#070b12" />
+    <title>SignalDesk — NIFTY 500 Market Breadth, Technical Signals &amp; Quote Provenance</title>
     <meta
       name="description"
-      content="SignalDesk brings Indian market breadth, price action, technical signals, portfolio tools, and source-aware data freshness into one dashboard."
+      content="SignalDesk helps Indian retail investors track NIFTY 500 market breadth, rule-based technical indicators, position sizing, and transparent quote freshness from NSE, Fyers, and Yahoo."
     />
-    <title>SignalDesk — Indian Market Intelligence</title>
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#070b12" />
+    <meta name="author" content="Vidit Pandey" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=DM+Sans:wght@400;500;600&display=swap"
+    />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="SignalDesk" />
+    <meta property="og:locale" content="en_IN" />
+    <meta property="og:title" content="SignalDesk — NIFTY 500 Market Breadth &amp; Technical Research" />
+    <meta
+      property="og:description"
+      content="Explore NIFTY 500 sector performance, RSI/SMA/ATR signals, signal backtest evidence, and paper portfolio risk tools with verifiable quote timestamps."
+    />
+
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="SignalDesk — NIFTY 500 Market Breadth &amp; Technical Research" />
+    <meta
+      name="twitter:description"
+      content="Indian equity research workspace tracking NIFTY 500 breadth, rule-based technical indicators, and source-aware quote freshness."
+    />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "SignalDesk",
+        "applicationCategory": "FinanceApplication",
+        "operatingSystem": "Web",
+        "inLanguage": "en-IN",
+        "description": "Indian stock-market research workspace tracking NIFTY 500 breadth, rule-based technical indicators, backtest evidence, and quote source provenance. Research only, not investment advice.",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "INR"
+        },
+        "author": {
+          "@type": "Person",
+          "name": "Vidit Pandey",
+          "sameAs": [
+            "https://github.com/alllovevidit-jpg",
+            "https://www.linkedin.com/in/vidit-pandey-095194309/"
+          ]
+        }
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <main style="max-width:760px;margin:48px auto;padding:0 20px;font-family:system-ui,sans-serif;color:#eef4fa;background:#070b12;line-height:1.6">
+        <h1>SignalDesk — Indian Market Intelligence</h1>
+        <p>
+          SignalDesk is a research workspace for Indian retail investors covering the NIFTY 500 universe, major Indian indices
+          (Nifty 50, Bank Nifty, Sensex, Fin Nifty, Midcap Select, Nifty IT, India VIX), rule-based technical indicators
+          (RSI, 20/50-day SMAs, ATR, Bollinger %B, MACD momentum, Chandelier exit), historical signal backtesting, and a
+          browser-local paper portfolio risk manager.
+        </p>
+        <p>
+          Every quote displays its provider source (Fyers, NSE, or delayed Yahoo Finance) and IST market timestamp so stale or
+          closed-session values are never presented as live data. Enable JavaScript to connect to the live market feed.
+        </p>
+      </main>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

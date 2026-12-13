@@ -34,6 +34,8 @@ Run (from the backend folder):
 from __future__ import annotations
 
 import asyncio
+from datetime import datetime
+import fcntl
 import hmac
 import json
 import logging
@@ -42,14 +44,15 @@ import re
 import threading
 import time
 from contextlib import asynccontextmanager
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 
-from fastapi import Depends, FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
+from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 try:  # works as a package (uvicorn app.live_main:app) and as a plain script folder
     from .analytics import HistoryFetcher
     from .backtest import run_backtest
+    from .market_calendar import DEFAULT_CALENDAR, IST, get_market_session
     from .news import NewsFetcher
     from .providers import (
         BROWSER_UA,
@@ -71,6 +74,7 @@ try:  # works as a package (uvicorn app.live_main:app) and as a plain script fol
 except ImportError:  # pragma: no cover
     from analytics import HistoryFetcher  # type: ignore
     from backtest import run_backtest  # type: ignore
+    from market_calendar import DEFAULT_CALENDAR, IST, get_market_session  # type: ignore
     from news import NewsFetcher  # type: ignore
     from providers import (  # type: ignore
         BROWSER_UA,
@@ -237,8 +241,10 @@ MAX_CLIENTS = int(os.getenv("MAX_CLIENTS", "100"))
 BACKTEST_REFRESH_SECONDS = float(os.getenv("BACKTEST_REFRESH_SECONDS", str(6 * 3600)))
 FLUSH_INTERVAL = 0.10
 POLL_OPEN_SECONDS = float(os.getenv("POLL_OPEN_SECONDS", "6"))
-POLL_CLOSED_SECONDS = float(os.getenv("POLL_CLOSED_SECONDS", "120"))
+POLL_YAHOO_FALLBACK_SECONDS = float(os.getenv("POLL_YAHOO_FALLBACK_SECONDS", "15"))
+POLL_CLOSED_SECONDS = float(os.getenv("POLL_CLOSED_SECONDS", "300"))
 ANALYTICS_REFRESH_SECONDS = float(os.getenv("ANALYTICS_REFRESH_SECONDS", str(3 * 3600)))
+POLLER_LOCK_PATH = os.getenv("POLLER_LOCK_PATH", "/tmp/signaldesk-poller.lock")
 
 SOURCE_LABELS = {
     "fyers": "Fyers + polling",
@@ -265,18 +271,36 @@ class MarketHub:
         self.fyers_ok = False
         self.fyers_last_tick = 0.0
         self.fyers_started_at = time.time()
+        self.fyers_token_rejected = False
         self.poll_source: Optional[str] = None
         self.poll_detail = ""
         self.poll_delayed = False
+        self.poll_failing = False
+        self.last_poll_attempt_at = 0.0
+        self.last_poll_success_at = 0.0
+        self.last_poll_error = ""
+        self.last_fresh_quote_at = 0.0
         self.note = ""
         self.analytics_note = ""
         self.updated_at = 0.0
         self.backtest: Optional[Dict[str, Any]] = None
         self.started_at = time.time()
+        self.workers: Dict[str, Dict[str, Any]] = {}
+        self.is_poller_leader = True
+
+    def _session_start_epoch(self) -> float:
+        now_ist = datetime.now(IST)
+        return datetime(now_ist.year, now_ist.month, now_ist.day, 9, 0, 0, tzinfo=IST).timestamp()
+
+    def _is_current_session_tick(self, tick: Dict[str, Any]) -> bool:
+        if tick.get("dc"):
+            return False
+        return float(tick.get("t") or 0.0) >= self._session_start_epoch()
 
     def ingest(self, tick: Dict[str, Any]) -> None:
         """Runs on the asyncio loop thread."""
         old = self.latest.get(tick["s"])
+        now = time.time()
         if old is not None:
             if tick["t"] < old["t"]:
                 return  # never let older data overwrite newer data
@@ -289,18 +313,26 @@ class MarketHub:
                 if new_rank > old_rank:
                     self.latest[tick["s"]] = tick
                     self.pending[tick["s"]] = tick
-                self.updated_at = time.time()
+                if tick["t"] > old["t"]:
+                    self.latest[tick["s"]] = tick
+                    if not is_market_open() or self._is_current_session_tick(tick):
+                        self.updated_at = now
+                        if self._is_current_session_tick(tick):
+                            self.last_fresh_quote_at = now
                 return
         self.latest[tick["s"]] = tick
         self.pending[tick["s"]] = tick
-        self.last_tick_at = time.time()
-        self.updated_at = self.last_tick_at
+        self.last_tick_at = now
+        if not is_market_open() or self._is_current_session_tick(tick):
+            self.updated_at = now
+            if self._is_current_session_tick(tick):
+                self.last_fresh_quote_at = now
 
     def fyers_healthy(self) -> bool:
         if not (self.fyers_configured and self.fyers_ok):
             return False
         if not is_market_open():
-            return True
+            return not self.fyers_token_rejected
         return time.time() - max(self.fyers_last_tick, self.fyers_started_at) < 60
 
     def source(self) -> str:
@@ -314,13 +346,48 @@ class MarketHub:
             return []
         return sorted(k for k in STOCK_KEYS_FOR_HISTORY if k not in self.latest)
 
+    def max_quote_timestamp(self) -> float:
+        if not self.latest:
+            return 0.0
+        return max(float(t.get("t") or 0.0) for t in self.latest.values())
+
     def is_stale(self) -> bool:
-        """Market open but nothing (not even an unchanged poll) has arrived for too long."""
-        if not is_market_open() or self.updated_at == 0:
+        """Market open but refresh is failing or no current-session quotes have arrived recently."""
+        if not is_market_open():
             return False
-        return time.time() - self.updated_at > max(45.0, POLL_OPEN_SECONDS * 6)
+        if self.poll_failing and not self.fyers_healthy():
+            return True
+        if self.updated_at == 0:
+            return time.time() - self.started_at > max(45.0, POLL_OPEN_SECONDS * 6)
+        stale_window = max(45.0, POLL_OPEN_SECONDS * 6)
+        if self.poll_source == "yahoo" and not self.fyers_healthy():
+            stale_window = max(90.0, POLL_YAHOO_FALLBACK_SECONDS * 4)
+        return time.time() - self.updated_at > stale_window
+
+    def freshness_state(self) -> str:
+        src = self.source()
+        market_open = is_market_open()
+        if not self.latest and src == "none":
+            return "unavailable"
+        if not market_open:
+            return "closed" if self.latest else "unavailable"
+        if self.is_stale():
+            return "stale"
+        if src == "yahoo" or self.poll_delayed:
+            return "delayed"
+        if src in ("fyers", "nse"):
+            return "live"
+        return "unavailable"
+
+    def active_poll_interval(self) -> float:
+        if not is_market_open():
+            return POLL_CLOSED_SECONDS
+        if nse.in_cooldown() and not self.fyers_healthy():
+            return max(POLL_OPEN_SECONDS, POLL_YAHOO_FALLBACK_SECONDS)
+        return POLL_OPEN_SECONDS
 
     def status(self) -> Dict[str, Any]:
+        session = get_market_session()
         src = self.source()
         detail = ""
         label = SOURCE_LABELS[src]
@@ -336,20 +403,30 @@ class MarketHub:
             if src != "yahoo":
                 label = "Fyers + delayed fallback" if src == "fyers" else "NSE + delayed fallback"
             detail += " Some quotes use provider-delayed Yahoo data."
+        freshness = self.freshness_state()
         return {
             "source": src,
             "label": label,
             "detail": detail.strip(),
             "note": " ".join(x for x in (self.note, self.analytics_note) if x),
             "delayed": self.poll_delayed or src == "yahoo",
+            "freshness": freshness,
             "updatedAt": self.updated_at,
-            "marketOpen": is_market_open(),
+            "lastQuoteAt": self.max_quote_timestamp(),
+            "lastPollAttemptAt": self.last_poll_attempt_at,
+            "lastPollSuccessAt": self.last_poll_success_at,
+            "lastPollError": self.last_poll_error,
+            "pollFailing": self.poll_failing,
+            "marketOpen": session.is_open,
+            "marketPhase": session.phase,
+            "session": session.to_dict(),
             "stale": self.is_stale(),
             "missing": self.missing_symbols(),
-            "pollIntervalSeconds": POLL_OPEN_SECONDS if is_market_open() else POLL_CLOSED_SECONDS,
+            "pollIntervalSeconds": self.active_poll_interval(),
             "analyticsRefreshSeconds": ANALYTICS_REFRESH_SECONDS,
             "analyticsUpdatedAt": self.analytics_updated_at,
             "estimatedTimestampCount": sum(bool(tick.get("te")) for tick in self.latest.values()),
+            "dailyCloseCount": sum(bool(tick.get("dc")) for tick in self.latest.values()),
             "universeSource": UNIVERSE_SOURCE,
             "universeUpdatedAt": UNIVERSE_UPDATED_AT,
             "universeCount": len(NIFTY500_TICKERS),
@@ -374,6 +451,7 @@ class MarketHub:
 
     async def flush_loop(self) -> None:
         while True:
+            self.workers.setdefault("flush", {})["last_heartbeat_at"] = time.time()
             await asyncio.sleep(FLUSH_INTERVAL)
             if not self.pending:
                 continue
@@ -383,6 +461,7 @@ class MarketHub:
 
     async def status_loop(self) -> None:
         while True:
+            self.workers.setdefault("status", {})["last_heartbeat_at"] = time.time()
             await asyncio.sleep(3)
             await self.broadcast({"type": "status", **self.status()})
 
@@ -454,6 +533,8 @@ class FyersFeed:
             if not isinstance(resp, dict) or resp.get("s") != "ok":
                 msg = (resp or {}).get("message", "unknown error") if isinstance(resp, dict) else "bad response"
                 log.error("Fyers rejected the request: %s", resp)
+                hub.fyers_token_rejected = True
+                hub.fyers_ok = False
                 hub.note = f"Fyers rejected the request ({msg}). Tokens expire daily - generate a new one. Using the fallback feed."
                 return
             for item in resp.get("d", []):
@@ -467,6 +548,7 @@ class FyersFeed:
                     loaded += 1
                     self.loop.call_soon_threadsafe(hub.ingest, tick)
         if loaded:
+            hub.fyers_token_rejected = False
             hub.fyers_ok = True
             hub.note = ""
         log.info("Fyers REST snapshot: %d/%d symbols", loaded, len(ALL_FYERS_SYMBOLS))
@@ -564,18 +646,41 @@ async def refresh_index_history() -> bool:
 
 async def index_history_loop() -> None:
     while True:
+        hub.workers.setdefault("index_history", {})["last_heartbeat_at"] = time.time()
         if is_market_open():
-            await asyncio.sleep(POLL_OPEN_SECONDS)
+            session = get_market_session()
+            sleep_for = min(300.0, float((session.seconds_until_close or 60) + 5))
+            await asyncio.sleep(max(POLL_OPEN_SECONDS, sleep_for))
             continue
 
         complete = await refresh_index_history()
         await asyncio.sleep(ANALYTICS_REFRESH_SECONDS if complete else 300)
 
 
+def _fresh_fyers_keys(now: float) -> Set[str]:
+    if not hub.fyers_healthy():
+        return set()
+    cutoff = now - 45.0
+    return {
+        key
+        for key in FYERS_TO_KEY.values()
+        if (tick := hub.latest.get(key)) is not None
+        and tick.get("src") == "fyers"
+        and float(tick.get("t") or 0.0) >= cutoff
+    }
+
+
 async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
+    now = time.time()
+    hub.last_poll_attempt_at = now
+    market_open = is_market_open()
     missing = set(ALL_KEYS)
+    if market_open:
+        missing -= _fresh_fyers_keys(now)
     counts: Dict[str, int] = {}
     errors: Dict[str, str] = {}
+    current_session_ticks = 0
+
     for provider in providers:
         if not missing:
             break
@@ -587,38 +692,145 @@ async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
             continue
         for tick in got.values():
             tick["src"] = provider.name
+            if hub._is_current_session_tick(tick):
+                current_session_ticks += 1
             hub.ingest(tick)
         counts[provider.name] = len(got)
         missing -= set(got)
 
     if counts:
+        hub.last_poll_success_at = time.time()
         hub.poll_source = max(counts, key=lambda k: counts[k])
         hub.poll_delayed = counts.get("yahoo", 0) > 0
         parts = [f"{n.upper()} {c}" for n, c in counts.items()]
-        hub.poll_detail = f"Polled every {int(POLL_OPEN_SECONDS)}s during market hours ({', '.join(parts)} symbols)."
-        hub.note = ""  # symbols nobody could price are reported in status["missing"], not as a banner
+        cadence = int(hub.active_poll_interval())
+        hub.poll_detail = (
+            f"Polled every {cadence}s during market hours ({', '.join(parts)} symbols)."
+            if market_open
+            else f"Last market snapshot ({', '.join(parts)} symbols); market closed."
+        )
+        if market_open and current_session_ticks == 0 and not hub.fyers_healthy():
+            hub.poll_failing = True
+            hub.last_poll_error = "Providers returned prior-session quotes while the market is open."
+            hub.note = "Refresh returned prior-session quotes; holding last valid values and marking quotes stale."
+        else:
+            hub.poll_failing = False
+            hub.last_poll_error = ""
+            hub.note = ""  # symbols nobody could price are reported in status["missing"], not as a banner
         if missing:
             log.warning("no source priced %d symbols: %s", len(missing), ", ".join(sorted(k[:-3] for k in missing if k.endswith('.NS'))[:20]))
-        hub.updated_at = time.time()
+        if not market_open:
+            hub.updated_at = hub.max_quote_timestamp() or time.time()
     else:
-        hub.poll_source = None
-        hub.poll_detail = ""
+        hub.poll_failing = True
         why = "; ".join(f"{k}: {v}" for k, v in errors.items()) or "no provider configured"
-        hub.note = (
-            f"No data source reachable ({why}). Check the backend's internet access, "
-            "or set FYERS_APP_ID / FYERS_ACCESS_TOKEN."
-        )
+        hub.last_poll_error = why
+        if hub.latest:
+            hub.note = (
+                f"Latest refresh failed ({why}); showing retained last valid quotes marked stale."
+            )
+        else:
+            hub.poll_source = None
+            hub.poll_detail = ""
+            hub.note = (
+                f"No data source reachable ({why}). Check the backend's internet access, "
+                "or set FYERS_APP_ID / FYERS_ACCESS_TOKEN."
+            )
     seed_closed_market_quotes()
     return counts
 
 
-async def poll_loop(providers: List[Any]) -> None:
+async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> None:
+    was_open: Optional[bool] = None
+    last_closed_poll = 0.0
+    last_fyers_restart = 0.0
     while True:
-        try:
-            await run_poll_cycle(providers)
-        except Exception:  # noqa: BLE001
-            log.exception("poll cycle crashed")
-        await asyncio.sleep(POLL_OPEN_SECONDS if is_market_open() else POLL_CLOSED_SECONDS)
+        hub.workers.setdefault("poll", {})["last_heartbeat_at"] = time.time()
+        session = get_market_session()
+        now_open = session.is_open
+        if was_open is False and now_open:
+            log.info("NSE market opened (%s): resetting provider cooldowns and starting active polling.", session.phase)
+            nse.reset_cooldown()
+            yahoo.reset_cooldown()
+            hub.poll_failing = False
+            hub.note = ""
+            if feed is not None and hub.fyers_configured and not hub.fyers_token_rejected:
+                try:
+                    loop = asyncio.get_running_loop()
+                    loop.run_in_executor(None, feed.load_snapshot_blocking)
+                except Exception:  # noqa: BLE001
+                    log.exception("failed to refresh Fyers snapshot at market open")
+
+        if (
+            now_open
+            and feed is not None
+            and hub.fyers_configured
+            and not hub.fyers_token_rejected
+            and not hub.fyers_healthy()
+            and time.time() - last_fyers_restart > 120
+        ):
+            last_fyers_restart = time.time()
+            log.warning("Fyers stream inactive during market hours; attempting reconnect.")
+            try:
+                feed.stop()
+                hub.fyers_started_at = time.time()
+                feed.start()
+            except Exception:  # noqa: BLE001
+                log.exception("Fyers restart attempt failed")
+
+        should_poll = now_open or len(hub.latest) < 20 or (time.time() - last_closed_poll >= POLL_CLOSED_SECONDS)
+        if should_poll:
+            try:
+                await run_poll_cycle(providers)
+                if not now_open:
+                    last_closed_poll = time.time()
+            except Exception as exc:  # noqa: BLE001
+                hub.poll_failing = True
+                hub.last_poll_error = str(exc)[:140]
+                log.exception("poll cycle crashed")
+
+        was_open = now_open
+        if now_open:
+            sleep_for = hub.active_poll_interval()
+        else:
+            until_open = session.seconds_until_open
+            if until_open is not None and until_open <= POLL_CLOSED_SECONDS:
+                sleep_for = max(1.0, float(until_open) + 0.5)
+            else:
+                sleep_for = POLL_CLOSED_SECONDS
+        await asyncio.sleep(sleep_for)
+
+
+async def calendar_loop() -> None:
+    """Keeps official NSE holidays and live marketStatus (special sessions) up to date."""
+    last_holiday_sync = 0.0
+    while True:
+        hub.workers.setdefault("calendar", {})["last_heartbeat_at"] = time.time()
+        now = time.time()
+        if not nse.in_cooldown():
+            if now - last_holiday_sync >= 12 * 3600:
+                try:
+                    holidays = await asyncio.wait_for(nse.fetch_holidays(), timeout=15)
+                    if holidays:
+                        DEFAULT_CALENDAR.update_from_nse_holidays(holidays, fetched_at=now)
+                        last_holiday_sync = now
+                        log.info("Synced %d official NSE trading holidays", len(holidays))
+                except Exception as exc:  # noqa: BLE001
+                    log.info("NSE holiday-master unavailable (%s); using local calendar", str(exc)[:80])
+            try:
+                status_info = await asyncio.wait_for(nse.fetch_market_status(), timeout=10)
+                if status_info:
+                    DEFAULT_CALENDAR.record_live_market_status(status_info, now_epoch=now)
+            except Exception as exc:  # noqa: BLE001
+                log.debug("NSE marketStatus check skipped: %s", str(exc)[:80])
+
+        session = get_market_session()
+        if session.phase == "PRE_OPEN":
+            await asyncio.sleep(30)
+        elif session.is_open:
+            await asyncio.sleep(180)
+        else:
+            await asyncio.sleep(900)
 
 
 async def fetch_extra_tick(key: str) -> Optional[Dict[str, Any]]:
@@ -646,7 +858,8 @@ async def fetch_extra_tick(key: str) -> Optional[Dict[str, Any]]:
 async def extras_loop() -> None:
     """Keeps user-searched symbols fresh (every 10 s), independent of the main feed."""
     while True:
-        await asyncio.sleep(10)
+        hub.workers.setdefault("extras", {})["last_heartbeat_at"] = time.time()
+        await asyncio.sleep(10 if is_market_open() else 60)
         for key in list(hub.extra):
             tick = await fetch_extra_tick(key)
             if tick:
@@ -659,6 +872,7 @@ async def analytics_loop() -> None:
     last_full_attempt_at = 0.0
     retry_symbols: Set[str] = set()
     while True:
+        hub.workers.setdefault("analytics", {})["last_heartbeat_at"] = time.time()
         items = list(STOCK_KEYS_FOR_HISTORY.items())
         full_refresh = last_full_attempt_at == 0 or time.time() - last_full_attempt_at >= ANALYTICS_REFRESH_SECONDS
         if full_refresh:
@@ -727,6 +941,7 @@ async def analytics_loop() -> None:
 async def backtest_loop() -> None:
     """Re-runs the signal backtest on the candles the analytics loop has cached. CPU work runs off the event loop."""
     while True:
+        hub.workers.setdefault("backtest", {})["last_heartbeat_at"] = time.time()
         await asyncio.sleep(60)
         minimum_coverage = max(20, int(len(STOCK_KEYS_FOR_HISTORY) * 0.9))
         if hub.analytics_updated_at == 0 or len(history.candle_cache) < minimum_coverage:
@@ -773,33 +988,94 @@ async def require_key(request: Request) -> None:
         raise HTTPException(status_code=401, detail="Missing or wrong API key.")
 
 
+async def run_supervised(name: str, coro_factory: Callable[[], Awaitable[None]]) -> None:
+    """Keep a background worker alive across unexpected exceptions with capped backoff."""
+    restarts = 0
+    while True:
+        state = hub.workers.setdefault(
+            name,
+            {
+                "running": False,
+                "restarts": 0,
+                "last_started_at": 0.0,
+                "last_heartbeat_at": 0.0,
+                "last_error": "",
+            },
+        )
+        state["running"] = True
+        state["last_started_at"] = time.time()
+        state["last_heartbeat_at"] = state["last_started_at"]
+        try:
+            await coro_factory()
+            return
+        except asyncio.CancelledError:
+            state["running"] = False
+            raise
+        except Exception as exc:  # noqa: BLE001
+            restarts += 1
+            state["running"] = False
+            state["restarts"] = restarts
+            state["last_error"] = str(exc)[:160] or exc.__class__.__name__
+            backoff = min(30.0, float(2 ** min(restarts, 5)))
+            log.exception("Worker '%s' crashed (restart #%d in %.0fs)", name, restarts, backoff)
+            await asyncio.sleep(backoff)
+
+
+def _acquire_poller_lock() -> Optional[Any]:
+    """Prevent duplicate polling if the server is accidentally started with multiple worker processes."""
+    if os.getenv("DISABLE_POLLER_LOCK", "").strip().lower() in ("1", "true", "yes"):
+        return None
+    try:
+        fh = open(POLLER_LOCK_PATH, "w", encoding="utf-8")
+        fcntl.flock(fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        fh.write(str(os.getpid()))
+        fh.flush()
+        return fh
+    except OSError:
+        return False
+
+
 # --------------------------------------------------------------------------- #
 # App wiring
 # --------------------------------------------------------------------------- #
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    await refresh_official_universe()
     loop = asyncio.get_running_loop()
+    lock_handle = _acquire_poller_lock()
+    hub.is_poller_leader = lock_handle is not False
+    if not hub.is_poller_leader:
+        log.error(
+            "Another SignalDesk worker process holds %s; skipping duplicate polling in PID %d. "
+            "Run uvicorn with a single worker because MarketHub state is in-memory.",
+            POLLER_LOCK_PATH,
+            os.getpid(),
+        )
+
     tasks: List[asyncio.Task] = [
-        asyncio.create_task(hub.flush_loop()),
-        asyncio.create_task(hub.status_loop()),
-        asyncio.create_task(extras_loop()),
-        asyncio.create_task(index_history_loop()),
+        asyncio.create_task(run_supervised("flush", hub.flush_loop)),
+        asyncio.create_task(run_supervised("status", hub.status_loop)),
     ]
     feed: Optional[FyersFeed] = None
 
-    if FYERS_APP_ID and FYERS_ACCESS_TOKEN:
-        hub.fyers_configured = True
-        feed = FyersFeed(loop)
-        tasks.append(asyncio.ensure_future(loop.run_in_executor(None, feed.load_snapshot_blocking)))
-        feed.start()
-    else:
-        log.warning("Fyers credentials not set: using the NSE / Yahoo polling feeds.")
+    if hub.is_poller_leader:
+        tasks.append(asyncio.create_task(refresh_official_universe()))
+        tasks.append(asyncio.create_task(run_supervised("calendar", calendar_loop)))
+        tasks.append(asyncio.create_task(run_supervised("extras", extras_loop)))
+        tasks.append(asyncio.create_task(run_supervised("index_history", index_history_loop)))
 
-    tasks.append(asyncio.create_task(poll_loop([nse, yahoo])))
-    tasks.append(asyncio.create_task(analytics_loop()))
-    tasks.append(asyncio.create_task(backtest_loop()))
+        if FYERS_APP_ID and FYERS_ACCESS_TOKEN:
+            hub.fyers_configured = True
+            feed = FyersFeed(loop)
+            tasks.append(asyncio.ensure_future(loop.run_in_executor(None, feed.load_snapshot_blocking)))
+            feed.start()
+        else:
+            log.warning("Fyers credentials not set: using the NSE / Yahoo polling feeds.")
+
+        tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop([nse, yahoo], feed=feed))))
+        tasks.append(asyncio.create_task(run_supervised("analytics", analytics_loop)))
+        tasks.append(asyncio.create_task(run_supervised("backtest", backtest_loop)))
+
     if API_KEY:
         log.info("API key protection is ON")
     else:
@@ -812,6 +1088,12 @@ async def lifespan(_: FastAPI):
             t.cancel()
         if feed:
             feed.stop()
+        if lock_handle and lock_handle is not True:
+            try:
+                fcntl.flock(lock_handle.fileno(), fcntl.LOCK_UN)
+                lock_handle.close()
+            except OSError:
+                pass
         for closer in (nse.close, yahoo.close, history.close, news.close):
             try:
                 await closer()
@@ -823,11 +1105,59 @@ app = FastAPI(title="SignalDesk", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 
-@app.get("/health")
-async def health() -> Dict[str, Any]:
-    age = None if hub.last_tick_at == 0 else round(time.time() - hub.last_tick_at, 2)
+def _pipeline_health_payload() -> Dict[str, Any]:
+    now = time.time()
+    status_data = hub.status()
+    age = None if hub.last_tick_at == 0 else round(now - hub.last_tick_at, 2)
+    worker_summary = {}
+    for wname, winfo in hub.workers.items():
+        hb = float(winfo.get("last_heartbeat_at") or 0.0)
+        worker_summary[wname] = {
+            "running": bool(winfo.get("running")),
+            "restarts": int(winfo.get("restarts") or 0),
+            "last_error": str(winfo.get("last_error") or ""),
+            "heartbeat_age_seconds": None if hb == 0 else round(max(0.0, now - hb), 2),
+        }
+    expected_workers = ["flush", "status"] + (
+        ["poll", "extras", "index_history", "analytics", "backtest", "calendar"] if hub.is_poller_leader else []
+    )
+    workers_running = all(worker_summary.get(w, {}).get("running", False) for w in expected_workers)
+    if not workers_running or not hub.is_poller_leader:
+        pipeline_status = "unhealthy"
+    elif status_data["freshness"] in ("stale", "unavailable") and (now - hub.started_at > 45):
+        pipeline_status = "degraded"
+    elif len(hub.latest) == 0 and (now - hub.started_at <= 45):
+        pipeline_status = "starting"
+    else:
+        pipeline_status = "healthy"
+
     return {
-        **hub.status(),
+        **status_data,
+        "pipeline_status": pipeline_status,
+        "poller_leader": hub.is_poller_leader,
+        "workers": worker_summary,
+        "providers": {
+            "fyers": {
+                "configured": hub.fyers_configured,
+                "healthy": hub.fyers_healthy(),
+                "token_rejected": hub.fyers_token_rejected,
+                "last_tick_age_seconds": (
+                    None if hub.fyers_last_tick == 0 else round(max(0.0, now - hub.fyers_last_tick), 2)
+                ),
+            },
+            "nse": {
+                "in_cooldown": nse.in_cooldown(),
+                "cooldown_remaining_seconds": nse.cooldown_remaining(),
+                "last_error": nse.last_error,
+                "last_success_at": nse.last_success_at,
+            },
+            "yahoo": {
+                "in_cooldown": yahoo.in_cooldown(),
+                "cooldown_remaining_seconds": yahoo.cooldown_remaining(),
+                "last_error": yahoo.last_error,
+                "last_success_at": yahoo.last_success_at,
+            },
+        },
         "universe_constituents": len(NIFTY500_TICKERS),
         "indices_with_data": sum(key in hub.latest for key in INDEX_KEY_TO_FYERS),
         "missing_indices": sorted(set(INDEX_KEY_TO_FYERS) - set(hub.latest)),
@@ -839,7 +1169,7 @@ async def health() -> Dict[str, Any]:
         "history_last_error": history.last_error,
         "history_symbols_cached": len(history.candle_cache),
         "seconds_since_analytics_refresh": (
-            None if hub.analytics_updated_at == 0 else round(time.time() - hub.analytics_updated_at, 2)
+            None if hub.analytics_updated_at == 0 else round(now - hub.analytics_updated_at, 2)
         ),
         "backtest_ready": hub.backtest is not None,
         "news_last_error": news.last_error,
@@ -848,6 +1178,20 @@ async def health() -> Dict[str, Any]:
         "clients": len(hub.clients),
         "seconds_since_last_change": age,
     }
+
+
+@app.get("/health")
+async def health(response: Response) -> Dict[str, Any]:
+    payload = _pipeline_health_payload()
+    if payload["pipeline_status"] == "unhealthy":
+        response.status_code = 503
+    return payload
+
+
+@app.get("/api/v1/market/status")
+async def market_status() -> Dict[str, Any]:
+    """Detailed market-data pipeline status and freshness diagnostics."""
+    return _pipeline_health_payload()
 
 
 @app.get("/api/v1/backtest", dependencies=[Depends(require_key)])

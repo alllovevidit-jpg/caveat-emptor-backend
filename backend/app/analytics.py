@@ -264,12 +264,14 @@ def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optio
 # --------------------------------------------------------------------------- #
 
 class HistoryFetcher:
-    CHART_URL = "https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+    CHART_HOSTS = ("query1.finance.yahoo.com", "query2.finance.yahoo.com")
+    CHART_URL = "https://{host}/v8/finance/chart/{symbol}"
 
     def __init__(self, user_agent: str, nse_get: Any = None) -> None:
         self._ua = user_agent
         self._nse_get = nse_get  # async (path, params) -> dict, supplied by NseProvider
         self._client: Any = None
+        self._chart_host_idx = 0
         self._bench: List[Candle] = []
         self._bench_at = 0.0
         self._yahoo_fail_streak = 0
@@ -289,16 +291,34 @@ class HistoryFetcher:
 
     async def _yahoo_candles(self, yahoo_symbol: str) -> List[Candle]:
         client = await self._ensure()
-        resp = await client.get(self.CHART_URL.format(symbol=yahoo_symbol), params={"range": "1y", "interval": "1d"})
-        if resp.status_code != 200:
-            raise RuntimeError(f"Yahoo history HTTP {resp.status_code}")
-        payload = resp.json()
-        previous_close = parse_chart_previous_close(payload)
-        if previous_close is None:
-            self.previous_close_cache.pop(yahoo_symbol, None)
-        else:
-            self.previous_close_cache[yahoo_symbol] = previous_close
-        return parse_chart(payload)
+        last_status: Optional[int] = None
+        last_exc: Optional[Exception] = None
+        for attempt in range(len(self.CHART_HOSTS)):
+            host = self.CHART_HOSTS[(self._chart_host_idx + attempt) % len(self.CHART_HOSTS)]
+            try:
+                resp = await client.get(
+                    self.CHART_URL.format(host=host, symbol=yahoo_symbol),
+                    params={"range": "1y", "interval": "1d"},
+                )
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                self._chart_host_idx = (self._chart_host_idx + 1) % len(self.CHART_HOSTS)
+                continue
+            if resp.status_code == 200:
+                payload = resp.json()
+                previous_close = parse_chart_previous_close(payload)
+                if previous_close is None:
+                    self.previous_close_cache.pop(yahoo_symbol, None)
+                else:
+                    self.previous_close_cache[yahoo_symbol] = previous_close
+                return parse_chart(payload)
+            last_status = resp.status_code
+            self._chart_host_idx = (self._chart_host_idx + 1) % len(self.CHART_HOSTS)
+            if resp.status_code not in (429, 500, 502, 503, 504):
+                break
+        if last_status is not None:
+            raise RuntimeError(f"Yahoo history HTTP {last_status}")
+        raise RuntimeError(f"Yahoo history error: {last_exc}")
 
     async def _nse_candles(self, symbol: str, series: str = "EQ") -> List[Candle]:
         if self._nse_get is None:
