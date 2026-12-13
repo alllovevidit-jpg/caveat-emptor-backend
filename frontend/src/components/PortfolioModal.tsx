@@ -1,0 +1,340 @@
+import { useEffect, useState } from "react";
+import { fmtINR, fmtPct, tickerOf } from "../lib/format";
+import {
+  computeMaxDrawdown,
+  computeSharpeRatio,
+  evaluateEntry,
+  exitAdvice,
+  portfolioBeta,
+  protectionStatus,
+} from "../lib/quant";
+import type {
+  Analytics,
+  HistStats,
+  HistoryPoint,
+  JournalEntry,
+  PortfolioSummary,
+  Quote,
+  Signal,
+  Stock,
+} from "../types/market";
+import { Stat, VerdictChip } from "./BrandPrimitives";
+
+function JournalTable({ journal }: { journal: JournalEntry[] }) {
+  const realized = journal.reduce((a, j) => a + (j.realized ?? 0), 0);
+  const recent = [...journal].reverse().slice(0, 12);
+  return (
+    <section className="journal">
+      <div className="holding-title">
+        Paper trade journal{" "}
+        <span className={realized >= 0 ? "txt-up" : "txt-down"}>
+          Realised {realized >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(realized))} before costs
+        </span>
+      </div>
+      {recent.length === 0 ? (
+        <div className="muted small">No trades yet. Every +1 Buy, −1 Sell and position change is recorded here.</div>
+      ) : (
+        <table className="tr-table">
+          <thead>
+            <tr>
+              <th>When</th>
+              <th>Trade</th>
+              <th>Price</th>
+              <th>Result</th>
+            </tr>
+          </thead>
+          <tbody>
+            {recent.map((j) => (
+              <tr key={j.t + j.symbol + j.side}>
+                <td>{new Date(j.t).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}</td>
+                <td>
+                  {j.side === "buy" ? "Buy" : "Sell"} {j.qty} {tickerOf(j.symbol)}
+                </td>
+                <td>₹{fmtINR(j.price)}</td>
+                <td className={j.realized === undefined ? "" : j.realized >= 0 ? "txt-up" : "txt-down"}>
+                  {j.realized === undefined ? "" : `${j.realized >= 0 ? "+" : "−"}₹${fmtINR(Math.abs(j.realized))}`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </section>
+  );
+}
+
+export interface PortfolioModalProps {
+  summary: PortfolioSummary;
+  history: HistoryPoint[];
+  stocks: Stock[];
+  quotes: Record<string, Quote>;
+  analytics: Record<string, Analytics>;
+  signals: Record<string, Signal | null>;
+  journal: JournalEntry[];
+  histStats: HistStats | null;
+  onTrade: (symbol: string, side: "buy" | "sell", qty: number, price: number) => void;
+  onExport: () => void;
+  onImport: (text: string) => string;
+  onClose: () => void;
+  onOpen: (symbol: string) => void;
+}
+
+export function PortfolioModal({
+  summary,
+  history,
+  stocks,
+  quotes,
+  analytics,
+  signals,
+  journal,
+  histStats,
+  onTrade,
+  onExport,
+  onImport,
+  onClose,
+  onOpen,
+}: PortfolioModalProps) {
+  const [symbolInput, setSymbolInput] = useState("");
+  const [qtyInput, setQtyInput] = useState("");
+  const [priceInput, setPriceInput] = useState("");
+  const [error, setError] = useState("");
+  const [importMsg, setImportMsg] = useState("");
+  const [notify, setNotify] = useState<string>(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  const sharpe = histStats?.sharpe ?? computeSharpeRatio(history);
+  const mdd = histStats ? histStats.mdd : computeMaxDrawdown(history);
+  const beta = portfolioBeta(summary.rows, analytics);
+
+  const addHolding = () => {
+    const raw = symbolInput.trim().toUpperCase().replace(/\.NS$/, "");
+    const stock = stocks.find((st) => tickerOf(st.symbol) === raw);
+    const qty = Number(qtyInput);
+    const avg = Number(priceInput);
+    if (!stock) return setError("Pick a symbol from the list, or request it first with the quote lookup.");
+    if (!(qty > 0) || !Number.isFinite(qty)) return setError("Quantity must be greater than zero.");
+    if (!(avg > 0) || !Number.isFinite(avg)) return setError("Average price must be greater than zero.");
+    setError("");
+    onTrade(stock.symbol, "buy", qty, avg);
+    setSymbolInput("");
+    setQtyInput("");
+    setPriceInput("");
+  };
+
+  const pnlTone = summary.pnl >= 0 ? "txt-up" : "txt-down";
+  const dayTone = summary.dayPnl >= 0 ? "txt-up" : "txt-down";
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Portfolio risk manager">
+        <div className="modal-head">
+          <div>
+            <h2>
+              Portfolio risk manager <span className="paper-tag">paper portfolio</span>
+            </h2>
+            <div className="muted small">Live profit and loss, trailing stops and risk diagnostics. No order is ever sent to a broker.</div>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Close">
+            ✕
+          </button>
+        </div>
+
+        <div className="tiles">
+          <div className="mtile">
+            <span className="mtile-label">Total invested</span>
+            <span className="mtile-value">₹{fmtINR(summary.invested)}</span>
+          </div>
+          <div className="mtile">
+            <span className="mtile-label">Current value</span>
+            <span className="mtile-value">₹{fmtINR(summary.value)}</span>
+          </div>
+          <div className="mtile">
+            <span className="mtile-label">Live profit and loss</span>
+            <span className={`mtile-value ${pnlTone}`}>
+              {summary.pnl >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(summary.pnl))} ({fmtPct(summary.pnlPct)})
+            </span>
+          </div>
+          <div className="mtile">
+            <span className="mtile-label">Today</span>
+            <span className={`mtile-value ${dayTone}`}>
+              {summary.dayPnl >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(summary.dayPnl))}
+            </span>
+          </div>
+          <div className="mtile">
+            <span className="mtile-label">Sharpe ratio (est.)</span>
+            <span className="mtile-value">{sharpe === null ? "Needs 5+ days" : sharpe.toFixed(2)}</span>
+            {histStats && <span className="mtile-sub">last {histStats.days} sessions, today's quantities</span>}
+          </div>
+          <div className="mtile">
+            <span className="mtile-label">Maximum drawdown</span>
+            <span className={`mtile-value ${mdd !== null && mdd < 0 ? "txt-down" : ""}`}>
+              {mdd === null ? "Needs 2+ days" : `${mdd.toFixed(2)}%`}
+            </span>
+            {histStats && (
+              <span className="mtile-sub">
+                same window{histStats.covered < histStats.total ? `, ${histStats.covered} of ${histStats.total} holdings` : ""}
+              </span>
+            )}
+          </div>
+          <div className="mtile">
+            <span className="mtile-label">Beta vs Nifty 50</span>
+            <span className="mtile-value">{beta === null ? "—" : beta.toFixed(2)}</span>
+          </div>
+          {histStats && histStats.sortino !== null && (
+            <div className="mtile">
+              <span className="mtile-label">Sortino ratio</span>
+              <span className="mtile-value">{histStats.sortino.toFixed(2)}</span>
+              <span className="mtile-sub">penalises only the downside</span>
+            </div>
+          )}
+          {histStats && histStats.vol !== null && (
+            <div className="mtile">
+              <span className="mtile-label">Volatility (yearly)</span>
+              <span className="mtile-value">{histStats.vol.toFixed(1)}%</span>
+            </div>
+          )}
+          {histStats && histStats.var95 !== null && histStats.cvar95 !== null && (
+            <div className="mtile">
+              <span className="mtile-label">1-day loss, bad day (95%)</span>
+              <span className="mtile-value txt-down">₹{fmtINR(histStats.var95)}</span>
+              <span className="mtile-sub">worst 5% of days average ₹{fmtINR(histStats.cvar95)}</span>
+            </div>
+          )}
+          {histStats && histStats.calmar !== null && (
+            <div className="mtile">
+              <span className="mtile-label">Calmar ratio</span>
+              <span className="mtile-value">{histStats.calmar.toFixed(2)}</span>
+              <span className="mtile-sub">yearly return per unit of drawdown</span>
+            </div>
+          )}
+        </div>
+
+        <div className="add-row">
+          <input
+            list="symbol-list"
+            placeholder="Symbol (e.g. RELIANCE)"
+            value={symbolInput}
+            onChange={(e) => setSymbolInput(e.target.value)}
+          />
+          <datalist id="symbol-list">
+            {stocks.map((st) => (
+              <option key={st.symbol} value={tickerOf(st.symbol)}>
+                {st.name}
+              </option>
+            ))}
+          </datalist>
+          <input type="number" min="0" placeholder="Quantity" value={qtyInput} onChange={(e) => setQtyInput(e.target.value)} />
+          <input
+            type="number"
+            min="0"
+            step="0.05"
+            placeholder="Average price ₹"
+            value={priceInput}
+            onChange={(e) => setPriceInput(e.target.value)}
+          />
+          <button className="btn btn-accent" onClick={addHolding}>
+            Add position
+          </button>
+        </div>
+        {error && <div className="form-error">{error}</div>}
+
+        {summary.rows.length === 0 ? (
+          <div className="empty">No positions yet. Add one above to see live profit and loss, trailing stops and exit guidance.</div>
+        ) : (
+          <div className="holds">
+            {summary.rows.map((r) => {
+              const sig = signals[r.holding.symbol] ?? null;
+              const entry = evaluateEntry(r.holding.avgPrice, analytics[r.holding.symbol], quotes[r.holding.symbol]);
+              const exit = exitAdvice(r, sig);
+              return (
+                <article key={r.holding.symbol} className={`hold ${r.stopHit ? "hold-stop" : ""}`}>
+                  <header className="hold-head">
+                    <button className="hold-id" onClick={() => onOpen(r.holding.symbol)}>
+                      <span className="hold-sym">{tickerOf(r.holding.symbol)}</span>
+                      <span className="muted small">{r.stock?.name}</span>
+                    </button>
+                    {sig && <VerdictChip verdict={sig.verdict} full />}
+                    <span className={`hold-pnl ${r.pnl >= 0 ? "txt-up" : "txt-down"}`}>
+                      {r.pnl >= 0 ? "+" : "−"}₹{fmtINR(Math.abs(r.pnl))}
+                      <small>{fmtPct(r.pnlPct)}</small>
+                    </span>
+                    <button
+                      className="icon-btn"
+                      onClick={() => onTrade(r.holding.symbol, "sell", r.holding.qty, r.ltp)}
+                      aria-label={`Close ${r.holding.symbol} at the last price`}
+                      title="Close the position at the last price"
+                    >
+                      ✕
+                    </button>
+                  </header>
+                  <div className="stats">
+                    <Stat label="Quantity" value={String(r.holding.qty)} />
+                    <Stat label="Average price" value={`₹${fmtINR(r.holding.avgPrice)}`} />
+                    <Stat label="Last price" value={`₹${fmtINR(r.ltp)}`} />
+                    <Stat label="Peak since entry" value={`₹${fmtINR(Math.max(r.holding.peak, r.ltp))}`} />
+                    <Stat label="Trailing stop (3.5%)" value={`₹${fmtINR(r.stopPrice)}`} tone={r.stopHit ? "down" : undefined} />
+                  </div>
+                  <ul className="advice">
+                    <li className={`adv-${entry.tone}`}>{entry.text}</li>
+                    <li className="adv-ok">{protectionStatus(r)}</li>
+                    <li className={`adv-${exit.tone}`}>{exit.text}</li>
+                  </ul>
+                </article>
+              );
+            })}
+          </div>
+        )}
+        <JournalTable journal={journal} />
+
+        <div className="backup-row">
+          <button className="btn btn-ghost" onClick={onExport}>
+            Export backup
+          </button>
+          <label className="btn btn-ghost">
+            Import backup
+            <input
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                e.target.value = "";
+                if (!file) return;
+                file.text().then(
+                  (t) => setImportMsg(onImport(t)),
+                  () => setImportMsg("Could not read that file.")
+                );
+              }}
+            />
+          </label>
+          {notify !== "unsupported" && notify !== "granted" && (
+            <button
+              className="btn btn-ghost"
+              onClick={() => {
+                void Notification.requestPermission().then((p) => setNotify(p));
+              }}
+            >
+              Enable stop alerts
+            </button>
+          )}
+          {notify === "granted" && <span className="muted small">Stop alerts on (while this page is open)</span>}
+          {importMsg && <span className="muted small">{importMsg}</span>}
+        </div>
+
+        <p className="fineprint">
+          Sharpe and drawdown replay your current holdings over the last sessions of real closes (or, without history, use end-of-day
+          snapshots stored in this browser; 6.5% risk-free rate, 252 days). Positions are stored only in this browser: export a backup
+          now and then. Beta uses each stock's daily returns against the Nifty 50 over about six months. Positions never leave your device.
+          These are rule-based readings, not investment advice.
+        </p>
+      </div>
+    </div>
+  );
+}

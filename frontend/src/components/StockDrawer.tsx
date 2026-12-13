@@ -1,0 +1,347 @@
+import { useEffect, useMemo, useState } from "react";
+import { groupOf } from "../data/universe";
+import { useNews } from "../hooks/useMarketSocket";
+import { fmtCompact, fmtINR, fmtPct, istClock, tickerOf, timeAgo } from "../lib/format";
+import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
+import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
+import type { Analytics, FeedState, PortfolioRow, Quote, Signal, Stock } from "../types/market";
+import { ScoreRing, StarIcon, Stat, VerdictChip } from "./BrandPrimitives";
+import { PriceChart, type ChartMode } from "./PriceChart";
+
+function RsiGauge({ rsi }: { rsi: number }) {
+  return (
+    <div className="gauge">
+      <div className="gauge-track">
+        <span className="gauge-zone gauge-low" />
+        <span className="gauge-zone gauge-high" />
+        <span className="gauge-dot" style={{ left: `${clamp(rsi, 0, 100)}%` }} />
+      </div>
+      <div className="gauge-scale">
+        <span>Oversold 30</span>
+        <span>Overbought 70</span>
+      </div>
+    </div>
+  );
+}
+
+function NewsList({ symbol, name }: { symbol: string; name: string }) {
+  const { items, loading, error } = useNews(symbol, name);
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 60_000);
+    return () => window.clearInterval(timer);
+  }, []);
+  return (
+    <section className="news">
+      <div className="holding-title">Latest headlines</div>
+      {loading && <div className="muted small">Loading headlines...</div>}
+      {!loading && items.length === 0 && (
+        <div className="muted small">{error ? `Headlines unavailable: ${error}` : "No recent headlines found."}</div>
+      )}
+      <ul className="news-list">
+        {items.map((n) => (
+          <li key={n.url}>
+            <a href={n.url} target="_blank" rel="noopener noreferrer">
+              {n.title}
+            </a>
+            <span className="muted small">
+              {n.source}
+              {n.ts ? ` · ${timeAgo(n.ts, now)}` : ""}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <p className="muted small">Headlines are shown as published by their sources. SignalDesk does not score or filter news sentiment.</p>
+    </section>
+  );
+}
+
+export interface DrawerProps {
+  stock: Stock;
+  quote: Quote | undefined;
+  ana: Analytics | undefined;
+  signal: Signal | null;
+  row: PortfolioRow | undefined;
+  starred: boolean;
+  feed: FeedState;
+  nowMs: number;
+  index: number;
+  count: number;
+  riskBudget: number;
+  setRiskBudget: (n: number) => void;
+  onClose: () => void;
+  onStep: (delta: number) => void;
+  onStar: (symbol: string) => void;
+  onPortfolio: () => void;
+}
+
+export function StockDrawer({
+  stock,
+  quote,
+  ana,
+  signal,
+  row,
+  starred,
+  feed,
+  nowMs,
+  index,
+  count,
+  riskBudget,
+  setRiskBudget,
+  onClose,
+  onStep,
+  onStar,
+  onPortfolio,
+}: DrawerProps) {
+  const live = Boolean(quote);
+  const up = (quote?.changePct ?? 0) >= 0;
+  const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
+  type Range = "1d" | "1w" | "1m";
+  const [picked, setSpan] = useState<Range | null>(null);
+  const span: Range = picked ?? (hist.length >= 2 ? "1m" : "1d");
+  const rangeDays = span === "1w" ? 5 : 22;
+  const shownHist = useMemo(() => (span === "1d" ? hist : hist.slice(-rangeDays)), [hist, span, rangeDays]);
+  const effective: ChartMode = span === "1d" || hist.length < 2 ? "live" : "hist";
+  const stopLevel = row ? row.stopPrice : signal?.stop ?? null;
+
+  const range = quote && quote.high > quote.low ? (quote.ltp - quote.low) / (quote.high - quote.low) : 0.5;
+  const prevMark =
+    quote && quote.high > quote.low ? Math.min(1, Math.max(0, (quote.prevClose - quote.low) / (quote.high - quote.low))) : null;
+
+  const sizing = signal && quote ? sizePosition(riskBudget, quote.ltp, signal.stop, signal.atr, quote.volume) : null;
+  const drawerFresh = classifyQuoteFreshness(quote, feed, nowMs);
+
+  return (
+    <>
+      <div className="scrim" onClick={onClose} />
+      <aside className="drawer" role="dialog" aria-modal="true" aria-label={`${stock.name} details`}>
+        <div className="drawer-bar">
+          <div className="drawer-nav">
+            <button className="icon-btn" onClick={() => onStep(-1)} aria-label="Previous stock">
+              ←
+            </button>
+            <span className="muted small">
+              {index + 1} of {count}
+            </span>
+            <button className="icon-btn" onClick={() => onStep(1)} aria-label="Next stock">
+              →
+            </button>
+          </div>
+          <button className="icon-btn" onClick={onClose} aria-label="Close details">
+            ✕
+          </button>
+        </div>
+
+        <div className="drawer-body">
+          <div className="drawer-title">
+            <div>
+              <h2 className="drawer-sym">{tickerOf(stock.symbol)}</h2>
+              <div className="muted">
+                {stock.name} <span className="tag">{groupOf(stock)}</span>
+              </div>
+            </div>
+            <button className={`btn btn-ghost ${starred ? "btn-on" : ""}`} onClick={() => onStar(stock.symbol)} aria-pressed={starred}>
+              <StarIcon filled={starred} />
+              {starred ? "Watching" : "Watch"}
+            </button>
+          </div>
+
+          <div className="drawer-price-row">
+            <span className="drawer-price">{live ? `₹${fmtINR(quote!.ltp)}` : <span className="shimmer shimmer-lg" />}</span>
+            {live && (
+              <span className={`chg ${up ? "txt-up" : "txt-down"}`}>
+                {up ? "▲ +" : "▼ −"}₹{fmtINR(Math.abs(quote!.change))} ({fmtPct(quote!.changePct)})
+              </span>
+            )}
+          </div>
+          <div className="muted small drawer-asof">
+            {live ? (
+              <>
+                <span className={`fresh-badge ${drawerFresh.cssClass}`} style={{ marginRight: 8 }} title={drawerFresh.title}>
+                  {drawerFresh.badge}
+                </span>
+                {`${quoteSourceName(quote!.source, quote!.exchange)} · ${quote!.timestampEstimated ? "Received" : "Quote as of"} ${istClock(quote!.ts)} IST${
+                  quote!.timestampEstimated ? " (provider timestamp unavailable)" : ""
+                }`}
+              </>
+            ) : (
+              "Waiting for the first price from the backend."
+            )}
+          </div>
+
+          {signal ? (
+            <section className="quant">
+              <div className="quant-head">
+                <ScoreRing score={signal.score} verdict={signal.verdict} size={64} />
+                <div className="quant-head-text">
+                  <VerdictChip verdict={signal.verdict} full prelim={signal.partial} />
+                  <div className="muted small">Quant score {signal.score} out of 99</div>
+                </div>
+                {signal.rsi !== null && (
+                  <div className="quant-rsi">
+                    <span className="muted small">RSI (14 day)</span>
+                    <span className="quant-rsi-val">{signal.rsi.toFixed(1)}</span>
+                  </div>
+                )}
+              </div>
+              {signal.partial && (
+                <p className="prelim-note">
+                  * Preliminary. This reading uses only today's price action. RSI, moving averages and the full score appear once
+                  the backend loads daily price history.
+                </p>
+              )}
+              {signal.rsi !== null && <RsiGauge rsi={signal.rsi} />}
+              {signal.catalysts.length > 0 && (
+                <ul className="catalysts">
+                  {signal.catalysts.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          ) : (
+            <section className="quant quant-empty muted small">
+              {live
+                ? "The quant score appears once the backend has loaded this stock's daily price history."
+                : "Waiting for data."}
+            </section>
+          )}
+
+          <div className="seg seg-small" role="group" aria-label="Chart range">
+            <button className={effective === "live" ? "seg-on" : ""} onClick={() => setSpan("1d")} title="Live ticks since this page opened">
+              1D
+            </button>
+            <button className={effective === "hist" && span === "1w" ? "seg-on" : ""} onClick={() => setSpan("1w")} disabled={hist.length < 2}>
+              1W
+            </button>
+            <button className={effective === "hist" && span === "1m" ? "seg-on" : ""} onClick={() => setSpan("1m")} disabled={hist.length < 2}>
+              1M
+            </button>
+          </div>
+          <PriceChart symbolKey={stock.symbol} mode={effective} hist={shownHist} up={up} stop={stopLevel} />
+          <p className="muted small chart-note">
+            {stopLevel !== null
+              ? row
+                ? `Red dashed line: your 3.5% trailing stop at ₹${fmtINR(stopLevel)}.`
+                : `Red dashed line: suggested stop at ₹${fmtINR(stopLevel)}, ${signal?.stopBasis}.`
+              : "A stop-loss line appears once price history is loaded."}
+            {effective === "live" && live && !feed.marketOpen ? " The market is closed, so the live chart fills in after 9:15 IST." : ""}
+          </p>
+
+          {live && (
+            <>
+              <div className="range">
+                <div className="range-head">
+                  <span>Day's low ₹{fmtINR(quote!.low)}</span>
+                  <span>Day's high ₹{fmtINR(quote!.high)}</span>
+                </div>
+                <div className="range-track">
+                  {prevMark !== null && <span className="range-prev" style={{ left: `${prevMark * 100}%` }} title="Previous close" />}
+                  <span className={`range-now ${up ? "range-up" : "range-down"}`} style={{ left: `${range * 100}%` }} />
+                </div>
+              </div>
+              <div className="stats">
+                <Stat label="Open" value={fmtINR(quote!.open)} />
+                <Stat label="Previous close" value={fmtINR(quote!.prevClose)} />
+                <Stat label="Volume" value={fmtCompact(quote!.volume)} />
+                {ana?.hi52 != null && <Stat label="52-week high" value={fmtINR(ana.hi52)} />}
+                {ana?.lo52 != null && <Stat label="52-week low" value={fmtINR(ana.lo52)} />}
+                {ana?.beta != null && <Stat label="Beta vs Nifty 50" value={ana.beta.toFixed(2)} />}
+                {ana?.sma50 != null && <Stat label="50-day average" value={fmtINR(ana.sma50)} />}
+                {ana?.atr != null && <Stat label="Daily range (ATR)" value={fmtINR(ana.atr)} />}
+                {ana?.vol != null && <Stat label="Volatility (yearly)" value={`${ana.vol.toFixed(1)}%`} />}
+                {ana?.ret6 != null && <Stat label="6-month change" value={fmtPct(ana.ret6)} tone={ana.ret6 >= 0 ? "up" : "down"} />}
+                {ana?.macdHist != null && (
+                  <Stat label="MACD momentum" value={ana.macdHist >= 0 ? "Rising" : "Falling"} tone={ana.macdHist >= 0 ? "up" : "down"} />
+                )}
+                {ana?.pctB != null && (
+                  <Stat
+                    label="Bollinger %B"
+                    value={`${ana.pctB.toFixed(2)}${ana.pctB > 1 ? " (stretched up)" : ana.pctB < 0 ? " (stretched down)" : ""}`}
+                  />
+                )}
+                {ana?.chandelier != null && <Stat label="Chandelier exit" value={`₹${fmtINR(ana.chandelier)}`} />}
+              </div>
+            </>
+          )}
+
+          {signal && isBuy(signal.verdict) && quote && sizing && (
+            <section className="sizing">
+              <div className="holding-title">Position sizing</div>
+              <div className="sizing-row">
+                <label className="sizing-input">
+                  <span className="muted small">Risk budget (₹)</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="1000"
+                    value={riskBudget}
+                    onChange={(e) => setRiskBudget(Math.max(0, Number(e.target.value)))}
+                  />
+                </label>
+                <div className="sizing-result">
+                  <span className="muted small">Safe purchase quantity</span>
+                  <span className="sizing-qty">{sizing.qty.toLocaleString("en-IN")} shares</span>
+                </div>
+              </div>
+              <ul className="sizing-break">
+                <li>
+                  <span>Price to stop</span>
+                  <b>₹{fmtINR(sizing.stopGap)}</b>
+                </li>
+                <li>
+                  <span>Costs ({COST_PCT}% round trip)</span>
+                  <b>₹{fmtINR(sizing.costPer)}</b>
+                </li>
+                <li>
+                  <span>Slippage and gap allowance</span>
+                  <b>₹{fmtINR(sizing.bufferPer)}</b>
+                </li>
+                <li>
+                  <span>Worst case per share</span>
+                  <b>₹{fmtINR(sizing.perShare)}</b>
+                </li>
+              </ul>
+              <p className="muted small chart-note">
+                Capital needed: ₹{fmtINR(sizing.qty * quote.ltp)}. Estimated worst case: ₹{fmtINR(sizing.maxLoss)}. A stop is not a
+                guarantee: if the stock gaps down overnight or trades thinly, you can lose more than this.
+              </p>
+              {sizing.warnings.map((w) => (
+                <p key={w} className="prelim-note">
+                  {w}
+                </p>
+              ))}
+            </section>
+          )}
+
+          <NewsList symbol={stock.symbol} name={stock.name} />
+
+          {row ? (
+            <div className="holding">
+              <div className="holding-title">Your position</div>
+              <div className="stats">
+                <Stat label="Quantity" value={String(row.holding.qty)} />
+                <Stat label="Average price" value={`₹${fmtINR(row.holding.avgPrice)}`} />
+                <Stat
+                  label="Profit or loss"
+                  value={`${row.pnl >= 0 ? "+" : "−"}₹${fmtINR(Math.abs(row.pnl))} (${fmtPct(row.pnlPct)})`}
+                  tone={row.pnl >= 0 ? "up" : "down"}
+                />
+                <Stat label="Trailing stop (3.5%)" value={`₹${fmtINR(row.stopPrice)}`} tone={row.stopHit ? "down" : undefined} />
+              </div>
+              {row.stopHit && <div className="stop-hit">Stop triggered</div>}
+            </div>
+          ) : (
+            <button className="btn btn-primary btn-wide" onClick={onPortfolio}>
+              Add to portfolio
+            </button>
+          )}
+          <p className="fineprint">
+            The quant score is a rule-based reading of trend, RSI, 30-day momentum and the 52-week range. It describes what price
+            has done, not what it will do, and it is not investment advice.
+          </p>
+        </div>
+      </aside>
+    </>
+  );
+}

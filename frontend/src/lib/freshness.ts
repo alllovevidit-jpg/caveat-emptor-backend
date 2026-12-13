@@ -1,0 +1,91 @@
+import type { FeedState, Quote, WireTick } from "../types/market";
+
+export const fromWire = (w: WireTick): Quote => ({
+  key: w.s,
+  ltp: w.ltp,
+  prevClose: w.pc,
+  change: w.ch,
+  changePct: w.chp,
+  open: w.o,
+  high: w.h,
+  low: w.l,
+  volume: w.v,
+  ts: w.t,
+  y52h: w.y52h,
+  y52l: w.y52l,
+  c30: w.c30,
+  source: w.src,
+  exchange: w.ex,
+  timestampEstimated: w.te ?? false,
+  dailyClose: w.dc ?? false,
+});
+
+export const quoteSourceName = (source?: string, exchange?: string): string => {
+  if (source === "fyers") return "Fyers";
+  if (source === "nse") return "NSE";
+  if (source === "yahoo") return `Yahoo${exchange ? ` · ${exchange}` : ""}`;
+  return "Source unknown";
+};
+
+export type QuoteFreshnessKind = "live" | "delayed" | "cached" | "stale" | "unavailable";
+
+export interface QuoteFreshness {
+  kind: QuoteFreshnessKind;
+  badge: string;
+  cssClass: string;
+  title: string;
+}
+
+export function classifyQuoteFreshness(
+  quote: Quote | undefined,
+  feed: FeedState,
+  nowMs: number,
+  unavailable = false
+): QuoteFreshness {
+  if (!quote) {
+    return {
+      kind: "unavailable",
+      badge: unavailable ? "Unavailable" : "Waiting",
+      cssClass: "fresh-unavailable",
+      title: unavailable ? "No provider returned a quote for this symbol." : "Waiting for the backend to deliver a quote.",
+    };
+  }
+  const ageSec = Math.max(0, Math.round(nowMs / 1000 - quote.ts));
+  if (!feed.marketOpen || quote.dailyClose) {
+    return {
+      kind: "cached",
+      badge: quote.dailyClose ? "Last close" : "Last session",
+      cssClass: "fresh-cached",
+      title: quote.dailyClose
+        ? "End-of-day close from historical candles (not an intraday quote)."
+        : "Last available trading session quote; market is currently closed.",
+    };
+  }
+  const isFyers = quote.source === "fyers";
+  const staleLimit = quote.source === "yahoo" ? 1200 : Math.max(90, (feed.pollIntervalSeconds || 6) * 8);
+  const refreshFailing = feed.pollFailing && !isFyers;
+  if (refreshFailing || (feed.stale && !isFyers) || ageSec > staleLimit) {
+    return {
+      kind: "stale",
+      badge: "Stale",
+      cssClass: "fresh-stale",
+      title: refreshFailing
+        ? `Refresh failed (${feed.lastPollError || "provider error"}). Retaining last valid quote.`
+        : `Quote timestamp is ${Math.floor(ageSec / 60)}m ${ageSec % 60}s old during market hours. Verify before acting.`,
+    };
+  }
+  if (quote.source === "yahoo") {
+    return {
+      kind: "delayed",
+      badge: "Delayed",
+      cssClass: "fresh-delayed",
+      title: "Yahoo Finance quotes are provider-delayed (~15 min) and not real-time.",
+    };
+  }
+  return {
+    kind: "live",
+    badge: isFyers ? "Live" : "Near RT",
+    cssClass: "fresh-live",
+    title: isFyers ? "Live Fyers WebSocket quote." : "Near real-time polled NSE quote.",
+  };
+}
