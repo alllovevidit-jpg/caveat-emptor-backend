@@ -192,6 +192,7 @@
 
   .btn:hover:not(:disabled),
   .tile-card:hover,
+  .hm-cell:hover,
   .owner-card:hover {
     transform: none;
   }

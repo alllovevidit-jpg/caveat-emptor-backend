@@ -119,3 +119,38 @@
   --down-strong: #ea580c;
   --down-soft: rgba(249, 115, 22, 0.14);
 }
+
+:root {
+  /* Heatmap 7-step monotonic lightness scale */
+  --hm-d3-bg: #450a0a;
+  --hm-d3-fg: #eef4fa;
+  --hm-d2-bg: #68161f;
+  --hm-d2-fg: #eef4fa;
+  --hm-d1-bg: #8c2832;
+  --hm-d1-fg: #eef4fa;
+  --hm-flat-bg: #475569;
+  --hm-flat-fg: #eef4fa;
+  --hm-u1-bg: #147a5e;
+  --hm-u1-fg: #eef4fa;
+  --hm-u2-bg: #24b082;
+  --hm-u2-fg: #070b12;
+  --hm-u3-bg: #3ddc97;
+  --hm-u3-fg: #070b12;
+}
+
+:root[data-cb="true"] {
+  --hm-d3-bg: #431407;
+  --hm-d3-fg: #eef4fa;
+  --hm-d2-bg: #6c230d;
+  --hm-d2-fg: #eef4fa;
+  --hm-d1-bg: #9a3412;
+  --hm-d1-fg: #eef4fa;
+  --hm-flat-bg: #475569;
+  --hm-flat-fg: #eef4fa;
+  --hm-u1-bg: #0369a1;
+  --hm-u1-fg: #eef4fa;
+  --hm-u2-bg: #38bdf8;
+  --hm-u2-fg: #070b12;
+  --hm-u3-bg: #7dd3fc;
+  --hm-u3-fg: #070b12;
+}

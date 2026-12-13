@@ -14,6 +14,7 @@ import { MarketPulse } from "./components/MarketPulse";
 import { MarketRibbon } from "./components/MarketRibbon";
 import { PortfolioModal } from "./components/PortfolioModal";
 import { StockTable, Tile } from "./components/StockCards";
+import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { lookupSymbol, useBacktest, useMarketSocket, WS_URL } from "./hooks/useMarketSocket";
@@ -688,11 +689,14 @@ function SignalDeskApp() {
                   </select>
                 </label>
                 <div className="seg" role="group" aria-label="View">
-                  <button className={view === "board" ? "seg-on" : ""} onClick={() => setView("board")}>
+                  <button type="button" className={view === "board" ? "seg-on" : ""} aria-pressed={view === "board"} onClick={() => setView("board")}>
                     Cards
                   </button>
-                  <button className={view === "list" ? "seg-on" : ""} onClick={() => setView("list")}>
+                  <button type="button" className={view === "list" ? "seg-on" : ""} aria-pressed={view === "list"} onClick={() => setView("list")}>
                     Table
+                  </button>
+                  <button type="button" className={view === "heatmap" ? "seg-on" : ""} aria-pressed={view === "heatmap"} onClick={() => setView("heatmap")}>
+                    Heatmap
                   </button>
                 </div>
               </div>
@@ -754,6 +758,8 @@ function SignalDeskApp() {
                   Clear filters
                 </button>
               </div>
+            ) : view === "heatmap" ? (
+              <StockHeatmap rows={visible} selected={selected} onOpen={open} />
             ) : (
               groups.map((grp) => (
                 <section key={grp.name ?? "flat"} className="section">
