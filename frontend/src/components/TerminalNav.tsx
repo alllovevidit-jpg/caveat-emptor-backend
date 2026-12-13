@@ -17,6 +17,7 @@ export function TerminalFeedPill({
   feed: FeedState;
 }) {
   const now = useClock();
+  const quoteTs = feed.lastQuoteAt || feed.updatedAt;
   let tone: "ok" | "warn" | "bad" = "ok";
   let text = feed.label;
   if (status !== "live") {
@@ -27,7 +28,7 @@ export function TerminalFeedPill({
     text = "No source";
   } else if (feed.freshness === "stale" || (feed.marketOpen && (feed.stale || feed.pollFailing))) {
     tone = "bad";
-    text = "Stale feed";
+    text = quoteTs > 0 ? `Stale · last update ${istTimestamp(quoteTs)} IST` : "Stale feed";
   } else if (!feed.marketOpen) {
     tone = "warn";
     if (feed.session?.phase === "HOLIDAY" && feed.session.holidayName) {
@@ -41,9 +42,10 @@ export function TerminalFeedPill({
     }
   } else if (feed.delayed || feed.freshness === "delayed") {
     tone = "warn";
-    text = "Yahoo · Delayed";
+    text = "Yahoo · delayed";
+  } else if (feed.source === "nse" || feed.source === "fyers") {
+    text = `${feed.source.toUpperCase()} · live`;
   }
-  const quoteTs = feed.lastQuoteAt || feed.updatedAt;
   return (
     <div className={`feed feed-${tone}`} title={feed.detail || text} role="status" aria-live="polite">
       <span className="feed-dot" />
@@ -206,7 +208,7 @@ export function TopCommandBar({
             title="Search any NIFTY 500 stock or jump to workspace (/ or ⌘K)"
           >
             <NavIcon name="search" size={14} />
-            <span>Search NIFTY 500 stocks, sectors, commands…</span>
+            <span>Search 500 stocks. Press / to focus.</span>
             <kbd>/</kbd>
           </button>
 

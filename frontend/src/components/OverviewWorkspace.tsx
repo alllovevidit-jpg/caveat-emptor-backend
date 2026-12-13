@@ -7,6 +7,7 @@ import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { EVIDENCE_LABEL } from "../lib/quant";
 import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "../types/market";
 import { VerdictChip } from "./BrandPrimitives";
+import { Button } from "./Button";
 import { PriceChart, type ChartMode } from "./PriceChart";
 
 export function OverviewWorkspace({
@@ -121,20 +122,31 @@ export function OverviewWorkspace({
         <div className="ov-header-left">
           <div className="ov-kicker-line">
             <span className={`fresh-badge ${!feed.marketOpen ? "fresh-cached" : feed.stale ? "fresh-stale" : feed.delayed ? "fresh-delayed" : "fresh-live"}`}>
-              {!feed.marketOpen ? "MARKET CLOSED" : feed.stale ? "STALE FEED" : feed.delayed ? "DELAYED FEED" : "SESSION LIVE"}
+              {!feed.marketOpen ? "NIFTY 500 · MARKET CLOSED" : "NIFTY 500 · LIVE MARKET READING"}
             </span>
             <span className="muted small num">
-              {feed.session?.sessionDate ? `Session ${feed.session.sessionDate}` : "NSE Cash"}
-              {quoteTs > 0 ? ` · Updated ${istTimestamp(quoteTs)} IST` : ""}
+              {quoteTs > 0 ? `As of ${istTimestamp(quoteTs)} IST · Source ${feed.label || feed.source}` : "NSE Cash"}
             </span>
           </div>
-          <h1 className="ov-title">Indian Market Overview</h1>
+          <h1 className="ov-title">See the whole NIFTY 500 at a glance.</h1>
+          <p className="muted small" style={{ margin: "6px 0 12px", maxWidth: 640 }}>
+            Live prices, breadth and technical signals for 500 stocks. Every number shows where it came from and how fresh it is.
+          </p>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
+            <Button variant="primary" size="md" onClick={() => onNavigate("screener")}>
+              Explore the market
+            </Button>
+            <Button variant="glass" size="md" onClick={() => onNavigate("research")} style={{ height: 40, padding: "0 18px" }}>
+              How signals work
+            </Button>
+          </div>
         </div>
         <div className="ov-header-stats">
           <div className="ov-kpi">
-            <span className="ov-kpi-lbl">NIFTY 500 Breadth</span>
+            <span className="ov-kpi-lbl">Market breadth</span>
             <strong className="ov-kpi-val num">
-              {mood} {avg !== null && <span className={dirClass(dirOf(avg))}>{fmtDirPct(animAvg)}</span>}
+              {live > 0 ? `${fmtNum(advances)} of ${fmtNum(live)} stocks are up` : mood}{" "}
+              {avg !== null && <span className={dirClass(dirOf(avg))}>{fmtDirPct(animAvg)}</span>}
             </strong>
           </div>
           <div className="ov-kpi">
@@ -279,20 +291,29 @@ export function OverviewWorkspace({
         <article className="panel ov-breadth-panel">
           <div className="ov-panel-head">
             <div>
-              <span className="section-eyebrow">PARTICIPATION</span>
-              <h2 className="panel-title">NIFTY 500 Breadth</h2>
+              <span className="section-eyebrow">MARKET BREADTH</span>
+              <h2 className="panel-title">
+                {live > 0 ? `${fmtNum(advances)} of ${fmtNum(live)} stocks are up` : "NIFTY 500 Breadth"}
+              </h2>
             </div>
-            <span className="muted small num">{fmtNum(live)} priced</span>
+            <button type="button" className="link small" onClick={() => onNavigate("research")}>
+              How is this calculated?
+            </button>
           </div>
 
           <div
             className="breadth-bar"
             role="img"
-            aria-label={`${advances} advancing, ${unchanged} unchanged, ${declines} declining`}
+            aria-label={`Advancers ${advances}, Unchanged ${unchanged}, Decliners ${declines}`}
           >
             <div className="breadth-adv" style={{ width: `${(advances / sum) * 100}%` }} />
             <div className="breadth-unch" style={{ width: `${(unchanged / sum) * 100}%` }} />
             <div className="breadth-dec" style={{ width: `${(declines / sum) * 100}%` }} />
+          </div>
+
+          <div className="muted small num" style={{ marginBottom: 8 }}>
+            Advancers {fmtNum(animAdv)} · Decliners {fmtNum(animDec)} · Unchanged {fmtNum(unchanged)}
+            {quoteTs > 0 ? ` · As of ${istTimestamp(quoteTs)} IST · Source ${feed.label || feed.source}` : ""}
           </div>
 
           <div className="ov-breadth-rows num">

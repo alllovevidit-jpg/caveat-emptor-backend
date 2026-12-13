@@ -49,7 +49,9 @@ export const fromAnaWire = (a: AnaWire): Analytics => ({
 
 export const isBuy = (v: Verdict): boolean => v === "STRONG BUY" || v === "ACCUMULATE";
 export const isSell = (v: Verdict): boolean => v === "SELL / BOOK PROFIT";
-export const verdictShort = (v: Verdict): string => (v === "SELL / BOOK PROFIT" ? "SELL" : v);
+export const verdictShort = (v: Verdict): string =>
+  v === "STRONG BUY" ? "Strong" : v === "ACCUMULATE" ? "Positive" : v === "HOLD" ? "Neutral" : "Weak";
+export const verdictLabel = (v: Verdict): string => `Technical label: ${verdictShort(v)}`;
 export const verdictClass = (v: Verdict): string =>
   v === "STRONG BUY" ? "v-strong" : v === "ACCUMULATE" ? "v-accum" : v === "HOLD" ? "v-hold" : "v-sell";
 export const verdictColor = (v: Verdict): string =>

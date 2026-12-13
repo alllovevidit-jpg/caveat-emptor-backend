@@ -1,6 +1,6 @@
 import type React from "react";
 import { avatarHue, tickerOf } from "../lib/format";
-import { verdictClass, verdictColor, verdictShort } from "../lib/quant";
+import { verdictClass, verdictColor, verdictLabel, verdictShort } from "../lib/quant";
 import type { Verdict } from "../types/market";
 
 export function BrandLogo({
@@ -39,7 +39,7 @@ export function BrandLogo({
           <span className="brand-name">
             Signal<span className="brand-name-accent">Desk</span>
           </span>
-          <span className="brand-sub">India Equity Research</span>
+          <span className="brand-sub">Indian market intelligence, without the noise.</span>
         </span>
       )}
     </a>
@@ -240,7 +240,7 @@ export function VerdictChip({ verdict, full, prelim }: { verdict: Verdict; full?
       className={`vchip ${verdictClass(verdict)} ${prelim ? "vchip-prelim" : ""}`}
       title={prelim ? "Preliminary: based on today's price action only" : undefined}
     >
-      {full ? verdict : verdictShort(verdict)}
+      {full ? verdictLabel(verdict) : verdictShort(verdict)}
       {prelim ? "*" : ""}
     </span>
   );

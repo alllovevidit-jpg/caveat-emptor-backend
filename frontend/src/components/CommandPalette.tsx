@@ -131,7 +131,7 @@ export function CommandPalette({
               setQuery(e.target.value);
               setActiveIdx(0);
             }}
-            placeholder="Jump to any NIFTY 500 stock, sector, view, or NSE ticker…"
+            placeholder="Search 500 stocks. Press / to focus."
             aria-label="Command palette search"
           />
           <kbd>ESC</kbd>

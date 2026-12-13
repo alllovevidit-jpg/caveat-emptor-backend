@@ -742,10 +742,11 @@ function SignalDeskApp() {
               <div className="notice notice-warn" role="status">
                 <span className="status-icon" aria-hidden="true">⚠</span>
                 <span>
-                  Reconnecting… Showing last good values{lastGoodTs > 0 ? ` as of ${istTimestamp(lastGoodTs)} IST` : ""}.
+                  Live data is reconnecting. Showing the last prices we have
+                  {lastGoodTs > 0 ? ` (as of ${istTimestamp(lastGoodTs)} IST)` : ""}.
                 </span>
                 <button type="button" className="alert-btn" onClick={retry}>
-                  Retry
+                  Try again
                 </button>
               </div>
             )}
@@ -754,11 +755,11 @@ function SignalDeskApp() {
               <div className="notice" role="status">
                 <span className="status-icon" aria-hidden="true">⊗</span>
                 <span>
-                  Unable to reach the market data server.{" "}
+                  Live data is reconnecting.{" "}
                   {IS_LOCAL_HOST ? "Start local backend with: uvicorn app.live_main:app --port 8000." : "Retrying automatically…"}
                 </span>
                 <button type="button" className="alert-btn" onClick={retry}>
-                  Retry
+                  Try again
                 </button>
               </div>
             )}
@@ -869,13 +870,14 @@ function SignalDeskApp() {
               >
                 <header className="ws-head">
                   <div>
+                    <span className="section-eyebrow">MARKET</span>
                     <h1 className="ws-title">
-                      {workspace === "heatmap" ? "Sector Heatmap — NIFTY 500" : "Stock Screener — NIFTY 500"}
+                      {workspace === "heatmap" ? "Sector Heatmap — NIFTY 500" : "Every stock, one view."}
                     </h1>
                     <p className="ws-sub">
                       {workspace === "heatmap"
-                        ? "Equal-weighted market breadth & session return map grouped by sector. Click any block to open quick peek."
-                        : "Tabular screener with RSI(14), SMA alignment, signal verdicts, and CSV export. Press / or ⌘K for command palette."}
+                        ? "Equal-weighted market breadth and session return map grouped by sector. Click any block for its chart and signals."
+                        : "Switch between board, list and heatmap. Click any stock for its chart and signals."}
                     </p>
                   </div>
                   <label className="ws-screener-search">
@@ -1041,12 +1043,14 @@ function SignalDeskApp() {
                 )}
 
                 <p className="signal-disclaimer">
-                  Educational research tool only — not investment advice or a broker; quotes may be delayed.
+                  Educational research tool. Not investment advice. Prices may be delayed.
                 </p>
 
                 {visible.length === 0 && !isColdStartWaking ? (
                   <div className="empty">
-                    No stocks match {query.trim() ? `'${query.trim()}'` : "the current filters"}.{" "}
+                    {query.trim()
+                      ? `No stocks match “${query.trim()}”. Try a company name or NSE symbol.`
+                      : "No stocks match the current filters."}{" "}
                     <button
                       type="button"
                       className="link"
@@ -1058,7 +1062,7 @@ function SignalDeskApp() {
                         setQuery("");
                       }}
                     >
-                      Clear filters
+                      Clear search
                     </button>
                   </div>
                 ) : workspace === "heatmap" || view === "heatmap" ? (
@@ -1120,12 +1124,17 @@ function SignalDeskApp() {
               <section id="signal-track-record" aria-label="Signal Backtesting & Quantitative Evidence">
                 <header className="ws-head">
                   <div>
-                    <h1 className="ws-title">Signal Backtest &amp; Quantitative Research</h1>
+                    <span className="section-eyebrow">EVIDENCE</span>
+                    <h1 className="ws-title">Do the signals actually work?</h1>
                     <p className="ws-sub">
-                      Historical signal evaluation using completed daily bars, next-session execution, and full Indian delivery transaction costs.
+                      We test our own technical labels against past prices and show you the result, including when it is unflattering.
                     </p>
                   </div>
                 </header>
+
+                <p className="signal-disclaimer" style={{ marginBottom: 14 }}>
+                  In our current backtest, these technical labels have not shown a reliable trading edge. Treat them as a way to read price action, not as a forecast.
+                </p>
 
                 <div className="res-grid">
                   <PanelErrorBoundary title="Signal track record">

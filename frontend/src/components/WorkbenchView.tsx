@@ -358,7 +358,9 @@ export function WorkbenchView({
                 </p>
               </div>
             ) : (
-              <p className="muted small">Waiting for historical candles to compute quant signal.</p>
+              <p className="muted small">
+                A signal needs at least 20 days of price history. It will appear when that loads.
+              </p>
             )}
           </article>
 
