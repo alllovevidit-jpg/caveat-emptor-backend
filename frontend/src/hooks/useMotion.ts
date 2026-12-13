@@ -87,3 +87,53 @@ export function useScrollReveal(): void {
     return () => io.disconnect();
   }, []);
 }
+
+const FOCUSABLE_SEL =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+/**
+ * Moves focus into an open dialog, traps Tab navigation inside it, and restores
+ * focus to the previously focused element on close.
+ */
+export function useDialogFocus(ref: React.RefObject<HTMLElement | null>, active: boolean): void {
+  useEffect(() => {
+    if (!active) return;
+    const container = ref.current;
+    if (!container) return;
+    const prev = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+
+    const focusFirst = () => {
+      const first = container.querySelector<HTMLElement>(FOCUSABLE_SEL);
+      if (first) first.focus();
+      else container.focus();
+    };
+    const raf = requestAnimationFrame(focusFirst);
+
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Tab") return;
+      const nodes = Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SEL)).filter(
+        (el) => el.offsetParent !== null
+      );
+      if (nodes.length === 0) {
+        e.preventDefault();
+        return;
+      }
+      const first = nodes[0];
+      const last = nodes[nodes.length - 1];
+      if (e.shiftKey && (document.activeElement === first || !container.contains(document.activeElement))) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (document.activeElement === last || !container.contains(document.activeElement))) {
+        e.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      cancelAnimationFrame(raf);
+      document.removeEventListener("keydown", onKeyDown);
+      if (prev && prev.isConnected) prev.focus();
+    };
+  }, [ref, active]);
+}

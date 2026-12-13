@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useDialogFocus } from "../hooks/useMotion";
 import { dirClass, dirOf, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtNum, tickerOf } from "../lib/format";
 import {
   computeMaxDrawdown,
@@ -96,11 +97,15 @@ export function PortfolioModal({
   onClose,
   onOpen,
 }: PortfolioModalProps) {
+  const modalRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(modalRef, true);
+
   const [symbolInput, setSymbolInput] = useState("");
   const [qtyInput, setQtyInput] = useState("");
   const [priceInput, setPriceInput] = useState("");
   const [error, setError] = useState("");
   const [importMsg, setImportMsg] = useState("");
+  const [pendingBackup, setPendingBackup] = useState<{ name: string; text: string } | null>(null);
   const [notify, setNotify] = useState<string>(typeof Notification === "undefined" ? "unsupported" : Notification.permission);
 
   useEffect(() => {
@@ -135,15 +140,23 @@ export function PortfolioModal({
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()} role="dialog" aria-modal="true" aria-label="Portfolio risk manager">
+      <div
+        ref={modalRef}
+        tabIndex={-1}
+        className="modal"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="portfolio-modal-title"
+      >
         <div className="modal-head">
           <div>
-            <h2>
+            <h2 id="portfolio-modal-title">
               Portfolio risk manager <span className="paper-tag">paper portfolio</span>
             </h2>
             <div className="muted small">Live profit and loss, trailing stops and risk diagnostics. No order is ever sent to a broker.</div>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close">
             ✕
           </button>
         </div>
@@ -315,7 +328,10 @@ export function PortfolioModal({
                 e.target.value = "";
                 if (!file) return;
                 file.text().then(
-                  (t) => setImportMsg(onImport(t)),
+                  (t) => {
+                    setImportMsg("");
+                    setPendingBackup({ name: file.name, text: t });
+                  },
                   () => setImportMsg("Could not read that file.")
                 );
               }}
@@ -323,6 +339,7 @@ export function PortfolioModal({
           </label>
           {notify !== "unsupported" && notify !== "granted" && (
             <button
+              type="button"
               className="btn btn-ghost"
               onClick={() => {
                 void Notification.requestPermission().then((p) => setNotify(p));
@@ -334,6 +351,28 @@ export function PortfolioModal({
           {notify === "granted" && <span className="muted small">Stop alerts on (while this page is open)</span>}
           {importMsg && <span className="muted small">{importMsg}</span>}
         </div>
+        {pendingBackup && (
+          <div className="confirm-bar" role="region" aria-label="Confirm portfolio backup import">
+            <span>
+              Replace your current holdings, journal, and watchlist with <strong>{pendingBackup.name}</strong>?
+            </span>
+            <div className="confirm-actions">
+              <button
+                type="button"
+                className="btn btn-accent"
+                onClick={() => {
+                  setImportMsg(onImport(pendingBackup.text));
+                  setPendingBackup(null);
+                }}
+              >
+                Confirm import
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={() => setPendingBackup(null)}>
+                Cancel
+              </button>
+            </div>
+          </div>
+        )}
 
         <p className="fineprint">
           Sharpe and drawdown replay your current holdings over the last sessions of real closes (or, without history, use end-of-day

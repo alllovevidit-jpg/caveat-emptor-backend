@@ -80,7 +80,7 @@ a {
 
 .app {
   min-height: 100vh;
-  padding-bottom: 92px;
+  padding-bottom: calc(var(--dock-h, 76px) + env(safe-area-inset-bottom, 0px) + 16px);
   overflow-x: clip;
 }
 

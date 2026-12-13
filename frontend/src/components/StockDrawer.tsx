@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { groupOf } from "../data/universe";
 import { useNews } from "../hooks/useMarketSocket";
+import { useDialogFocus } from "../hooks/useMotion";
 import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtINR, fmtNum, istClock, tickerOf, timeAgo } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
@@ -93,6 +94,9 @@ export function StockDrawer({
   onStar,
   onPortfolio,
 }: DrawerProps) {
+  const drawerRef = useRef<HTMLElement | null>(null);
+  useDialogFocus(drawerRef, true);
+
   const live = Boolean(quote);
   const dir = dirOf(quote?.changePct ?? 0);
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
@@ -116,20 +120,27 @@ export function StockDrawer({
   return (
     <>
       <div className="scrim" onClick={onClose} />
-      <aside className="drawer" role="dialog" aria-modal="true" aria-label={`${stock.name} details`}>
+      <aside
+        ref={drawerRef}
+        tabIndex={-1}
+        className="drawer"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="drawer-stock-title"
+      >
         <div className="drawer-bar">
           <div className="drawer-nav">
-            <button className="icon-btn" onClick={() => onStep(-1)} aria-label="Previous stock">
+            <button type="button" className="icon-btn" onClick={() => onStep(-1)} aria-label="Previous stock">
               ←
             </button>
             <span className="muted small">
               {index + 1} of {count}
             </span>
-            <button className="icon-btn" onClick={() => onStep(1)} aria-label="Next stock">
+            <button type="button" className="icon-btn" onClick={() => onStep(1)} aria-label="Next stock">
               →
             </button>
           </div>
-          <button className="icon-btn" onClick={onClose} aria-label="Close details">
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close details">
             ✕
           </button>
         </div>
@@ -137,17 +148,18 @@ export function StockDrawer({
         <div className="drawer-body">
           <div className="drawer-title">
             <div>
-              <h2 className="drawer-sym">{tickerOf(stock.symbol)}</h2>
+              <h2 id="drawer-stock-title" className="drawer-sym">{tickerOf(stock.symbol)}</h2>
               <div className="muted">
                 {stock.name} <span className="tag">{groupOf(stock)}</span>
               </div>
             </div>
-            <button className={`btn btn-ghost ${starred ? "btn-on" : ""}`} onClick={() => onStar(stock.symbol)} aria-pressed={starred}>
+            <button type="button" className={`btn btn-ghost ${starred ? "btn-on" : ""}`} onClick={() => onStar(stock.symbol)} aria-pressed={starred}>
               <StarIcon filled={starred} />
               {starred ? "Watching" : "Watch"}
             </button>
           </div>
 
+          {/* 1. Price + Change */}
           <div className="drawer-price-row">
             <span className="drawer-price">{live ? fmtCurrency(quote!.ltp) : <span className="shimmer shimmer-lg" />}</span>
             {live && (
@@ -171,44 +183,7 @@ export function StockDrawer({
             )}
           </div>
 
-          {signal ? (
-            <section className="quant">
-              <div className="quant-head">
-                <ScoreRing score={signal.score} verdict={signal.verdict} size={64} />
-                <div className="quant-head-text">
-                  <VerdictChip verdict={signal.verdict} full prelim={signal.partial} />
-                  <div className="muted small">Quant score {signal.score} out of 99</div>
-                </div>
-                {signal.rsi !== null && (
-                  <div className="quant-rsi">
-                    <span className="muted small">RSI (14 day)</span>
-                    <span className="quant-rsi-val">{fmtNum(signal.rsi, 1)}</span>
-                  </div>
-                )}
-              </div>
-              {signal.partial && (
-                <p className="prelim-note">
-                  * Preliminary. This reading uses only today's price action. RSI, moving averages and the full score appear once
-                  the backend loads daily price history.
-                </p>
-              )}
-              {signal.rsi !== null && <RsiGauge rsi={signal.rsi} />}
-              {signal.catalysts.length > 0 && (
-                <ul className="catalysts">
-                  {signal.catalysts.map((c) => (
-                    <li key={c}>{c}</li>
-                  ))}
-                </ul>
-              )}
-            </section>
-          ) : (
-            <section className="quant quant-empty muted small">
-              {live
-                ? "The quant score appears once the backend has loaded this stock's daily price history."
-                : "Waiting for data."}
-            </section>
-          )}
-
+          {/* 2. Chart */}
           <div className="chart-controls-row">
             <div className="seg seg-small" role="group" aria-label="Chart range">
               <button
@@ -310,6 +285,53 @@ export function StockDrawer({
             </>
           )}
 
+          {/* 3. Signals (with honesty caveat) */}
+          {signal ? (
+            <section className="quant">
+              <div className="quant-head">
+                <ScoreRing score={signal.score} verdict={signal.verdict} size={64} />
+                <div className="quant-head-text">
+                  <VerdictChip verdict={signal.verdict} full prelim={signal.partial} />
+                  <div className="muted small">Quant score {signal.score} out of 99</div>
+                </div>
+                {signal.rsi !== null && (
+                  <div className="quant-rsi">
+                    <span className="muted small">RSI (14 day)</span>
+                    <span className="quant-rsi-val">{fmtNum(signal.rsi, 1)}</span>
+                  </div>
+                )}
+              </div>
+              {signal.partial && (
+                <p className="prelim-note">
+                  * Preliminary. This reading uses only today's price action. RSI, moving averages and the full score appear once
+                  the backend loads daily price history.
+                </p>
+              )}
+              {signal.rsi !== null && <RsiGauge rsi={signal.rsi} />}
+              {signal.catalysts.length > 0 && (
+                <ul className="catalysts">
+                  {signal.catalysts.map((c) => (
+                    <li key={c}>{c}</li>
+                  ))}
+                </ul>
+              )}
+              <p className="fineprint">
+                The quant score is a rule-based reading of trend, RSI, 30-day momentum and the 52-week range. It describes what price
+                has done, not what it will do, and it is not investment advice.
+              </p>
+            </section>
+          ) : (
+            <section className="quant quant-empty muted small">
+              {live
+                ? "The quant score appears once the backend has loaded this stock's daily price history."
+                : "Waiting for data."}
+            </section>
+          )}
+
+          {/* 4. News */}
+          <NewsList symbol={stock.symbol} name={stock.name} />
+
+          {/* 5. Portfolio actions */}
           {signal && isBuy(signal.verdict) && quote && sizing && (
             <section className="sizing">
               <div className="holding-title">Position sizing</div>
@@ -359,8 +381,6 @@ export function StockDrawer({
             </section>
           )}
 
-          <NewsList symbol={stock.symbol} name={stock.name} />
-
           {row ? (
             <div className="holding">
               <div className="holding-title">Your position</div>
@@ -377,14 +397,10 @@ export function StockDrawer({
               {row.stopHit && <div className="stop-hit">Stop triggered</div>}
             </div>
           ) : (
-            <button className="btn btn-primary btn-wide" onClick={onPortfolio}>
+            <button type="button" className="btn btn-primary btn-wide" onClick={onPortfolio}>
               Add to portfolio
             </button>
           )}
-          <p className="fineprint">
-            The quant score is a rule-based reading of trend, RSI, 30-day momentum and the 52-week range. It describes what price
-            has done, not what it will do, and it is not investment advice.
-          </p>
         </div>
       </aside>
     </>

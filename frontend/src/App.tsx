@@ -18,7 +18,7 @@ import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
 import { GROUP_ORDER, groupOf, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { IS_LOCAL_HOST, lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
-import { usePersistentState, useScrollReveal } from "./hooks/useMotion";
+import { useDialogFocus, usePersistentState, useScrollReveal } from "./hooks/useMotion";
 import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, istTimestamp, tickerOf } from "./lib/format";
 import {
   average,
@@ -79,6 +79,53 @@ class ErrorBoundary extends React.Component<{ children: React.ReactNode }, { err
   }
 }
 
+function KeyboardHelpDialog({ onClose }: { onClose: () => void }) {
+  const dialogRef = useRef<HTMLDivElement | null>(null);
+  useDialogFocus(dialogRef, true);
+
+  const shortcuts: Array<[string, string]> = [
+    ["/ or Ctrl/⌘ + K", "Focus stock search combobox"],
+    ["1 / 2 / 3", "Switch between Cards, Table, and Heatmap views"],
+    ["↑ / ↓ & Enter", "Navigate and open table rows or search results"],
+    ["← / →", "Step to previous or next stock when drawer is open"],
+    ["S", "Toggle watchlist star on focused table row or open drawer"],
+    ["Esc", "Close active drawer, dialog, or clear search focus"],
+    ["?", "Open this keyboard shortcuts guide"],
+  ];
+
+  return (
+    <div className="modal-backdrop" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        className="modal modal-help"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="kbd-help-title"
+      >
+        <div className="modal-head">
+          <div>
+            <h2 id="kbd-help-title">Keyboard shortcuts</h2>
+            <div className="muted small">Navigate SignalDesk without a mouse.</div>
+          </div>
+          <button type="button" className="icon-btn" onClick={onClose} aria-label="Close keyboard shortcuts">
+            ✕
+          </button>
+        </div>
+        <ul className="kbd-list">
+          {shortcuts.map(([key, desc]) => (
+            <li key={key}>
+              <kbd>{key}</kbd>
+              <span>{desc}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
+
 function SignalDeskApp() {
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
   const customKeys = useMemo(() => custom.map((c) => c.symbol), [custom]);
@@ -103,6 +150,7 @@ function SignalDeskApp() {
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
   const [showPortfolio, setShowPortfolio] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const [waitElapsedSec, setWaitElapsedSec] = useState(0);
   const [hasHadData, setHasHadData] = useState(false);
@@ -126,19 +174,23 @@ function SignalDeskApp() {
     const root = document.documentElement;
     const ribbonEl = document.querySelector<HTMLElement>(".ribbon");
     const topbarEl = document.querySelector<HTMLElement>(".topbar");
+    const dockEl = document.querySelector<HTMLElement>(".dock");
     const syncHeaderHeights = () => {
       const ribbonH = ribbonEl ? Math.round(ribbonEl.getBoundingClientRect().height) : 0;
       const topbarH = topbarEl ? Math.round(topbarEl.getBoundingClientRect().height) : 0;
+      const dockH = dockEl ? Math.round(dockEl.getBoundingClientRect().height) : 76;
       const totalH = ribbonH + topbarH;
       headerHeightRef.current = totalH || 96;
       root.style.setProperty("--ribbon-h", `${ribbonH}px`);
       root.style.setProperty("--header-h", `${totalH}px`);
+      root.style.setProperty("--dock-h", `${dockH}px`);
     };
     syncHeaderHeights();
     if (typeof ResizeObserver === "undefined") return;
     const ro = new ResizeObserver(syncHeaderHeights);
     if (ribbonEl) ro.observe(ribbonEl);
     if (topbarEl) ro.observe(topbarEl);
+    if (dockEl) ro.observe(dockEl);
     return () => ro.disconnect();
   }, []);
 
@@ -498,23 +550,36 @@ function SignalDeskApp() {
     const onKey = (e: KeyboardEvent) => {
       const tag = (e.target as HTMLElement | null)?.tagName;
       const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
-      if (e.key === "/" && !typing) {
+      if (e.key === "Escape") {
+        if (showHelp) setShowHelp(false);
+        else if (showPortfolio) setShowPortfolio(false);
+        else if (selected) setSelected(null);
+        else if (document.activeElement === searchRef.current) searchRef.current?.blur();
+        return;
+      }
+      if (showHelp || showPortfolio) return;
+      if (e.key === "?" && !typing) {
+        e.preventDefault();
+        setShowHelp(true);
+      } else if (e.key === "/" && !typing) {
         e.preventDefault();
         searchRef.current?.focus();
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         searchRef.current?.focus();
-      } else if (e.key === "Escape") {
-        if (selected) setSelected(null);
-        else if (document.activeElement === searchRef.current) searchRef.current?.blur();
+      } else if (!selected && !typing) {
+        if (e.key === "1") setView("board");
+        else if (e.key === "2") setView("list");
+        else if (e.key === "3") setView("heatmap");
       } else if (selected && !typing) {
         if (e.key === "ArrowLeft") stepSelected(-1);
         if (e.key === "ArrowRight") stepSelected(1);
+        if (e.key === "s" || e.key === "S") toggleWatch(selected);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [selected, stepSelected]);
+  }, [selected, showHelp, showPortfolio, stepSelected, setView, toggleWatch]);
 
   const trackedCount = feed.universeCount > 0 ? feed.universeCount : baseUniverse.length;
   const lastGoodTs = feed.lastQuoteAt || feed.updatedAt;
@@ -535,26 +600,31 @@ function SignalDeskApp() {
   }, [stats.priced, hasHadData, trackedCount]);
   const evidence = evidenceOf(backtest);
   const filtersActive = tab !== "all" || group !== "All" || sort !== "default" || query.trim() !== "";
+  const modalActive = Boolean(selectedRow || showPortfolio || showHelp);
 
   return (
     <div className="app">
-      <div className="scroll-progress-track" aria-hidden="true">
-        <div className="scroll-progress-bar" />
-      </div>
+      <div className="app-shell" inert={modalActive || undefined}>
+        <div className="scroll-progress-track" aria-hidden="true">
+          <div className="scroll-progress-bar" />
+        </div>
 
-      <MarketRibbon quotes={quotes} status={status} waking={waking} feed={feed} now={now} />
+        <MarketRibbon quotes={quotes} status={status} waking={waking} feed={feed} now={now} />
 
-      <HeaderBar
-        searchRef={searchRef}
-        query={query}
-        setQuery={setQuery}
-        activeChapter={activeChapter}
-        navigateToSection={navigateToSection}
-        holdingsCount={holdings.length}
-        onOpenPortfolio={() => setShowPortfolio(true)}
-        colorBlind={colorBlind}
-        onToggleColorBlind={() => setColorBlind((prev) => !prev)}
-      />
+        <HeaderBar
+          searchRef={searchRef}
+          query={query}
+          setQuery={setQuery}
+          rows={rows}
+          onPickStock={open}
+          activeChapter={activeChapter}
+          navigateToSection={navigateToSection}
+          holdingsCount={holdings.length}
+          onOpenPortfolio={() => setShowPortfolio(true)}
+          onOpenHelp={() => setShowHelp(true)}
+          colorBlind={colorBlind}
+          onToggleColorBlind={() => setColorBlind((prev) => !prev)}
+        />
 
       {status === "offline" && hasHadData && (
         <div className="notice notice-warn" role="status">
@@ -895,13 +965,14 @@ function SignalDeskApp() {
       <AboutSection />
       <DisclaimerFooter />
 
-      <LookupDock
-        value={lookupInput}
-        busy={lookupBusy}
-        message={lookupMsg}
-        onChange={setLookupInput}
-        onSubmit={doLookup}
-      />
+        <LookupDock
+          value={lookupInput}
+          busy={lookupBusy}
+          message={lookupMsg}
+          onChange={setLookupInput}
+          onSubmit={doLookup}
+        />
+      </div>
 
       {selectedRow && (
         <StockDrawer
@@ -947,6 +1018,8 @@ function SignalDeskApp() {
           }}
         />
       )}
+
+      {showHelp && <KeyboardHelpDialog onClose={() => setShowHelp(false)} />}
     </div>
   );
 }
