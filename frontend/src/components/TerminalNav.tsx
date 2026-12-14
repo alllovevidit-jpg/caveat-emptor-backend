@@ -385,15 +385,6 @@ export function TopCommandBar({
                   <Link to="/privacy" role="menuitem" onClick={() => setMoreOpen(false)}>
                     Privacy &amp; Terms
                   </Link>
-                  <a
-                    href="https://github.com/alllovevidit-jpg/market-mind-backend"
-                    target="_blank"
-                    rel="noreferrer"
-                    role="menuitem"
-                    onClick={() => setMoreOpen(false)}
-                  >
-                    GitHub ↗
-                  </a>
                 </div>
               )}
             </div>

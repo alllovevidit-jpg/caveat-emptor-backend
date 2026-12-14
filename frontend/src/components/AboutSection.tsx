@@ -151,10 +151,10 @@ export function AboutSection({
                 <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M14 4l-4 16" strokeLinecap="round" />
               </svg>
-              <h3>Open source</h3>
+              <h3>Deterministic &amp; transparent</h3>
               <p>
-                Inspection-friendly codebase and public issue tracker hosted on{" "}
-                <ExternalLink href="https://github.com/alllovevidit-jpg/market-mind-backend">GitHub</ExternalLink>.
+                Source-attributed NSE end-of-day data, visible freshness states, and published indicator formulas with zero
+                hidden black boxes.
               </p>
             </article>
           </div>
@@ -181,12 +181,12 @@ export function AboutSection({
           >
             Privacy
           </a>
-          <ExternalLink
+          <a
             className="about-inline-link"
-            href="https://github.com/alllovevidit-jpg/market-mind-backend/issues"
+            href="mailto:alllovevidit@gmail.com?subject=SignalDesk%20Data%20Issue"
           >
             Report a data issue
-          </ExternalLink>
+          </a>
           <a
             className="about-inline-link"
             href="#team"
@@ -278,6 +278,13 @@ export function AboutSection({
               <a className="btn btn-primary btn-md" href="mailto:alllovevidit@gmail.com">
                 Email Vidit
               </a>
+              <ExternalLink
+                className="btn btn-secondary btn-md"
+                href="https://www.linkedin.com/in/vidit-pandey-095194309/"
+                aria-label="Vidit Pandey LinkedIn profile"
+              >
+                LinkedIn
+              </ExternalLink>
               <ExternalLink
                 className="btn btn-secondary btn-md"
                 href="https://github.com/alllovevidit-jpg"
@@ -430,10 +437,6 @@ export function AboutSection({
               <a className="link" href="mailto:vedantshekhartripathi@gmail.com">
                 vedantshekhartripathi@gmail.com
               </a>
-              , or open an issue on{" "}
-              <ExternalLink className="link" href="https://github.com/alllovevidit-jpg/market-mind-backend/issues">
-                GitHub
-              </ExternalLink>
               .
             </p>
           </article>
@@ -510,7 +513,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
               <a href="#team" onClick={(e) => handleNav(e, "about", "team")}>
                 Team
               </a>
-              <ExternalLink href="https://github.com/alllovevidit-jpg/market-mind-backend">GitHub</ExternalLink>
+              <a href="mailto:alllovevidit@gmail.com?subject=SignalDesk%20Feedback">Contact</a>
             </div>
 
             <div className="foot-col">
