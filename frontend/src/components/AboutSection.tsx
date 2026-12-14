@@ -242,34 +242,36 @@ export function AboutSection({
               <OwnerCrest initials="VP" variant="primary" />
               <div className="team-identity">
                 <h3 className="team-name">Vidit Pandey</h3>
-                <p className="team-subtitle team-subtitle-primary">Lead Architect &amp; Systems Engineer</p>
+                <p className="team-subtitle team-subtitle-primary">Lead Systems Architect &amp; Core Platform Engineer</p>
               </div>
             </div>
 
             <p className="team-bio">
-              Vidit designed and built SignalDesk&apos;s core platform: the FastAPI streaming backend, the NSE and Yahoo Finance data
-              pipeline, and the quantitative signal engine. He also leads the interface and the deployment infrastructure.
+              Vidit architected and engineered SignalDesk&apos;s end-to-end systems stack: the asynchronous FastAPI ingestion
+              runtime, SQLite WAL state persistence, WebSocket sequence-numbered delta synchronization, and the monotonic
+              quote-freshness state machine. He also built the HTML5 Canvas 2D OHLCV charting engine, squarified sector
+              treemap, and Vercel Edge deployment pipeline.
             </p>
 
             <dl className="team-ownership">
               <div>
-                <dt>Backend &amp; Streaming</dt>
-                <dd>FastAPI, SQLite WAL, WebSocket sync &amp; circuit breakers</dd>
+                <dt>Streaming &amp; State</dt>
+                <dd>Async FastAPI, SQLite WAL persistence, WebSocket seq-sync &amp; circuit breakers</dd>
               </div>
               <div>
-                <dt>Data &amp; Quant</dt>
-                <dd>NSE EOD pipeline, freshness state machine &amp; signal engine</dd>
+                <dt>Data &amp; Freshness</dt>
+                <dd>NSE EOD bhavcopy pipeline, monotonic freshness FSM &amp; Yahoo Edge proxy</dd>
               </div>
               <div>
-                <dt>Terminal &amp; Infra</dt>
-                <dd>Canvas OHLCV charts, treemap UI &amp; Vercel edge deployment</dd>
+                <dt>Canvas &amp; Infra</dt>
+                <dd>HTML5 Canvas 2D OHLCV/MACD engine, treemap renderer &amp; Vercel CI/CD</dd>
               </div>
             </dl>
 
             <div className="team-tags" aria-label="Vidit Pandey areas">
-              <span className="team-tag">System architecture</span>
-              <span className="team-tag">Live data engine</span>
-              <span className="team-tag">Quant &amp; interface</span>
+              <span className="team-tag">Systems Architecture</span>
+              <span className="team-tag">Async Streaming &amp; WAL</span>
+              <span className="team-tag">Canvas 2D Engine</span>
             </div>
 
             <div className="team-actions team-dossier-foot">
@@ -296,34 +298,36 @@ export function AboutSection({
               <OwnerCrest initials="VT" variant="secondary" />
               <div className="team-identity">
                 <h3 className="team-name">Vedant Shekhar Tripathi</h3>
-                <p className="team-subtitle team-subtitle-secondary">Co-architect · Analytics, risk &amp; product</p>
+                <p className="team-subtitle team-subtitle-secondary">Co-Architect · Quantitative Analytics, Risk &amp; QA</p>
               </div>
             </div>
 
             <p className="team-bio">
-              Vedant co-designed SignalDesk&apos;s NIFTY 500 data model, backtest validation and paper-portfolio risk tools. He also
-              leads research accuracy, accessibility standards and user feedback.
+              Vedant co-architected SignalDesk&apos;s NIFTY 500 sector taxonomy, quantitative indicator verification, and
+              walk-forward backtesting engine with Indian statutory cost modelling (STT, exchange fees, stamp duty, and SEBI
+              charges). He also directs ATR-normalized position sizing, WCAG 2.1 AA accessibility compliance, and
+              cross-viewport terminal QA.
             </p>
 
             <dl className="team-ownership">
               <div>
-                <dt>Data Model</dt>
-                <dd>NIFTY 500 sector taxonomy, constituent validation &amp; metadata</dd>
+                <dt>Taxonomy &amp; Data</dt>
+                <dd>NIFTY 500 GICS-aligned sector mapping, constituent validation &amp; EOD QA</dd>
               </div>
               <div>
-                <dt>Backtest &amp; Risk</dt>
-                <dd>Walk-forward cost model, ATR sizing &amp; paper portfolio QA</dd>
+                <dt>Quant &amp; Backtest</dt>
+                <dd>Walk-forward next-open execution, NSE/STT cost model &amp; ATR risk sizing</dd>
               </div>
               <div>
-                <dt>Product &amp; A11y</dt>
-                <dd>WCAG AA contrast audits, keyboard navigation &amp; user feedback</dd>
+                <dt>A11y &amp; Terminal QA</dt>
+                <dd>WCAG 2.1 AA contrast audits, keyboard-only flows &amp; mobile viewport QA</dd>
               </div>
             </dl>
 
             <div className="team-tags" aria-label="Vedant Shekhar Tripathi areas">
-              <span className="team-tag">Data model</span>
-              <span className="team-tag">Backtesting &amp; risk</span>
-              <span className="team-tag">Product &amp; QA</span>
+              <span className="team-tag">Quantitative Validation</span>
+              <span className="team-tag">Walk-Forward Risk</span>
+              <span className="team-tag">WCAG AA &amp; QA</span>
             </div>
 
             <div className="team-actions team-dossier-foot">
@@ -341,9 +345,15 @@ export function AboutSection({
           </article>
         </div>
 
-        <p className="team-general-note">
-          Prefer a single address for general feedback? Use &ldquo;Report a data issue&rdquo; above.
-        </p>
+        <aside className="team-founders-note" aria-label="Note from the founders">
+          <p className="team-founders-quote">
+            Crafted with conviction, precision, and care by the founders of SignalDesk &mdash;{" "}
+            <strong>Vidit Pandey</strong> &amp; <strong>Vedant Shekhar Tripathi</strong>.
+          </p>
+          <p className="team-general-note">
+            Prefer a single address for general feedback or data-integrity questions? Use &ldquo;Report a data issue&rdquo; above.
+          </p>
+        </aside>
       </section>
 
       <section className="panel privacy-panel reveal" id="privacy" aria-labelledby="privacy-title">

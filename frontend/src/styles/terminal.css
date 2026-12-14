@@ -1626,19 +1626,35 @@
 /* Phase P2: Full-Screen Welcome Stage (100svh) & Ordered Home Terminal (/) */
 .sd-welcome {
   position: relative;
+  overflow: hidden;
   min-height: calc(100svh - 98px);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: clamp(24px, 5vw, 56px) 16px 64px;
+  padding: clamp(24px, 5vw, 56px) 16px 76px;
   text-align: center;
   background:
-    radial-gradient(ellipse 62% 54% at 50% 42%, rgba(45, 212, 255, 0.1), transparent 72%),
-    radial-gradient(ellipse 46% 38% at 50% 60%, rgba(61, 220, 151, 0.05), transparent 70%);
+    radial-gradient(ellipse 62% 54% at 50% 42%, rgba(45, 212, 255, 0.11), transparent 72%),
+    radial-gradient(ellipse 46% 38% at 50% 60%, rgba(61, 220, 151, 0.06), transparent 70%);
+}
+
+.sd-welcome-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(164, 193, 221, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(164, 193, 221, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: radial-gradient(ellipse 58% 54% at 50% 46%, #000 10%, transparent 78%);
+  -webkit-mask-image: radial-gradient(ellipse 58% 54% at 50% 46%, #000 10%, transparent 78%);
+  animation: sd-grid-reveal 1400ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .sd-welcome-inner {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1652,18 +1668,106 @@
   display: grid;
   place-items: center;
   margin-bottom: 6px;
-  animation: sd-welcome-rise 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: sd-welcome-rise 1050ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.sd-welcome-draw {
+.sd-welcome-frame {
+  stroke-dasharray: 224;
+  stroke-dashoffset: 224;
+  animation: sd-frame-draw 1200ms cubic-bezier(0.22, 1, 0.36, 1) 80ms forwards;
+}
+
+.sd-welcome-draw,
+.sd-welcome-draw-glow {
   stroke-dasharray: 120;
   stroke-dashoffset: 120;
-  animation: sd-logo-draw 1500ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
+  animation: sd-logo-draw 1250ms cubic-bezier(0.22, 1, 0.36, 1) 180ms forwards;
+}
+
+.sd-welcome-node {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  transform: scale(0.2);
+  animation: sd-node-ignite 520ms cubic-bezier(0.16, 1, 0.3, 1) 1050ms forwards;
+}
+
+.sd-welcome-ping {
+  transform-box: fill-box;
+  transform-origin: center;
+  opacity: 0;
+  animation: sd-node-ping 1300ms cubic-bezier(0.16, 1, 0.3, 1) 1120ms forwards;
+}
+
+.sd-welcome-sheen {
+  transform: translateX(-30px);
+  animation: sd-badge-sheen 1200ms cubic-bezier(0.22, 1, 0.36, 1) 900ms forwards;
+}
+
+.sd-welcome-rule {
+  width: 72px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--accent), transparent);
+  transform-origin: center;
+  opacity: 0;
+  transform: scaleX(0);
+  animation: sd-rule-expand 800ms cubic-bezier(0.16, 1, 0.3, 1) 360ms forwards;
+}
+
+@keyframes sd-grid-reveal {
+  from {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sd-frame-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
 @keyframes sd-logo-draw {
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sd-node-ignite {
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes sd-node-ping {
+  0% {
+    opacity: 0.75;
+    transform: scale(0.45);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.75);
+  }
+}
+
+@keyframes sd-badge-sheen {
+  from {
+    transform: translateX(-30px);
+  }
+  to {
+    transform: translateX(130px);
+  }
+}
+
+@keyframes sd-rule-expand {
+  to {
+    opacity: 0.85;
+    transform: scaleX(1);
   }
 }
 
@@ -1755,8 +1859,10 @@
 .sd-scroll-cue {
   position: absolute;
   bottom: 18px;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
   display: inline-flex;
   flex-direction: column;
   align-items: center;
@@ -2299,14 +2405,32 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .sd-welcome-grid,
   .sd-welcome-mark,
+  .sd-welcome-frame,
+  .sd-welcome-draw,
+  .sd-welcome-draw-glow,
+  .sd-welcome-node,
+  .sd-welcome-ping,
+  .sd-welcome-sheen,
   .sd-welcome-wordmark,
+  .sd-welcome-rule,
   .sd-welcome-tagline,
   .sd-welcome-status,
   .sd-welcome-actions,
   .sd-scroll-cue,
   .sd-scroll-cue svg {
     animation: none !important;
+  }
+  .sd-welcome-frame,
+  .sd-welcome-draw,
+  .sd-welcome-draw-glow {
+    stroke-dashoffset: 0;
+  }
+  .sd-welcome-node,
+  .sd-welcome-rule {
+    opacity: 1;
+    transform: none;
   }
 }
 
@@ -2529,6 +2653,30 @@
   border-top: 1px solid var(--border);
 }
 
+.team-founders-note {
+  margin-top: 4px;
+  padding: 18px 22px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, rgba(45, 212, 255, 0.06), rgba(61, 220, 151, 0.04));
+  border: 1px solid var(--border);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.team-founders-quote {
+  margin: 0;
+  font-family: var(--font-editorial);
+  font-size: 15px;
+  line-height: 1.5;
+  color: var(--text-strong);
+}
+
+.team-founders-note .team-general-note {
+  margin: 0;
+}
+
 @media (max-width: 900px) {
   .team-hero-band {
     grid-template-columns: 1fr;
@@ -2588,6 +2736,25 @@
   .ui-btn,
   .btn {
     min-height: 40px;
+  }
+
+  .sd-welcome {
+    min-height: calc(100svh - 92px);
+    padding: 20px 16px 76px;
+  }
+
+  .sd-welcome-mark {
+    width: 132px;
+    height: 132px;
+  }
+
+  .sd-welcome-mark svg {
+    width: 132px;
+    height: 132px;
+  }
+
+  .sd-scroll-cue {
+    bottom: 14px;
   }
 
   .sd-welcome-actions {
