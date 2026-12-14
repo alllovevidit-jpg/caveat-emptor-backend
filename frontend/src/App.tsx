@@ -21,6 +21,7 @@ const WorkbenchView = lazy(() => import("./components/WorkbenchView").then((m) =
 const SystemHealthView = lazy(() => import("./components/SystemHealthView").then((m) => ({ default: m.SystemHealthView })));
 const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
+const IpoCentre = lazy(() => import("./components/IpoCentre").then((m) => ({ default: m.IpoCentre })));
 import { GROUP_ORDER, groupOf, INDICES, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
 import { usePersistentState } from "./hooks/useMotion";
@@ -1537,11 +1538,9 @@ function SignalDeskApp() {
 
             {workspace === "ipo" && FEATURE_IPO && (
               <PanelErrorBoundary title="IPO Centre">
-                <section className="panel">
-                  <span className="section-eyebrow">PRIMARY MARKETS</span>
-                  <h1 className="ws-title">IPO Centre</h1>
-                  <p className="muted">IPO workspace feature flag is enabled. Full IPO provider view arrives in Phase X6.</p>
-                </section>
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading IPO Centre…</p></div>}>
+                  <IpoCentre />
+                </Suspense>
               </PanelErrorBoundary>
             )}
 

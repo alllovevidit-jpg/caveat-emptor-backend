@@ -5008,3 +5008,85 @@
   font-variant-numeric: tabular-nums lining-nums;
   text-align: right;
 }
+
+/* IPO Centre (/ipo, feature-flagged) */
+.ipo-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ipo-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ipo-watermark {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--warn);
+  background: rgba(245, 158, 11, 0.12);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.ipo-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 14px;
+}
+
+.ipo-seg-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ipo-seg-main {
+  background: rgba(56, 189, 248, 0.15);
+  color: var(--accent);
+}
+
+.ipo-seg-sme {
+  background: rgba(245, 158, 11, 0.16);
+  color: var(--warn);
+}
+
+.ipo-rel-chip {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  border: 1px solid var(--border);
+  font-size: 12px;
+  color: var(--text-soft);
+}
+
+.ipo-detail-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  margin-top: 8px;
+  font-size: 13px;
+}
+
+.ipo-links-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ipo-links-list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
