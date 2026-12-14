@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { groupOf, INDICES } from "../data/universe";
-import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, istTimestamp, tickerOf } from "../lib/format";
+import { useClock } from "../hooks/useClock";
+import { useCommodities, useFnoOi, useMarketNews } from "../hooks/useMarketModules";
+import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirPct, fmtNum, istTimestamp, tickerOf, timeAgo } from "../lib/format";
 import { formatEodBadge, quoteSourceName } from "../lib/freshness";
 import type { Analytics, FeedState, Quote, Row } from "../types/market";
+import { ExternalLink } from "./Button";
 
 interface SectorStat {
   name: string;
@@ -125,12 +128,15 @@ export function MarketsPage({
   onOpenStock: (symbol: string) => void;
   onEnsureHistory: (symbol: string) => Promise<void>;
 }) {
+  const nowMs = useClock();
   const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "volume">("gainers");
+  const commodities = useCommodities();
+  const fno = useFnoOi();
+  const marketNews = useMarketNews();
 
-  // Ensure index sparklines load from /data/history/<INDEX>.json when needed
+  // Ensure index sparklines load from /data/history/<INDEX>.json or /api/history fallback
   useEffect(() => {
     for (const idx of INDICES) {
-      if (idx.key === "SENSEX") continue;
       if (!analytics[idx.key]?.hist?.length) {
         void onEnsureHistory(idx.key).catch(() => undefined);
       }
@@ -437,6 +443,94 @@ export function MarketsPage({
             );
           })}
         </div>
+      </section>
+
+      {/* Commodities & FX, F&O Open Interest, and Market News */}
+      <section id="commodities" className="panel mk-guide" aria-label="Commodities and FX">
+        <div className="mk-sec-head">
+          <h2>Commodities &amp; FX</h2>
+          <span className="muted small">Yahoo · delayed · 5m edge cache</span>
+        </div>
+        {commodities.loading ? (
+          <p className="muted small">Loading commodities &amp; FX…</p>
+        ) : commodities.unavailable || commodities.items.length === 0 ? (
+          <p className="muted small">
+            Gold, Silver, WTI Crude, Brent Crude, Natural Gas, Copper, and USD/INR load via <code>/api/quotes?group=commodities</code> on the live deployment.
+          </p>
+        ) : (
+          <div className="mk-idx-grid">
+            {commodities.items.map((c) => {
+              const d = dirOf(c.changePct);
+              return (
+                <div key={c.key} className="mk-idx-card">
+                  <div className="mk-idx-top">
+                    <span className="mk-idx-name">{c.label}</span>
+                    <span className="muted small">{c.unit}</span>
+                  </div>
+                  <div className="mk-idx-val num">{fmtNum(c.ltp, 2)}</div>
+                  <div className={`mk-idx-chg num ${dirClass(d)}`}>{fmtDirPct(c.changePct)}</div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section id="fno" className="panel mk-guide" aria-label="F&O Open Interest">
+        <div className="mk-sec-head">
+          <h2>F&amp;O Open Interest (NSE EOD)</h2>
+          <span className="muted small">{fno.data?.asOf ? `As of ${fno.data.asOf}` : "Updated after market close"}</span>
+        </div>
+        {fno.loading ? (
+          <p className="muted small">Loading F&amp;O summary…</p>
+        ) : fno.unavailable || !fno.data?.symbols ? (
+          <p className="muted small">
+            NIFTY &amp; BANKNIFTY Call OI, Put OI, Put-Call Ratio, and top strikes update from official NSE F&amp;O bhavcopy archives after market close.
+          </p>
+        ) : (
+          <div className="mk-guide-grid">
+            {(["NIFTY", "BANKNIFTY"] as const).map((sym) => {
+              const s = fno.data?.symbols?.[sym];
+              if (!s) return null;
+              return (
+                <div key={sym} className="mk-idx-card">
+                  <div className="mk-idx-top">
+                    <span className="mk-idx-name">{sym}</span>
+                    <span className="mk-mood mk-mood-flat">PCR {s.pcr != null ? fmtNum(s.pcr, 2) : "—"}</span>
+                  </div>
+                  <div className="muted small num">
+                    Call OI {fmtCompact(s.callOi)} · Put OI {fmtCompact(s.putOi)}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      <section id="news" className="panel mk-guide" aria-label="Market News">
+        <div className="mk-sec-head">
+          <h2>Market Headlines</h2>
+          <Link to="/news" className="mk-idx-link">
+            All headlines →
+          </Link>
+        </div>
+        {marketNews.loading ? (
+          <p className="muted small">Loading headlines…</p>
+        ) : marketNews.unavailable || marketNews.items.length === 0 ? (
+          <p className="muted small">Headlines from Google News load via <code>/api/news</code> on live deployment. SignalDesk does not edit or endorse them.</p>
+        ) : (
+          <ul className="news-list">
+            {marketNews.items.slice(0, 6).map((n) => (
+              <li key={n.url}>
+                <ExternalLink href={n.url}>{n.title}</ExternalLink>
+                <span className="muted small num">
+                  {n.source} · {timeAgo(n.publishedAt, nowMs)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
       </section>
 
       {/* At a glance + How to read + Plain-language FAQ */}

@@ -2139,3 +2139,63 @@
     display: flex;
   }
 }
+
+/* Phase P6: News & Cross-Asset Context */
+.sd-news-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sd-news-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sd-news-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.sd-news-title {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-strong);
+}
+
+.sd-news-title:hover {
+  color: var(--accent);
+}
+
+.sd-p6-news-row {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.sd-p6-news-row:last-child {
+  border-bottom: 0;
+}
+
+.sd-p6-news-row a {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-strong);
+  line-height: 1.35;
+}
+
+.sd-p6-news-row a:hover {
+  color: var(--accent);
+}
+
+@media (max-width: 767px) {
+  .sd-news-grid {
+    grid-template-columns: 1fr;
+  }
+}

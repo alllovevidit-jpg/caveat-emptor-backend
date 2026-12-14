@@ -45,6 +45,8 @@ INDEX_NAME_MAP: Dict[str, str] = {
     "Nifty 500": "NIFTY500",
 }
 
+ETF_SYMBOLS: Tuple[str, ...] = ("NIFTYBEES", "BANKBEES", "GOLDBEES", "SILVERBEES", "JUNIORBEES")
+
 
 def _f(value: Any, default: float = 0.0) -> float:
     if value is None:
@@ -66,6 +68,9 @@ def load_universe_symbols(csv_path: Path = DEFAULT_UNIVERSE) -> List[str]:
             sym = (row.get("Symbol") or "").strip().upper()
             if sym:
                 symbols.append(sym)
+    for etf in ETF_SYMBOLS:
+        if etf not in symbols:
+            symbols.append(etf)
     return symbols
 
 
@@ -88,6 +93,51 @@ def parse_bhavcopy_csv(text: str, wanted_symbols: set[str]) -> Dict[str, List[An
         prev = _f(row.get("PrvsClsgPric")) or close
         vol = int(max(0.0, _f(row.get("TtlTradgVol"))))
         out[sym] = [trade_dt, round(op, 2), round(hi, 2), round(lo, 2), round(close, 2), vol, round(prev, 2)]
+    return out
+
+
+def parse_fo_bhavcopy_csv(text: str) -> Dict[str, Any]:
+    """Parse NSE F&O UDiFF bhavcopy for NIFTY and BANKNIFTY option OI & PCR."""
+    agg: Dict[str, Dict[str, Any]] = {
+        "NIFTY": {"callOi": 0, "putOi": 0, "callChg": 0, "putChg": 0, "ceStrikes": {}, "peStrikes": {}},
+        "BANKNIFTY": {"callOi": 0, "putOi": 0, "callChg": 0, "putChg": 0, "ceStrikes": {}, "peStrikes": {}},
+    }
+    reader = csv.DictReader(io.StringIO(text))
+    for row in reader:
+        sym = (row.get("TckrSymb") or "").strip().upper()
+        opt = (row.get("OptnTp") or "").strip().upper()
+        if sym not in agg or opt not in ("CE", "PE"):
+            continue
+        strike = _f(row.get("StrkPric"))
+        oi = int(max(0.0, _f(row.get("OpnIntrst"))))
+        chg = int(_f(row.get("ChngInOpnIntrst")))
+        bucket = agg[sym]
+        if opt == "CE":
+            bucket["callOi"] += oi
+            bucket["callChg"] += chg
+            if strike > 0:
+                bucket["ceStrikes"][strike] = bucket["ceStrikes"].get(strike, 0) + oi
+        else:
+            bucket["putOi"] += oi
+            bucket["putChg"] += chg
+            if strike > 0:
+                bucket["peStrikes"][strike] = bucket["peStrikes"].get(strike, 0) + oi
+    out: Dict[str, Any] = {}
+    for sym, b in agg.items():
+        if b["callOi"] <= 0 and b["putOi"] <= 0:
+            continue
+        pcr = round(b["putOi"] / b["callOi"], 2) if b["callOi"] > 0 else None
+        top_calls = sorted(b["ceStrikes"].items(), key=lambda kv: kv[1], reverse=True)[:3]
+        top_puts = sorted(b["peStrikes"].items(), key=lambda kv: kv[1], reverse=True)[:3]
+        out[sym] = {
+            "callOi": b["callOi"],
+            "putOi": b["putOi"],
+            "callOiChange": b["callChg"],
+            "putOiChange": b["putChg"],
+            "pcr": pcr,
+            "topCallStrikes": [{"strike": k, "oi": v} for k, v in top_calls],
+            "topPutStrikes": [{"strike": k, "oi": v} for k, v in top_puts],
+        }
     return out
 
 

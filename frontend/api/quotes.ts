@@ -11,6 +11,8 @@ const INDEX_YAHOO_MAP: Record<string, string> = {
   INDIAVIX: "^INDIAVIX",
 };
 
+const COMMODITY_SYMBOLS = ["GC=F", "SI=F", "CL=F", "BZ=F", "NG=F", "HG=F", "INR=X"];
+
 const DEFAULT_SYMBOLS = [
   "NIFTY50",
   "BANKNIFTY",
@@ -138,16 +140,20 @@ async function fetchOne(key: string): Promise<NormalizedQuote | null> {
 }
 
 export default async function handler(
-  req: { query?: { symbols?: string | string[] } },
+  req: { query?: { symbols?: string | string[]; group?: string | string[] } },
   res: {
     setHeader: (name: string, value: string) => void;
     status: (code: number) => { json: (body: unknown) => void };
   },
 ) {
+  const group = typeof req.query?.group === "string" ? req.query.group.trim().toLowerCase() : "";
   const raw = req.query?.symbols;
-  const requested = typeof raw === "string" && raw.trim()
-    ? raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40)
-    : DEFAULT_SYMBOLS;
+  const requested =
+    group === "commodities"
+      ? COMMODITY_SYMBOLS
+      : typeof raw === "string" && raw.trim()
+        ? raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40)
+        : DEFAULT_SYMBOLS;
 
   const settled = await Promise.allSettled(requested.map((sym) => fetchOne(sym)));
   const quotes: Record<string, NormalizedQuote> = {};
@@ -160,7 +166,12 @@ export default async function handler(
     }
   }
 
-  res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+  res.setHeader(
+    "Cache-Control",
+    group === "commodities"
+      ? "public, s-maxage=300, stale-while-revalidate=600"
+      : "public, s-maxage=30, stale-while-revalidate=60",
+  );
   res.status(200).json({
     source: "yahoo",
     delayed: true,

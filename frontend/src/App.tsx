@@ -16,6 +16,7 @@ import { WindowedSectorGrid } from "./components/WindowedScreener";
 
 const OverviewWorkspace = lazy(() => import("./components/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace })));
 const TopMoversPage = lazy(() => import("./components/TopMoversPage").then((m) => ({ default: m.TopMoversPage })));
+const NewsPage = lazy(() => import("./components/NewsPage").then((m) => ({ default: m.NewsPage })));
 const MarketsPage = lazy(() => import("./components/MarketsPage").then((m) => ({ default: m.MarketsPage })));
 const StockHeatmap = lazy(() => import("./components/StockHeatmap").then((m) => ({ default: m.StockHeatmap })));
 const ScreenerBoards = lazy(() => import("./components/ScreenerBoards").then((m) => ({ default: m.ScreenerBoards })));
@@ -125,6 +126,8 @@ function routePathFor(next: WorkspaceView, anchor?: string, sym?: string): strin
   if (next === "portfolio") return "/portfolio";
   if (next === "research") return anchor ? `/research#${anchor}` : "/research";
   if (next === "ipo") return "/ipo";
+  if (next === "news") return "/news";
+  if (next === "health") return "/data-health";
   if (next === "about") {
     if (anchor === "team") return "/team";
     if (anchor === "privacy") return "/privacy";
@@ -176,6 +179,8 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
   if (clean === "/portfolio") return { workspace: "portfolio", sym: null, anchor: h };
   if (clean === "/research") return { workspace: "research", sym: null, anchor: h };
   if (clean === "/ipo" && FEATURE_IPO) return { workspace: "ipo", sym: null, anchor: h };
+  if (clean === "/news") return { workspace: "news", sym: null, anchor: h };
+  if (clean === "/data-health") return { workspace: "health", sym: null, anchor: h };
   if (clean === "/team") return { workspace: "about", sym: null, anchor: h || "team" };
   if (clean === "/privacy") return { workspace: "about", sym: null, anchor: h || "privacy" };
   if (clean === "/about") return { workspace: "about", sym: null, anchor: h };
@@ -875,6 +880,14 @@ function SignalDeskApp() {
         title: "IPO Centre | SignalDesk",
         desc: "Indian primary market IPO schedule and official allotment links.",
       },
+      news: {
+        title: "Indian Market News | SignalDesk",
+        desc: "Google News RSS headlines for Indian equities and indices. SignalDesk does not edit or endorse them.",
+      },
+      health: {
+        title: "Data Health & Provider Diagnostics | SignalDesk",
+        desc: "Live quote provider status, circuit breakers, freshness thresholds, and end-of-day archive telemetry.",
+      },
       about: {
         title: "About, Team, Privacy & Data Health | SignalDesk",
         desc: "About SignalDesk, team contacts, privacy architecture, data sources, and provider health diagnostics.",
@@ -1438,6 +1451,36 @@ function SignalDeskApp() {
                   ))
                 )}
                 </section>
+              </PanelErrorBoundary>
+            )}
+
+            {workspace === "news" && (
+              <PanelErrorBoundary title="Indian Market News">
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading news…</p></div>}>
+                  <NewsPage />
+                </Suspense>
+              </PanelErrorBoundary>
+            )}
+
+            {workspace === "health" && (
+              <PanelErrorBoundary title="Data Health">
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading data health…</p></div>}>
+                  <SystemHealthView
+                    feed={feed}
+                    status={status}
+                    priced={stats.priced}
+                    total={trackedCount}
+                    withHistory={stats.withHistory}
+                    missing={feed.missing}
+                    stale={feed.stale}
+                    theme={theme}
+                    onSetTheme={setTheme}
+                    colorBlind={colorBlind}
+                    onToggleColorBlind={() => setColorBlind((prev) => !prev)}
+                    onOpenHelp={() => setShowHelp(true)}
+                    onNavigate={navigateTarget}
+                  />
+                </Suspense>
               </PanelErrorBoundary>
             )}
 

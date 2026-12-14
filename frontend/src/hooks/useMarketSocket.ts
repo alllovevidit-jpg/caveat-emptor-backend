@@ -108,19 +108,31 @@ export function useMarketSocket(customKeys: string[]) {
   const loadSymbolEodHistory = useCallback(async (symbolKey: string): Promise<boolean> => {
     const ticker = symbolKey.replace(/\.(NS|BO)$/i, "").toUpperCase();
     try {
+      let ohlcHist: [number, number, number, number, number, number][] = [];
+      let hist: [number, number][] = [];
       const resp = await fetch(`/data/history/${encodeURIComponent(ticker)}.json`);
-      if (!resp.ok) return false;
-      const payload = (await resp.json()) as { rows?: [string, number, number, number, number, number][] };
-      if (!Array.isArray(payload?.rows) || payload.rows.length === 0) return false;
-      const ohlcHist: [number, number, number, number, number, number][] = [];
-      const hist: [number, number][] = [];
-      for (const r of payload.rows) {
-        if (!Array.isArray(r) || r.length < 6) continue;
-        // 15:30 IST = 10:00 UTC
-        const epoch = Math.floor(Date.parse(`${r[0]}T10:00:00Z`) / 1000);
-        if (!Number.isFinite(epoch) || !(r[4] > 0)) continue;
-        ohlcHist.push([epoch, Number(r[1]), Number(r[2]), Number(r[3]), Number(r[4]), Number(r[5] ?? 0)]);
-        hist.push([epoch, Number(r[4])]);
+      if (resp.ok) {
+        const payload = (await resp.json()) as { rows?: [string, number, number, number, number, number][] };
+        if (Array.isArray(payload?.rows) && payload.rows.length > 0) {
+          for (const r of payload.rows) {
+            if (!Array.isArray(r) || r.length < 6) continue;
+            // 15:30 IST = 10:00 UTC
+            const epoch = Math.floor(Date.parse(`${r[0]}T10:00:00Z`) / 1000);
+            if (!Number.isFinite(epoch) || !(r[4] > 0)) continue;
+            ohlcHist.push([epoch, Number(r[1]), Number(r[2]), Number(r[3]), Number(r[4]), Number(r[5] ?? 0)]);
+            hist.push([epoch, Number(r[4])]);
+          }
+        }
+      }
+      if (hist.length === 0) {
+        const proxyResp = await fetch(`/api/history?symbol=${encodeURIComponent(ticker)}`);
+        if (proxyResp.ok && (proxyResp.headers.get("content-type") || "").includes("application/json")) {
+          const proxyJson = (await proxyResp.json()) as { bars?: [number, number, number, number, number, number][] };
+          if (Array.isArray(proxyJson?.bars) && proxyJson.bars.length > 0) {
+            ohlcHist = proxyJson.bars;
+            hist = proxyJson.bars.map((b) => [b[0], b[4]]);
+          }
+        }
       }
       if (hist.length === 0) return false;
       setAnalytics((prev) => {
@@ -307,8 +319,8 @@ export function useMarketSocket(customKeys: string[]) {
             if (eodUniverse.length >= 450) {
               setUniverse((prev) => (prev.length >= 450 ? prev : eodUniverse));
             }
-            // Seed all available NSE index histories immediately for Overview & Markets
-            for (const idxKey of ["NIFTY50", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYIT", "INDIAVIX"]) {
+            // Seed all available NSE & BSE index histories immediately for Overview & Markets
+            for (const idxKey of ["NIFTY50", "BANKNIFTY", "SENSEX", "FINNIFTY", "MIDCPNIFTY", "NIFTYIT", "INDIAVIX"]) {
               void loadSymbolEodHistory(idxKey);
             }
           }

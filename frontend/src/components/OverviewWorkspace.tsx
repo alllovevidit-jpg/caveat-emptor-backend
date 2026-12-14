@@ -2,10 +2,12 @@ import { useMemo, useState } from "react";
 import { INDICES } from "../data/universe";
 import { useClock } from "../hooks/useClock";
 import { useAnimatedNumber } from "../hooks/useMotion";
-import { dirClass, dirOf, fmtCompact, fmtCrore, fmtCurrency, fmtDirPct, fmtINR, fmtNum, istTimestamp, tickerOf } from "../lib/format";
+import { useCommodities, useFnoOi, useMarketNews } from "../hooks/useMarketModules";
+import { dirClass, dirOf, fmtCompact, fmtCrore, fmtCurrency, fmtDirPct, fmtINR, fmtNum, istTimestamp, tickerOf, timeAgo } from "../lib/format";
 import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
 import { computeScreenerEntries } from "../lib/screenerBoards";
 import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "../types/market";
+import { ExternalLink } from "./Button";
 import { PriceChart, type ChartMode } from "./PriceChart";
 import { Badge, Button, Card, Popover, SectionHeader, Sparkline, StatusPill, Tabs } from "./ui";
 
@@ -89,6 +91,9 @@ export function OverviewWorkspace({
   onNavigate: (view: WorkspaceView) => void;
 }) {
   const nowMs = useClock();
+  const commodities = useCommodities();
+  const marketNews = useMarketNews();
+  const fno = useFnoOi();
   const [pickedChartSpan, setChartSpan] = useState<"1d" | "1w" | "1m" | "3m" | "1y" | null>(null);
   const [showChartData, setShowChartData] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
@@ -816,41 +821,100 @@ export function OverviewWorkspace({
           </div>
         </section>
 
-        {/* Block 6: Phase P6 Data Modules (Reserved Placeholders) */}
-        <section className="sd-home-block" aria-label="Upcoming market data modules">
+        {/* Block 6: Cross-Asset & Market Context (News, Commodities & FX, F&O OI) */}
+        <section className="sd-home-block" aria-label="Cross-asset and market context">
           <SectionHeader
             title="Cross-Asset &amp; Market Context"
-            description="News headlines, global commodities & FX, and NSE F&O open interest."
-            asOf="Phase P6"
-            source="Scheduled"
+            description="Google News RSS headlines, global commodities & FX, and NSE end-of-day F&O open interest."
+            asOf={asOfLabel}
+            source="Edge Proxy & NSE EOD"
+            action={
+              <Button variant="ghost" size="sm" onClick={() => onNavigate("news")}>
+                All News →
+              </Button>
+            }
           />
           <div className="sd-p6-grid">
             <Card variant="flat">
               <div className="sd-mini-head">
                 <strong>Market News</strong>
-                <Badge>Phase P6</Badge>
+                <button type="button" className="link small" onClick={() => onNavigate("news")}>
+                  View all →
+                </button>
               </div>
-              <p className="muted small">
-                Google News RSS headlines for Indian equities and indices (headline, source, time, and outbound link).
-              </p>
+              {marketNews.loading ? (
+                <p className="muted small">Loading headlines…</p>
+              ) : marketNews.unavailable || marketNews.items.length === 0 ? (
+                <p className="muted small">
+                  Google News RSS headlines load via <code>/api/news</code> on the live deployment.
+                </p>
+              ) : (
+                <ul className="sd-mini-list">
+                  {marketNews.items.slice(0, 4).map((n) => (
+                    <li key={n.url} className="sd-p6-news-row">
+                      <ExternalLink href={n.url}>{n.title}</ExternalLink>
+                      <span className="muted small num">
+                        {n.source} · {timeAgo(n.publishedAt, nowMs)}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
+
             <Card variant="flat">
               <div className="sd-mini-head">
                 <strong>Commodities &amp; FX</strong>
-                <Badge>Phase P6</Badge>
+                <Badge>Yahoo · delayed</Badge>
               </div>
-              <p className="muted small">
-                Gold, Silver, WTI Crude, Brent, Natural Gas, Copper, and USD/INR via edge-cached Yahoo proxy.
-              </p>
+              {commodities.loading ? (
+                <p className="muted small">Loading commodities &amp; FX…</p>
+              ) : commodities.unavailable || commodities.items.length === 0 ? (
+                <p className="muted small">
+                  Gold, Silver, Crude, Natural Gas, Copper, and USD/INR load via <code>/api/quotes</code> on live deployment.
+                </p>
+              ) : (
+                <ul className="sd-mini-list num">
+                  {commodities.items.slice(0, 6).map((c) => (
+                    <li key={c.key} className="sd-mini-row">
+                      <span>{c.label}</span>
+                      <span>
+                        {fmtNum(c.ltp, 2)}{" "}
+                        <span className={dirClass(dirOf(c.changePct))}>{fmtDirPct(c.changePct)}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </Card>
+
             <Card variant="flat">
               <div className="sd-mini-head">
                 <strong>F&amp;O Open Interest</strong>
-                <Badge>Phase P6</Badge>
+                <Badge>NSE EOD</Badge>
               </div>
-              <p className="muted small">
-                End-of-day NIFTY &amp; BANKNIFTY total Call OI, Put OI, Put-Call Ratio, and top strikes from NSE archives.
-              </p>
+              {fno.loading ? (
+                <p className="muted small">Loading F&amp;O summary…</p>
+              ) : fno.unavailable || !fno.data?.symbols ? (
+                <p className="muted small">
+                  NIFTY &amp; BANKNIFTY Call/Put OI and Put-Call Ratio update after NSE market close.
+                </p>
+              ) : (
+                <ul className="sd-mini-list num">
+                  {(["NIFTY", "BANKNIFTY"] as const).map((sym) => {
+                    const s = fno.data?.symbols?.[sym];
+                    if (!s) return null;
+                    return (
+                      <li key={sym} className="sd-mini-row">
+                        <strong>{sym}</strong>
+                        <span>
+                          PCR {s.pcr != null ? fmtNum(s.pcr, 2) : "—"} · Call {fmtCompact(s.callOi)} / Put {fmtCompact(s.putOi)}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
             </Card>
           </div>
         </section>
