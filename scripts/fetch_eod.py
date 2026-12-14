@@ -132,11 +132,13 @@ def compute_indicators(rows: Sequence[Sequence[Any]]) -> Dict[str, Any]:
     closes = [float(r[4]) for r in rows]
     highs = [float(r[2]) for r in rows]
     lows = [float(r[3]) for r in rows]
+    vols = [float(r[5]) for r in rows]
 
     h52 = round(max(highs[-250:]), 2)
     l52 = round(min(lows[-250:]), 2)
     sma20 = round(sum(closes[-20:]) / 20.0, 2) if len(closes) >= 20 else None
     sma50 = round(sum(closes[-50:]) / 50.0, 2) if len(closes) >= 50 else None
+    avg_vol20 = round(sum(vols[-20:]) / 20.0, 2) if len(vols) >= 20 else None
 
     rsi14: Optional[float] = None
     if len(closes) >= 15:
@@ -180,6 +182,7 @@ def compute_indicators(rows: Sequence[Sequence[Any]]) -> Dict[str, Any]:
         "sma50": sma50,
         "rsi14": rsi14,
         "atr14": atr14,
+        "avgVol20": avg_vol20,
     }
 
 

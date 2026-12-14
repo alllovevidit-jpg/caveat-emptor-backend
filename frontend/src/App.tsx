@@ -14,6 +14,7 @@ import { useGridColumns } from "./hooks/useGridColumns";
 import { WindowedSectorGrid } from "./components/WindowedScreener";
 
 const OverviewWorkspace = lazy(() => import("./components/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace })));
+const MarketsPage = lazy(() => import("./components/MarketsPage").then((m) => ({ default: m.MarketsPage })));
 const StockHeatmap = lazy(() => import("./components/StockHeatmap").then((m) => ({ default: m.StockHeatmap })));
 const WorkbenchView = lazy(() => import("./components/WorkbenchView").then((m) => ({ default: m.WorkbenchView })));
 const SystemHealthView = lazy(() => import("./components/SystemHealthView").then((m) => ({ default: m.SystemHealthView })));
@@ -939,36 +940,59 @@ function SignalDeskApp() {
               </div>
             )}
 
-            {(workspace === "overview" || workspace === "markets") && (
+            {workspace === "overview" && (
               <PanelErrorBoundary title="Market Overview">
                 <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading overview…</p></div>}>
                   <OverviewWorkspace
-                  quotes={quotes}
-                  analytics={analytics}
-                  selectedIndexKey={selectedIndexKey}
-                  onSelectIndex={setSelectedIndexKey}
-                  advances={stats.advances}
-                  declines={stats.declines}
-                  unchanged={stats.unchanged}
-                  avg={stats.avg}
-                  total={trackedCount}
-                  growth={stats.growth}
-                  sells={stats.sells}
-                  aboveSma20={stats.aboveSma20}
-                  aboveSma50={stats.aboveSma50}
-                  smaTotal={stats.smaTotal}
-                  nearHighs={stats.nearHighs}
-                  nearLows={stats.nearLows}
-                  gainers={stats.gainers}
-                  losers={stats.losers}
-                  active={stats.active}
-                  sectors={stats.sectors}
-                  evidence={evidence}
-                  feed={feed}
-                  onOpenStock={open}
-                  onWorkbenchStock={openWorkbench}
-                  onDrillSector={drillSector}
-                  onNavigate={navigateWorkspace}
+                    quotes={quotes}
+                    analytics={analytics}
+                    selectedIndexKey={selectedIndexKey}
+                    onSelectIndex={setSelectedIndexKey}
+                    advances={stats.advances}
+                    declines={stats.declines}
+                    unchanged={stats.unchanged}
+                    avg={stats.avg}
+                    total={trackedCount}
+                    growth={stats.growth}
+                    sells={stats.sells}
+                    aboveSma20={stats.aboveSma20}
+                    aboveSma50={stats.aboveSma50}
+                    smaTotal={stats.smaTotal}
+                    nearHighs={stats.nearHighs}
+                    nearLows={stats.nearLows}
+                    gainers={stats.gainers}
+                    losers={stats.losers}
+                    active={stats.active}
+                    sectors={stats.sectors}
+                    evidence={evidence}
+                    feed={feed}
+                    onOpenStock={open}
+                    onWorkbenchStock={openWorkbench}
+                    onDrillSector={drillSector}
+                    onNavigate={navigateWorkspace}
+                  />
+                </Suspense>
+              </PanelErrorBoundary>
+            )}
+
+            {workspace === "markets" && (
+              <PanelErrorBoundary title="Indian Markets Today">
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading markets…</p></div>}>
+                  <MarketsPage
+                    quotes={quotes}
+                    analytics={analytics}
+                    rows={rows}
+                    advances={stats.advances}
+                    declines={stats.declines}
+                    unchanged={stats.unchanged}
+                    total={trackedCount}
+                    nearHighs={stats.nearHighs.length}
+                    nearLows={stats.nearLows.length}
+                    gainers={stats.gainers}
+                    losers={stats.losers}
+                    feed={feed}
+                    onOpenStock={open}
+                    onEnsureHistory={ensureStockHistory}
                   />
                 </Suspense>
               </PanelErrorBoundary>

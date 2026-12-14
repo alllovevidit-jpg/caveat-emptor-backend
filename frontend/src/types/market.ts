@@ -91,6 +91,7 @@ export interface Analytics {
   vol: number | null;
   ret6: number | null;
   chandelier: number | null;
+  avgVol20?: number | null;
   hist: [number, number][];
   ohlcHist?: [number, number, number, number, number, number][];
 }

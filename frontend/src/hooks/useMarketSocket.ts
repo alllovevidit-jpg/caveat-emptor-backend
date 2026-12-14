@@ -195,6 +195,7 @@ export function useMarketSocket(customKeys: string[]) {
                 sma50?: number | null;
                 rsi14?: number | null;
                 atr14?: number | null;
+                avgVol20?: number | null;
               }
             >;
           };
@@ -237,6 +238,7 @@ export function useMarketSocket(customKeys: string[]) {
                 atr: entry.atr14 ?? null,
                 hi52: entry.h52 ?? null,
                 lo52: entry.l52 ?? null,
+                avgVol20: entry.avgVol20 ?? null,
               };
             }
             setQuotes((prev) => {
@@ -264,6 +266,7 @@ export function useMarketSocket(customKeys: string[]) {
                   vol: cur?.vol ?? null,
                   ret6: cur?.ret6 ?? null,
                   chandelier: cur?.chandelier ?? null,
+                  avgVol20: cur?.avgVol20 ?? a.avgVol20 ?? null,
                   hist: cur?.hist ?? [],
                   ohlcHist: cur?.ohlcHist,
                 };
