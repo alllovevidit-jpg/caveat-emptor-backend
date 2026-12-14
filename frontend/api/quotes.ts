@@ -1,0 +1,171 @@
+// Vercel Serverless Function: crumb-free Yahoo v8 chart quotes for indices & flagship NIFTY 50 stocks.
+// Cached at the Vercel edge for 30s (stale-while-revalidate 60s) to avoid rate limits.
+
+const INDEX_YAHOO_MAP: Record<string, string> = {
+  NIFTY50: "^NSEI",
+  BANKNIFTY: "^NSEBANK",
+  SENSEX: "^BSESN",
+  FINNIFTY: "^CNXFIN",
+  MIDCPNIFTY: "^NSEMDCP50",
+  NIFTYIT: "^CNXIT",
+  INDIAVIX: "^INDIAVIX",
+};
+
+const DEFAULT_SYMBOLS = [
+  "NIFTY50",
+  "BANKNIFTY",
+  "SENSEX",
+  "FINNIFTY",
+  "MIDCPNIFTY",
+  "NIFTYIT",
+  "INDIAVIX",
+  "RELIANCE.NS",
+  "TCS.NS",
+  "HDFCBANK.NS",
+  "ICICIBANK.NS",
+  "INFY.NS",
+  "SBIN.NS",
+  "BHARTIARTL.NS",
+  "ITC.NS",
+  "LT.NS",
+  "AXISBANK.NS",
+  "KOTAKBANK.NS",
+  "BAJFINANCE.NS",
+  "HINDUNILVR.NS",
+  "MARUTI.NS",
+  "M&M.NS",
+  "SUNPHARMA.NS",
+  "TITAN.NS",
+  "WIPRO.NS",
+  "HCLTECH.NS",
+  "NTPC.NS",
+  "ONGC.NS",
+  "POWERGRID.NS",
+  "TATASTEEL.NS",
+  "JSWSTEEL.NS",
+  "ADANIENT.NS",
+];
+
+interface NormalizedQuote {
+  key: string;
+  ltp: number;
+  open: number;
+  high: number;
+  low: number;
+  prevClose: number;
+  change: number;
+  changePct: number;
+  volume: number;
+  ts: number;
+  source: "yahoo";
+  delayed: true;
+  exchange: string;
+}
+
+async function fetchOne(key: string): Promise<NormalizedQuote | null> {
+  const yahooSym = INDEX_YAHOO_MAP[key] ?? (key.includes(".") || key.startsWith("^") ? key : `${key}.NS`);
+  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=2d`;
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4500);
+  try {
+    const resp = await fetch(url, {
+      signal: ctrl.signal,
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; SignalDesk/1.0)" },
+    });
+    if (!resp.ok) return null;
+    const data = (await resp.json()) as {
+      chart?: {
+        result?: Array<{
+          meta?: {
+            regularMarketPrice?: number;
+            chartPreviousClose?: number;
+            previousClose?: number;
+            regularMarketDayHigh?: number;
+            regularMarketDayLow?: number;
+            regularMarketVolume?: number;
+            regularMarketTime?: number;
+            exchangeName?: string;
+          };
+          indicators?: {
+            quote?: Array<{
+              open?: Array<number | null>;
+              high?: Array<number | null>;
+              low?: Array<number | null>;
+              close?: Array<number | null>;
+              volume?: Array<number | null>;
+            }>;
+          };
+        }>;
+      };
+    };
+    const result = data.chart?.result?.[0];
+    const meta = result?.meta;
+    if (!meta || typeof meta.regularMarketPrice !== "number" || meta.regularMarketPrice <= 0) {
+      return null;
+    }
+    const qArr = result?.indicators?.quote?.[0];
+    const lastIdx = (qArr?.close?.length ?? 1) - 1;
+    const ltp = meta.regularMarketPrice;
+    const prevClose = Number(meta.previousClose ?? meta.chartPreviousClose ?? ltp);
+    const open = Number(qArr?.open?.[lastIdx] ?? ltp);
+    const high = Number(meta.regularMarketDayHigh ?? qArr?.high?.[lastIdx] ?? ltp);
+    const low = Number(meta.regularMarketDayLow ?? qArr?.low?.[lastIdx] ?? ltp);
+    const volume = Number(meta.regularMarketVolume ?? qArr?.volume?.[lastIdx] ?? 0);
+    const change = ltp - prevClose;
+    const changePct = prevClose > 0 ? (change / prevClose) * 100 : 0;
+    const ts = Number(meta.regularMarketTime ?? Math.floor(Date.now() / 1000));
+
+    return {
+      key,
+      ltp,
+      open,
+      high,
+      low,
+      prevClose,
+      change,
+      changePct,
+      volume,
+      ts,
+      source: "yahoo",
+      delayed: true,
+      exchange: meta.exchangeName === "BSE" ? "BSE" : "NSE",
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+export default async function handler(
+  req: { query?: { symbols?: string | string[] } },
+  res: {
+    setHeader: (name: string, value: string) => void;
+    status: (code: number) => { json: (body: unknown) => void };
+  },
+) {
+  const raw = req.query?.symbols;
+  const requested = typeof raw === "string" && raw.trim()
+    ? raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40)
+    : DEFAULT_SYMBOLS;
+
+  const settled = await Promise.allSettled(requested.map((sym) => fetchOne(sym)));
+  const quotes: Record<string, NormalizedQuote> = {};
+  let maxTs = 0;
+
+  for (const r of settled) {
+    if (r.status === "fulfilled" && r.value) {
+      quotes[r.value.key] = r.value;
+      if (r.value.ts > maxTs) maxTs = r.value.ts;
+    }
+  }
+
+  res.setHeader("Cache-Control", "public, s-maxage=30, stale-while-revalidate=60");
+  res.status(200).json({
+    source: "yahoo",
+    delayed: true,
+    count: Object.keys(quotes).length,
+    updatedAt: maxTs || Math.floor(Date.now() / 1000),
+    quotes,
+  });
+}

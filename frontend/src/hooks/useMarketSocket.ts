@@ -315,8 +315,48 @@ export function useMarketSocket(customKeys: string[]) {
       }
     };
     void loadStatic();
+
+    // Overlay today's delayed intraday quotes from /api/quotes when live backend providers are blocked
+    const fetchEdgeQuotes = async () => {
+      try {
+        const resp = await fetch("/api/quotes");
+        if (!resp.ok) return;
+        const payload = (await resp.json()) as {
+          count?: number;
+          updatedAt?: number;
+          quotes?: Record<string, Quote>;
+        };
+        if (!alive || !payload?.quotes || !payload.count) return;
+        setQuotes((prev) => ({ ...prev, ...payload.quotes }));
+        const ts = Number(payload.updatedAt ?? 0);
+        setFeed((prev) => {
+          if (prev.source === "fyers" || prev.source === "nse") return prev;
+          return {
+            ...prev,
+            source: "yahoo",
+            label: "Yahoo · delayed",
+            detail: "Delayed intraday quotes via Yahoo Finance (overlaying EOD snapshot)",
+            note: "",
+            delayed: true,
+            stale: false,
+            freshness: "delayed",
+            updatedAt: ts || prev.updatedAt,
+            lastQuoteAt: ts || prev.lastQuoteAt,
+            receivedAt: Date.now(),
+          };
+        });
+      } catch {
+        /* /api/quotes optional on local vite dev */
+      }
+    };
+    void fetchEdgeQuotes();
+    const edgeTimer = window.setInterval(() => {
+      void fetchEdgeQuotes();
+    }, 60_000);
+
     return () => {
       alive = false;
+      window.clearInterval(edgeTimer);
     };
   }, [loadSymbolEodHistory]);
 
@@ -456,6 +496,9 @@ export function useMarketSocket(customKeys: string[]) {
 
       setFeed((prev) => {
         const rawSource = String(m.source ?? "none");
+        if (rawSource === "none" && prev.source === "yahoo") {
+          return prev;
+        }
         const hasEodFallback = Boolean(eodMetaRef.current || prev.eodMeta || prev.source === "nse_eod" || prev.source === "eod");
         const useEodFallback = rawSource === "none" && hasEodFallback;
         const nextSource = useEodFallback ? "nse_eod" : rawSource;
