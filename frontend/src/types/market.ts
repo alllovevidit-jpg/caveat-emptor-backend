@@ -92,6 +92,7 @@ export interface Analytics {
   ret6: number | null;
   chandelier: number | null;
   hist: [number, number][];
+  ohlcHist?: [number, number, number, number, number, number][];
 }
 
 export interface Holding {
@@ -117,6 +118,28 @@ export interface MarketSessionInfo {
   nextOpenEpoch: number | null;
   secondsUntilOpen: number | null;
   secondsUntilClose: number | null;
+}
+
+export interface EodMeta {
+  asOf: string;
+  asOfTimeIst: string;
+  source: string;
+  generatedAt: string;
+}
+
+export interface DataHealthProvider {
+  state: "ok" | "degraded" | "blocked";
+  last_success_time: number | null;
+  last_error_code: string | number | null;
+  request_counts: { total: number; failed: number };
+  symbols_covered: number;
+}
+
+export interface DataHealthResponse {
+  providers: Record<string, DataHealthProvider>;
+  market_open: boolean;
+  symbols_with_data: number;
+  symbols_with_analytics: number;
 }
 
 export interface FeedState {
@@ -146,6 +169,7 @@ export interface FeedState {
   universeSource: string;
   universeUpdatedAt: number;
   universeCount: number;
+  eodMeta?: EodMeta | null;
 }
 
 export interface CustomStock {

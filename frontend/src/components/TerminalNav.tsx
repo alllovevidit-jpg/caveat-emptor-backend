@@ -1,10 +1,11 @@
 import type React from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { INDICES } from "../data/universe";
 import { useClock } from "../hooks/useClock";
+import { apiGet } from "../hooks/useMarketSocket";
 import { ago, dirClass, dirOf, fmtDirPct, fmtINR, istTimestamp, tickerOf } from "../lib/format";
-import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
-import type { ConnStatus, FeedState, Quote, Row, ThemeMode, WorkspaceView } from "../types/market";
+import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
+import type { ConnStatus, DataHealthResponse, FeedState, Quote, Row, ThemeMode, WorkspaceView } from "../types/market";
 import { BrandLogo, NavIcon, type NavIconName } from "./BrandPrimitives";
 
 export function TerminalFeedPill({
@@ -17,43 +18,141 @@ export function TerminalFeedPill({
   feed: FeedState;
 }) {
   const now = useClock();
+  const [open, setOpen] = useState(false);
+  const [health, setHealth] = useState<DataHealthResponse | null>(null);
+  const [loadingHealth, setLoadingHealth] = useState(false);
+  const wrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    let alive = true;
+    const timer = window.setTimeout(() => {
+      if (!alive) return;
+      setLoadingHealth(true);
+      apiGet<DataHealthResponse>("/api/v1/health/data")
+        .then((res) => {
+          if (alive) setHealth(res);
+        })
+        .catch(() => {
+          if (alive) setHealth(null);
+        })
+        .finally(() => {
+          if (alive) setLoadingHealth(false);
+        });
+    }, 0);
+    const onDocClick = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      alive = false;
+      window.clearTimeout(timer);
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
   const quoteTs = feed.lastQuoteAt || feed.updatedAt;
+  const hasEod = Boolean(feed.eodMeta?.asOf) || feed.source === "nse_eod";
+  const liveHealthy =
+    status === "live" &&
+    !feed.pollFailing &&
+    !feed.stale &&
+    (feed.source === "fyers" || feed.source === "nse" || feed.source === "yahoo");
+
   let tone: "ok" | "warn" | "bad" = "ok";
   let text = feed.label;
-  if (status !== "live") {
+
+  if (liveHealthy && feed.marketOpen) {
+    if (feed.delayed || feed.freshness === "delayed" || feed.source === "yahoo") {
+      tone = "warn";
+      text = "Yahoo · delayed";
+    } else {
+      tone = "ok";
+      text = "Live";
+    }
+  } else if (hasEod) {
+    tone = "warn";
+    if (!feed.marketOpen && status === "live") {
+      text = formatEodBadge(feed.eodMeta);
+    } else {
+      text = "Live feed unavailable. Showing end-of-day data.";
+    }
+  } else if (status !== "live") {
     tone = status === "connecting" || waking ? "warn" : "bad";
-    text = waking ? "Waking server…" : status === "connecting" ? "Connecting" : "Offline";
+    text = waking ? "Waking server…" : status === "connecting" ? "Connecting" : "Live feed unavailable";
   } else if (feed.source === "none" && feed.freshness === "unavailable") {
     tone = "bad";
-    text = "No source";
+    text = "Live feed unavailable";
   } else if (feed.freshness === "stale" || (feed.marketOpen && (feed.stale || feed.pollFailing))) {
     tone = "bad";
     text = quoteTs > 0 ? `Stale · last update ${istTimestamp(quoteTs)} IST` : "Stale feed";
   } else if (!feed.marketOpen) {
     tone = "warn";
-    if (feed.session?.phase === "HOLIDAY" && feed.session.holidayName) {
-      text = `${feed.session.holidayName} · Closed`;
-    } else if (feed.session?.phase === "WEEKEND") {
-      text = "Weekend · Closed";
-    } else if (feed.session?.phase === "PRE_OPEN") {
-      text = "Pre-open";
-    } else {
-      text = "Market closed";
-    }
-  } else if (feed.delayed || feed.freshness === "delayed") {
-    tone = "warn";
-    text = "Yahoo · delayed";
-  } else if (feed.source === "nse" || feed.source === "fyers") {
-    text = `${feed.source.toUpperCase()} · live`;
+    text = formatEodBadge(feed.eodMeta);
   }
+
   return (
-    <div className={`feed feed-${tone}`} title={feed.detail || text} role="status" aria-live="polite">
-      <span className="feed-dot" />
-      <span className="feed-text">{text}</span>
-      {status === "live" && quoteTs > 0 && (
-        <span className="feed-age num">
-          {feed.marketOpen ? ago(now, quoteTs) : `${istTimestamp(quoteTs)} IST`}
-        </span>
+    <div ref={wrapRef} className="feed-anchor">
+      <button
+        type="button"
+        className={`feed feed-${tone} feed-btn`}
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-haspopup="dialog"
+        title="Inspect data source status"
+      >
+        <span className="feed-dot" />
+        <span className="feed-text">{text}</span>
+        {hasEod && feed.eodMeta?.asOf && text.startsWith("Live feed unavailable") && (
+          <span className="feed-age num">{formatEodBadge(feed.eodMeta)}</span>
+        )}
+        {liveHealthy && quoteTs > 0 && (
+          <span className="feed-age num">
+            {feed.marketOpen ? ago(now, quoteTs) : `${istTimestamp(quoteTs)} IST`}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="data-status-popover" role="dialog" aria-label="Data status">
+          <div className="data-status-head">
+            <strong>Data status</strong>
+            <span className="muted small">{feed.marketOpen ? "Market open" : "Market closed"}</span>
+          </div>
+          {loadingHealth ? (
+            <p className="muted small" aria-busy="true">Checking providers…</p>
+          ) : health?.providers ? (
+            <ul className="data-status-list">
+              {Object.entries(health.providers).map(([name, info]) => (
+                <li key={name}>
+                  <span className="data-status-name">{name.toUpperCase()}</span>
+                  <span className={`data-status-state state-${info.state}`}>{info.state}</span>
+                  <span className="muted small num">{info.symbols_covered} syms</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <ul className="data-status-list">
+              <li>
+                <span className="data-status-name">STATIC EOD</span>
+                <span className={`data-status-state state-${hasEod ? "ok" : "degraded"}`}>
+                  {hasEod ? "ok" : "degraded"}
+                </span>
+                <span className="muted small num">{hasEod ? formatEodBadge(feed.eodMeta) : "unavailable"}</span>
+              </li>
+              <li>
+                <span className="data-status-name">LIVE FEED</span>
+                <span className="data-status-state state-blocked">{status === "live" ? "degraded" : "offline"}</span>
+                <span className="muted small">Backend unreachable</span>
+              </li>
+            </ul>
+          )}
+        </div>
       )}
     </div>
   );

@@ -66,10 +66,11 @@ export function WorkbenchView({
   const [orderFeedback, setOrderFeedback] = useState("");
 
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
+  const ohlcHist = useMemo(() => ana?.ohlcHist ?? [], [ana?.ohlcHist]);
   const span: "1d" | "1w" | "1m" | "3m" = pickedSpan ?? (hist.length >= 60 ? "3m" : hist.length >= 2 ? "1m" : "1d");
 
   useEffect(() => {
-    if (hist.length >= 2) return;
+    if (hist.length >= 2 && ohlcHist.length >= 2) return;
     let alive = true;
     let retryTimer: number | undefined;
     const attempt = (allowRetry: boolean) => {
@@ -92,7 +93,7 @@ export function WorkbenchView({
       window.clearTimeout(id);
       if (retryTimer) window.clearTimeout(retryTimer);
     };
-  }, [stock.symbol, hist.length, onEnsureHistory, retrySeq]);
+  }, [stock.symbol, hist.length, ohlcHist.length, onEnsureHistory, retrySeq]);
 
   const effective: ChartMode = span === "1d" || hist.length < 2 ? "live" : "hist";
   const shownHist = useMemo(() => {
@@ -100,6 +101,11 @@ export function WorkbenchView({
     if (span === "1m") return hist.slice(-22);
     return hist.slice(-90);
   }, [hist, span]);
+  const shownOhlcHist = useMemo(() => {
+    if (span === "1w") return ohlcHist.slice(-5);
+    if (span === "1m") return ohlcHist.slice(-22);
+    return ohlcHist.slice(-90);
+  }, [ohlcHist, span]);
 
   const live = Boolean(quote);
   const d = dirOf(quote?.changePct ?? 0);
@@ -248,10 +254,12 @@ export function WorkbenchView({
                 rangeLabel={span === "1d" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : "3 months"}
                 mode={effective}
                 hist={shownHist}
+                ohlcHist={shownOhlcHist}
                 totalHistCount={hist.length}
                 stop={stopLevel}
                 stopLabel={holdingRow ? "Trailing stop (3.5%)" : "Suggested stop (−5%)"}
                 target={signal?.target ?? null}
+                sma20={ana?.sma20 ?? null}
                 sma50={ana?.sma50 ?? null}
                 showData={showData}
                 loading={histLoading}

@@ -1,4 +1,15 @@
-import type { FeedState, Quote, WireTick } from "../types/market";
+import type { EodMeta, FeedState, Quote, WireTick } from "../types/market";
+
+const EOD_MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+export function formatEodBadge(meta?: EodMeta | null): string {
+  if (!meta?.asOf) return "End of day";
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(meta.asOf);
+  if (!m) return `End of day · ${meta.asOf}${meta.asOfTimeIst ? `, ${meta.asOfTimeIst}` : ""}`;
+  const day = Number(m[3]);
+  const mon = EOD_MONTHS[Number(m[2]) - 1] ?? m[2];
+  return `End of day · ${day} ${mon} ${m[1]}${meta.asOfTimeIst ? `, ${meta.asOfTimeIst}` : ""}`;
+}
 
 export const fromWire = (w: WireTick): Quote => ({
   key: w.s,
@@ -27,6 +38,7 @@ export const fromWire = (w: WireTick): Quote => ({
 export const quoteSourceName = (source?: string, exchange?: string): string => {
   if (source === "fyers") return "Fyers";
   if (source === "nse") return "NSE";
+  if (source === "nse_eod") return "NSE EOD";
   if (source === "yahoo") return `Yahoo${exchange ? ` · ${exchange}` : ""}`;
   return "Source unknown";
 };
@@ -52,6 +64,14 @@ export function classifyQuoteFreshness(
       badge: unavailable ? "Unavailable" : "Waiting",
       cssClass: "fresh-unavailable",
       title: unavailable ? "No provider returned a quote for this symbol." : "Waiting for the backend to deliver a quote.",
+    };
+  }
+  if (quote.source === "nse_eod") {
+    return {
+      kind: "cached",
+      badge: formatEodBadge(feed.eodMeta),
+      cssClass: "fresh-cached",
+      title: "Official NSE end-of-day closing data.",
     };
   }
   if (!feed.marketOpen || quote.dailyClose || quote.freshnessStatus === "MARKET_CLOSED") {

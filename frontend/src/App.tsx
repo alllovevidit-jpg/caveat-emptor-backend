@@ -19,9 +19,9 @@ import { WorkbenchView } from "./components/WorkbenchView";
 const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
 import { GROUP_ORDER, groupOf, INDICES, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
-import { IS_LOCAL_HOST, lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
+import { lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
 import { usePersistentState } from "./hooks/useMotion";
-import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, istTimestamp, tickerOf } from "./lib/format";
+import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, tickerOf } from "./lib/format";
 import {
   average,
   computeSignal,
@@ -129,7 +129,7 @@ function readInitialUrlState(): { workspace: WorkspaceView; sym: string } {
 function SignalDeskApp() {
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
   const customKeys = useMemo(() => custom.map((c) => c.symbol), [custom]);
-  const { quotes, analytics, universe, status, waking, feed, ingestExternal, track, retry } = useMarketSocket(customKeys);
+  const { quotes, analytics, universe, status, waking, feed, ingestExternal, track, retry, loadSymbolEodHistory } = useMarketSocket(customKeys);
   const { data: backtest, error: btError } = useBacktest();
 
   const [holdings, setHoldings] = usePersistentState<Holding[]>(LS_HOLDINGS, []);
@@ -645,10 +645,12 @@ function SignalDeskApp() {
 
   const ensureStockHistory = useCallback(
     async (symbol: string) => {
+      const loadedStatic = await loadSymbolEodHistory(symbol);
+      if (loadedStatic) return;
       const res = await lookupSymbol(symbol);
       ingestExternal(res);
     },
-    [ingestExternal]
+    [loadSymbolEodHistory, ingestExternal]
   );
 
   const stepSelected = useCallback(
@@ -723,7 +725,6 @@ function SignalDeskApp() {
   }, [selected, showHelp, showPortfolio, paletteOpen, stepSelected, setView, toggleWatch, workspace, navigateWorkspace]);
 
   const trackedCount = feed.universeCount > 0 ? feed.universeCount : baseUniverse.length;
-  const lastGoodTs = feed.lastQuoteAt || feed.updatedAt;
   const isColdStartWaking = stats.priced === 0 && waitElapsedSec >= 10;
 
   useEffect(() => {
@@ -833,38 +834,13 @@ function SignalDeskApp() {
               {loadAnnouncement}
             </div>
 
-            {status === "offline" && hasHadData && (
-              <div className="notice notice-warn" role="status">
-                <span className="status-icon" aria-hidden="true">⚠</span>
-                <span>
-                  Live data is reconnecting. Showing the last prices we have
-                  {lastGoodTs > 0 ? ` (as of ${istTimestamp(lastGoodTs)} IST)` : ""}.
-                </span>
-                <button type="button" className="alert-btn" onClick={retry}>
-                  Try again
-                </button>
-              </div>
-            )}
-
-            {status === "offline" && !hasHadData && waitElapsedSec >= 1 && (
+            {status === "offline" && !hasHadData && !feed.eodMeta && waitElapsedSec >= 1 && (
               <div className="notice" role="status">
                 <span className="status-icon" aria-hidden="true">⊗</span>
-                <span>
-                  Live data is reconnecting.{" "}
-                  {IS_LOCAL_HOST ? "Start local backend with: uvicorn app.live_main:app --port 8000." : "Retrying automatically…"}
-                </span>
+                <span>Live feed unavailable. Retrying automatically…</span>
                 <button type="button" className="alert-btn" onClick={retry}>
                   Try again
                 </button>
-              </div>
-            )}
-
-            {feed.lastPollError && feed.pollFailing && (
-              <div className="notice notice-warn" role="status">
-                <span className="status-icon" aria-hidden="true">⚠</span>
-                <span>
-                  Warning: Latest refresh failed ({feed.lastPollError}); retaining last valid quotes marked stale until the feed recovers.
-                </span>
               </div>
             )}
 
@@ -892,7 +868,6 @@ function SignalDeskApp() {
               <div className="cold-start-card" role="status" aria-busy="true" style={{ marginBottom: 14 }}>
                 <p className="cold-start-title">Waking the data server. The first load can take up to a minute.</p>
                 <p className="muted small num">Elapsed: {waitElapsedSec}s</p>
-                {IS_LOCAL_HOST && <p className="muted small">Local dev hint: uvicorn app.live_main:app --port 8000</p>}
                 {waitElapsedSec >= 60 && (
                   <button type="button" className="btn btn-accent" onClick={retry}>
                     Retry

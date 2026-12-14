@@ -8,6 +8,7 @@ import type {
   AnaWire,
   Backtest,
   ConnStatus,
+  EodMeta,
   FeedState,
   LookupResult,
   MarketSessionInfo,
@@ -64,11 +65,7 @@ export async function apiGet<T>(path: string): Promise<T> {
   try {
     resp = await fetch(`${API_BASE}${path}`, { headers: API_KEY ? { "X-API-Key": API_KEY } : {} });
   } catch {
-    throw new Error(
-      IS_LOCAL_HOST
-        ? "Could not reach the backend. Check that uvicorn is running."
-        : "Could not reach the data server. Please try again shortly."
-    );
+    throw new Error("Live data server is temporarily unavailable.");
   }
   if (!resp.ok) {
     let detail = `The backend returned an error (${resp.status}).`;
@@ -94,15 +91,204 @@ export function useMarketSocket(customKeys: string[]) {
   const [status, setStatus] = useState<ConnStatus>("connecting");
   const [waking, setWaking] = useState<boolean>(!IS_LOCAL_HOST);
   const [feed, setFeed] = useState<FeedState>(INITIAL_FEED);
+  const [eodMeta, setEodMeta] = useState<EodMeta | null>(null);
   const [reconnectSeq, setReconnectSeq] = useState(0);
   const retry = useCallback(() => setReconnectSeq((n) => n + 1), []);
   const pending = useRef<Record<string, Quote>>({});
   const wsRef = useRef<WebSocket | null>(null);
   const customRef = useRef<string[]>(customKeys);
   const wasMarketOpenRef = useRef<boolean | null>(null);
+  const eodMetaRef = useRef<EodMeta | null>(null);
   useLayoutEffect(() => {
     customRef.current = customKeys;
   }, [customKeys]);
+
+  // Phase D3: Fetch static EOD meta + snapshot BEFORE / alongside WebSocket so board/list/heatmap render immediately
+  useEffect(() => {
+    let alive = true;
+    const loadStatic = async () => {
+      try {
+        const [metaRes, snapRes] = await Promise.all([
+          fetch("/data/meta.json"),
+          fetch("/data/snapshot.json"),
+        ]);
+        if (!alive) return;
+        let parsedMeta: EodMeta | null = null;
+        if (metaRes.ok) {
+          const m = (await metaRes.json()) as Partial<EodMeta>;
+          if (m && typeof m.asOf === "string") {
+            parsedMeta = {
+              asOf: m.asOf,
+              asOfTimeIst: typeof m.asOfTimeIst === "string" ? m.asOfTimeIst : "15:30 IST",
+              source: typeof m.source === "string" ? m.source : "NSE end-of-day files",
+              generatedAt: typeof m.generatedAt === "string" ? m.generatedAt : "",
+            };
+            eodMetaRef.current = parsedMeta;
+            setEodMeta(parsedMeta);
+          }
+        }
+        if (snapRes.ok) {
+          const snap = (await snapRes.json()) as {
+            symbols?: Record<
+              string,
+              {
+                ts?: number;
+                open?: number;
+                high?: number;
+                low?: number;
+                close?: number;
+                prevClose?: number;
+                change?: number;
+                changePct?: number;
+                volume?: number;
+                h52?: number;
+                l52?: number;
+                sma20?: number | null;
+                sma50?: number | null;
+                rsi14?: number | null;
+                atr14?: number | null;
+              }
+            >;
+          };
+          const symMap = snap?.symbols;
+          if (symMap && isRecord(symMap)) {
+            const indexKeys = new Set(["NIFTY50", "BANKNIFTY", "SENSEX", "FINNIFTY", "MIDCPNIFTY", "NIFTYIT", "INDIAVIX", "NIFTY500"]);
+            const eodQuotes: Record<string, Quote> = {};
+            const eodAnalytics: Record<string, Partial<Analytics>> = {};
+            let maxTs = 0;
+            for (const [sym, entry] of Object.entries(symMap)) {
+              if (!entry || typeof entry.close !== "number" || entry.close <= 0) continue;
+              const key = indexKeys.has(sym) || sym.includes(".") ? sym : `${sym}.NS`;
+              const ts = Number(entry.ts ?? 0);
+              if (ts > maxTs) maxTs = ts;
+              const prevClose = Number(entry.prevClose ?? entry.close);
+              eodQuotes[key] = {
+                key,
+                ltp: entry.close,
+                prevClose,
+                change: Number(entry.change ?? entry.close - prevClose),
+                changePct: Number(entry.changePct ?? 0),
+                open: Number(entry.open ?? prevClose),
+                high: Number(entry.high ?? entry.close),
+                low: Number(entry.low ?? entry.close),
+                volume: Number(entry.volume ?? 0),
+                ts,
+                y52h: entry.h52,
+                y52l: entry.l52,
+                source: "nse_eod",
+                exchange: "NSE",
+                timestampEstimated: false,
+                dailyClose: true,
+                freshnessStatus: "MARKET_CLOSED",
+                exchangeTimestamp: ts || null,
+              };
+              eodAnalytics[key] = {
+                rsi: entry.rsi14 ?? null,
+                sma20: entry.sma20 ?? null,
+                sma50: entry.sma50 ?? null,
+                atr: entry.atr14 ?? null,
+                hi52: entry.h52 ?? null,
+                lo52: entry.l52 ?? null,
+              };
+            }
+            setQuotes((prev) => {
+              const merged = { ...eodQuotes };
+              for (const [k, q] of Object.entries(prev)) {
+                if (q && q.source !== "nse_eod") merged[k] = q;
+              }
+              return merged;
+            });
+            setAnalytics((prev) => {
+              const next = { ...prev };
+              for (const [k, a] of Object.entries(eodAnalytics)) {
+                const cur = next[k];
+                next[k] = {
+                  rsi: cur?.rsi ?? a.rsi ?? null,
+                  sma20: cur?.sma20 ?? a.sma20 ?? null,
+                  sma50: cur?.sma50 ?? a.sma50 ?? null,
+                  atr: cur?.atr ?? a.atr ?? null,
+                  beta: cur?.beta ?? null,
+                  hi52: cur?.hi52 ?? a.hi52 ?? null,
+                  lo52: cur?.lo52 ?? a.lo52 ?? null,
+                  ret30: cur?.ret30 ?? null,
+                  macdHist: cur?.macdHist ?? null,
+                  pctB: cur?.pctB ?? null,
+                  vol: cur?.vol ?? null,
+                  ret6: cur?.ret6 ?? null,
+                  chandelier: cur?.chandelier ?? null,
+                  hist: cur?.hist ?? [],
+                  ohlcHist: cur?.ohlcHist,
+                };
+              }
+              return next;
+            });
+            setFeed((prev) => ({
+              ...prev,
+              eodMeta: parsedMeta ?? prev.eodMeta,
+              source: prev.source === "none" ? "nse_eod" : prev.source,
+              freshness: prev.source === "none" ? "closed" : prev.freshness,
+              updatedAt: prev.updatedAt || maxTs,
+              lastQuoteAt: prev.lastQuoteAt || maxTs,
+              receivedAt: prev.receivedAt || Date.now(),
+            }));
+          }
+        }
+      } catch {
+        /* static EOD optional fallback */
+      }
+    };
+    void loadStatic();
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const loadSymbolEodHistory = useCallback(async (symbolKey: string): Promise<boolean> => {
+    const ticker = symbolKey.replace(/\.(NS|BO)$/i, "").toUpperCase();
+    try {
+      const resp = await fetch(`/data/history/${encodeURIComponent(ticker)}.json`);
+      if (!resp.ok) return false;
+      const payload = (await resp.json()) as { rows?: [string, number, number, number, number, number][] };
+      if (!Array.isArray(payload?.rows) || payload.rows.length === 0) return false;
+      const ohlcHist: [number, number, number, number, number, number][] = [];
+      const hist: [number, number][] = [];
+      for (const r of payload.rows) {
+        if (!Array.isArray(r) || r.length < 6) continue;
+        // 15:30 IST = 10:00 UTC
+        const epoch = Math.floor(Date.parse(`${r[0]}T10:00:00Z`) / 1000);
+        if (!Number.isFinite(epoch) || !(r[4] > 0)) continue;
+        ohlcHist.push([epoch, Number(r[1]), Number(r[2]), Number(r[3]), Number(r[4]), Number(r[5] ?? 0)]);
+        hist.push([epoch, Number(r[4])]);
+      }
+      if (hist.length === 0) return false;
+      setAnalytics((prev) => {
+        const cur = prev[symbolKey];
+        return {
+          ...prev,
+          [symbolKey]: {
+            rsi: cur?.rsi ?? null,
+            sma20: cur?.sma20 ?? null,
+            sma50: cur?.sma50 ?? null,
+            atr: cur?.atr ?? null,
+            beta: cur?.beta ?? null,
+            hi52: cur?.hi52 ?? null,
+            lo52: cur?.lo52 ?? null,
+            ret30: cur?.ret30 ?? null,
+            macdHist: cur?.macdHist ?? null,
+            pctB: cur?.pctB ?? null,
+            vol: cur?.vol ?? null,
+            ret6: cur?.ret6 ?? null,
+            chandelier: cur?.chandelier ?? null,
+            hist: cur?.hist && cur.hist.length >= hist.length ? cur.hist : hist,
+            ohlcHist,
+          },
+        };
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
 
   const ingestWire = useCallback((w: WireTick) => {
     const q = fromWire(w);
@@ -113,24 +299,30 @@ export function useMarketSocket(customKeys: string[]) {
   }, []);
 
   const mergeAnalytics = useCallback((data: Record<string, AnaWire>) => {
-    const mapped: Record<string, Analytics> = {};
-    for (const [k, v] of Object.entries(data)) mapped[k] = {
-      rsi: v.r,
-      sma20: v.s20,
-      sma50: v.s50,
-      atr: v.atr,
-      beta: v.b,
-      hi52: v.h,
-      lo52: v.l,
-      ret30: v.r30,
-      macdHist: v.mh ?? null,
-      pctB: v.pb ?? null,
-      vol: v.v ?? null,
-      ret6: v.r6 ?? null,
-      chandelier: v.ch ?? null,
-      hist: v.hist ?? [],
-    };
-    setAnalytics((prev) => ({ ...prev, ...mapped }));
+    setAnalytics((prev) => {
+      const mapped: Record<string, Analytics> = { ...prev };
+      for (const [k, v] of Object.entries(data)) {
+        const cur = prev[k];
+        mapped[k] = {
+          rsi: v.r,
+          sma20: v.s20,
+          sma50: v.s50,
+          atr: v.atr,
+          beta: v.b,
+          hi52: v.h,
+          lo52: v.l,
+          ret30: v.r30,
+          macdHist: v.mh ?? null,
+          pctB: v.pb ?? null,
+          vol: v.v ?? null,
+          ret6: v.r6 ?? null,
+          chandelier: v.ch ?? null,
+          hist: v.hist?.length ? v.hist : cur?.hist ?? [],
+          ohlcHist: cur?.ohlcHist,
+        };
+      }
+      return mapped;
+    });
   }, []);
 
   const ingestExternal = useCallback(
@@ -295,6 +487,7 @@ export function useMarketSocket(customKeys: string[]) {
           universeSource: String(m.universeSource ?? ""),
           universeUpdatedAt: Number(m.universeUpdatedAt ?? 0),
           universeCount: nextUniCount,
+          eodMeta: eodMetaRef.current ?? prev.eodMeta,
         };
       });
     };
@@ -434,7 +627,7 @@ export function useMarketSocket(customKeys: string[]) {
     };
   }, [ingestWire, mergeAnalytics, reconnectSeq]);
 
-  return { quotes, analytics, universe, status, waking, feed, ingestExternal, track, retry };
+  return { quotes, analytics, universe, status, waking, feed, eodMeta, ingestExternal, track, retry, loadSymbolEodHistory };
 }
 
 export function useBacktest(): { data: Backtest | null; error: string } {

@@ -4245,3 +4245,95 @@
     min-height: 44px;
   }
 }
+
+/* Phase D3: Feed Data Status Popover & Candlestick Style Bar */
+.feed-anchor {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.feed-btn {
+  cursor: pointer;
+}
+
+.data-status-popover {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: var(--z-modal);
+  width: min(300px, 88vw);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.data-status-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-strong);
+}
+
+.data-status-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.data-status-list li {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--surface-2);
+}
+
+.data-status-name {
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.data-status-state {
+  font-weight: 700;
+  text-transform: uppercase;
+  font-size: 12px;
+}
+
+.state-ok {
+  color: var(--up);
+}
+
+.state-degraded {
+  color: var(--warn);
+}
+
+.state-blocked {
+  color: var(--down);
+}
+
+.chart-style-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.chart-rsi-btn {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 12px;
+}

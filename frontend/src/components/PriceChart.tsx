@@ -4,6 +4,50 @@ import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtINR, fmtNum, IST_OFFSET } f
 import type { Quote } from "../types/market";
 
 export type ChartMode = "live" | "hist";
+export type ChartStyle = "area" | "line" | "candles";
+
+interface OhlcPoint {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+function computeSmaSeries(values: number[], period: number): (number | null)[] {
+  const out: (number | null)[] = new Array(values.length).fill(null);
+  if (values.length < period) return out;
+  let sum = 0;
+  for (let i = 0; i < values.length; i++) {
+    sum += values[i];
+    if (i >= period) sum -= values[i - period];
+    if (i >= period - 1) out[i] = sum / period;
+  }
+  return out;
+}
+
+function computeRsiSeries(values: number[], period = 14): (number | null)[] {
+  const out: (number | null)[] = new Array(values.length).fill(null);
+  if (values.length <= period) return out;
+  let gain = 0;
+  let loss = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = values[i] - values[i - 1];
+    if (d > 0) gain += d;
+    else loss -= d;
+  }
+  let avgGain = gain / period;
+  let avgLoss = loss / period;
+  out[period] = avgLoss === 0 ? (avgGain > 0 ? 100 : 50) : 100 - 100 / (1 + avgGain / avgLoss);
+  for (let i = period + 1; i < values.length; i++) {
+    const d = values[i] - values[i - 1];
+    avgGain = (avgGain * (period - 1) + Math.max(0, d)) / period;
+    avgLoss = (avgLoss * (period - 1) + Math.max(0, -d)) / period;
+    out[i] = avgLoss === 0 ? (avgGain > 0 ? 100 : 50) : 100 - 100 / (1 + avgGain / avgLoss);
+  }
+  return out;
+}
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 
@@ -18,10 +62,12 @@ export const PriceChart = memo(function PriceChart({
   rangeLabel,
   mode,
   hist,
+  ohlcHist = [],
   totalHistCount,
   stop,
   stopLabel = "Stop",
   target = null,
+  sma20 = null,
   sma50 = null,
   showData = false,
   loading = false,
@@ -36,10 +82,12 @@ export const PriceChart = memo(function PriceChart({
   rangeLabel: string;
   mode: ChartMode;
   hist: [number, number][];
+  ohlcHist?: [number, number, number, number, number, number][];
   totalHistCount: number;
   stop: number | null;
   stopLabel?: string;
   target?: number | null;
+  sma20?: number | null;
   sma50?: number | null;
   showData?: boolean;
   loading?: boolean;
@@ -53,15 +101,19 @@ export const PriceChart = memo(function PriceChart({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const stopRef = useRef<number | null>(stop);
   const targetRef = useRef<number | null>(target);
+  const sma20Ref = useRef<number | null>(sma20);
   const sma50Ref = useRef<number | null>(sma50);
   const scheduleRef = useRef<() => void>(() => undefined);
   const focusIdxRef = useRef<number | null>(null);
+  const [pickedStyle, setPickedStyle] = useState<ChartStyle | null>(null);
+  const [showRsi, setShowRsi] = useState(false);
 
   useLayoutEffect(() => {
     stopRef.current = stop;
     targetRef.current = target;
+    sma20Ref.current = sma20;
     sma50Ref.current = sma50;
-  }, [stop, target, sma50]);
+  }, [stop, target, sma20, sma50]);
 
   const [liveTicks, setLiveTicks] = useState<ChartPoint[]>(() => tickHistory.get(symbolKey) ?? []);
   const [announcement, setAnnouncement] = useState("");
@@ -81,9 +133,35 @@ export const PriceChart = memo(function PriceChart({
     };
   }, [symbolKey, mode]);
 
+  const ohlcPts: OhlcPoint[] = useMemo(
+    () =>
+      mode === "hist" && ohlcHist.length >= 2
+        ? ohlcHist.map(([t, o, h, l, c, v]) => ({
+            time: t + IST_OFFSET,
+            open: o,
+            high: h,
+            low: l,
+            close: c,
+            volume: v,
+          }))
+        : [],
+    [mode, ohlcHist]
+  );
+
+  const hasCandles = ohlcPts.length >= 2;
+  const chartStyle: ChartStyle =
+    pickedStyle === "candles" && !hasCandles
+      ? "area"
+      : pickedStyle ?? (hasCandles ? "candles" : "area");
+
   const pts: ChartPoint[] = useMemo(
-    () => (mode === "live" ? liveTicks : hist.map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))),
-    [mode, liveTicks, hist]
+    () =>
+      mode === "live"
+        ? liveTicks
+        : ohlcPts.length >= 2
+          ? ohlcPts.map((p) => ({ time: p.time, value: p.close }))
+          : hist.map(([t, v]) => ({ time: t + IST_OFFSET, value: v })),
+    [mode, liveTicks, ohlcPts, hist]
   );
 
   const hasData = mode === "live" ? pts.length > 0 : pts.length > 1;
@@ -197,15 +275,28 @@ export const PriceChart = memo(function PriceChart({
       if (pts.length === 0) return;
       const stopLevel = stopRef.current;
       const targetLevel = targetRef.current;
+      const sma20Level = sma20Ref.current;
       const sma50Level = sma50Ref.current;
+      const useRsi = showRsi && mode === "hist" && pts.length >= 16;
 
       const pw = w - padL - padR;
-      const ph = h - padT - padB;
+      const totalH = h - padT - padB;
+      const rsiH = useRsi ? Math.round(totalH * 0.22) : 0;
+      const rsiGap = useRsi ? 12 : 0;
+      const ph = totalH - rsiH - rsiGap;
+
       let lo = Infinity;
       let hi = -Infinity;
-      for (const p of pts) {
-        if (p.value < lo) lo = p.value;
-        if (p.value > hi) hi = p.value;
+      if (ohlcPts.length >= 2) {
+        for (const p of ohlcPts) {
+          if (p.low < lo) lo = p.low;
+          if (p.high > hi) hi = p.high;
+        }
+      } else {
+        for (const p of pts) {
+          if (p.value < lo) lo = p.value;
+          if (p.value > hi) hi = p.value;
+        }
       }
       if (stopLevel !== null && stopLevel > 0) lo = Math.min(lo, stopLevel);
       if (hi === lo) {
@@ -243,8 +334,21 @@ export const PriceChart = memo(function PriceChart({
         ctx.fillText(fmtNum(v, decimals), w - padR + 8, y);
       }
 
-      // Subtle volume bar in bottom 18% when session volume is available in live mode
-      if (mode === "live" && quote?.volume && quote.volume > 0 && pts.length >= 2) {
+      // Volume bars in bottom 18% of price pane (real OHLCV volume or live session activity)
+      if (ohlcPts.length >= 2) {
+        const maxVol = Math.max(...ohlcPts.map((p) => p.volume), 1);
+        const volH = ph * 0.18;
+        const barW = Math.max(2, Math.min(8, pw / Math.max(ohlcPts.length, 16) - 1));
+        ctx.save();
+        for (let i = 0; i < ohlcPts.length; i++) {
+          const p = ohlcPts[i];
+          const x = X(p.time) - barW / 2;
+          const bh = Math.max(1, (p.volume / maxVol) * volH);
+          ctx.fillStyle = p.close >= p.open ? `${pal.up}44` : `${pal.down}44`;
+          ctx.fillRect(x, padT + ph - bh, barW, bh);
+        }
+        ctx.restore();
+      } else if (mode === "live" && quote?.volume && quote.volume > 0 && pts.length >= 2) {
         const volH = ph * 0.18;
         ctx.save();
         ctx.fillStyle = `${pal.accent}40`; // ~25% opacity
@@ -258,7 +362,7 @@ export const PriceChart = memo(function PriceChart({
         ctx.restore();
       }
 
-      // Price trajectory (1.75px cyan accent)
+      // Price series: Candlestick, Line, or Area
       if (pts.length === 1) {
         const py = Y(pts[0].value);
         ctx.save();
@@ -269,6 +373,29 @@ export const PriceChart = memo(function PriceChart({
         ctx.moveTo(padL, py);
         ctx.lineTo(w - padR, py);
         ctx.stroke();
+        ctx.restore();
+      } else if (chartStyle === "candles" && ohlcPts.length >= 2) {
+        const candleW = Math.max(2, Math.min(9, (pw / ohlcPts.length) * 0.68));
+        ctx.save();
+        for (const p of ohlcPts) {
+          const x = X(p.time);
+          const isUp = p.close >= p.open;
+          const col = isUp ? pal.up : pal.down;
+          const yHigh = Y(p.high);
+          const yLow = Y(p.low);
+          const yOpen = Y(p.open);
+          const yClose = Y(p.close);
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(x, yHigh);
+          ctx.lineTo(x, yLow);
+          ctx.stroke();
+          const top = Math.min(yOpen, yClose);
+          const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+          ctx.fillStyle = col;
+          ctx.fillRect(x - candleW / 2, top, candleW, bodyH);
+        }
         ctx.restore();
       } else {
         ctx.save();
@@ -284,14 +411,88 @@ export const PriceChart = memo(function PriceChart({
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         ctx.stroke();
-        ctx.lineTo(X(pts[pts.length - 1].time), padT + ph);
-        ctx.lineTo(X(t0), padT + ph);
-        ctx.closePath();
-        const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
-        grad.addColorStop(0, `${pal.accent}2e`);
-        grad.addColorStop(1, `${pal.accent}00`);
-        ctx.fillStyle = grad;
-        ctx.fill();
+        if (chartStyle === "area") {
+          ctx.lineTo(X(pts[pts.length - 1].time), padT + ph);
+          ctx.lineTo(X(t0), padT + ph);
+          ctx.closePath();
+          const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
+          grad.addColorStop(0, `${pal.accent}2e`);
+          grad.addColorStop(1, `${pal.accent}00`);
+          ctx.fillStyle = grad;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Rolling SMA 20 & SMA 50 curves when enough closes exist
+      if (mode === "hist" && pts.length >= 20) {
+        const closes = pts.map((p) => p.value);
+        const drawCurve = (series: (number | null)[], color: string, dash: number[]) => {
+          ctx.save();
+          ctx.setLineDash(dash);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < series.length; i++) {
+            const val = series[i];
+            if (val === null) continue;
+            const x = X(pts[i].time);
+            const y = Y(val);
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+          if (started) ctx.stroke();
+          ctx.restore();
+        };
+        drawCurve(computeSmaSeries(closes, 20), pal.accent, [3, 3]);
+        if (pts.length >= 50) drawCurve(computeSmaSeries(closes, 50), pal.soft, [2, 4]);
+      }
+
+      // RSI(14) sub-panel when enabled
+      if (useRsi) {
+        const rsiTop = padT + ph + rsiGap;
+        const rsiY = (val: number) => rsiTop + (1 - Math.min(100, Math.max(0, val)) / 100) * rsiH;
+        ctx.save();
+        ctx.strokeStyle = pal.grid;
+        ctx.setLineDash([2, 3]);
+        for (const lvl of [30, 70]) {
+          const y = rsiY(lvl);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
+        ctx.fillStyle = pal.muted;
+        ctx.font = "11px 'Inter Variable', system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText("RSI 70", w - padR + 8, rsiY(70));
+        ctx.fillText("RSI 30", w - padR + 8, rsiY(30));
+
+        const rsi = computeRsiSeries(pts.map((p) => p.value), 14);
+        ctx.strokeStyle = pal.accent;
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        let started = false;
+        for (let i = 0; i < rsi.length; i++) {
+          const rv = rsi[i];
+          if (rv === null) continue;
+          const x = X(pts[i].time);
+          const y = rsiY(rv);
+          if (!started) {
+            ctx.moveTo(x, y);
+            started = true;
+          } else {
+            ctx.lineTo(x, y);
+          }
+        }
+        if (started) ctx.stroke();
         ctx.restore();
       }
 
@@ -313,6 +514,7 @@ export const PriceChart = memo(function PriceChart({
         ctx.fillText(text, padL + 4, Math.max(padT + 10, oy - 3));
       };
 
+      drawOverlay(sma20Level, pal.accent, [3, 3], `SMA20 ${fmtCurrency(sma20Level ?? 0)}`);
       drawOverlay(sma50Level, pal.soft, [2, 4], `SMA50 ${fmtCurrency(sma50Level ?? 0)}`);
       drawOverlay(targetLevel, pal.up, [8, 4], `Target ${fmtCurrency(targetLevel ?? 0)}`);
       drawOverlay(stopLevel, pal.down, [4, 4], `${stopLabel} ${fmtCurrency(stopLevel ?? 0)}`);
@@ -471,14 +673,46 @@ export const PriceChart = memo(function PriceChart({
       canvas.removeEventListener("touchend", onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [mode, pts, stopLabel, quote?.volume]);
+  }, [mode, pts, ohlcPts, chartStyle, showRsi, stopLabel, quote?.volume]);
 
   useEffect(() => {
     scheduleRef.current();
-  }, [stop, target, sma50]);
+  }, [stop, target, sma20, sma50, chartStyle, showRsi]);
 
   return (
     <>
+      {hasData && mode === "hist" && (
+        <div className="chart-style-bar">
+          <div className="seg seg-small" role="group" aria-label="Chart style">
+            {(["area", "line", "candles"] as const).map((st) => {
+              const disabled = st === "candles" && !hasCandles;
+              return (
+                <button
+                  key={st}
+                  type="button"
+                  className={chartStyle === st ? "seg-on" : ""}
+                  aria-pressed={chartStyle === st}
+                  disabled={disabled}
+                  onClick={() => setPickedStyle(st)}
+                >
+                  {st === "candles" ? "Candles" : st === "line" ? "Line" : "Area"}
+                </button>
+              );
+            })}
+          </div>
+          {pts.length >= 16 && (
+            <button
+              type="button"
+              className={`btn btn-ghost chart-rsi-btn ${showRsi ? "t-ctrl-on" : ""}`}
+              aria-pressed={showRsi}
+              onClick={() => setShowRsi((v) => !v)}
+            >
+              RSI(14)
+            </button>
+          )}
+        </div>
+      )}
+
       <div className={`chart-wrap ${loading && !hasData ? "chart-skeleton" : ""}`} ref={wrapRef} aria-busy={loading && !hasData}>
         <canvas
           ref={canvasRef}
@@ -659,16 +893,27 @@ export const PriceChart = memo(function PriceChart({
               </tr>
             </thead>
             <tbody>
-              {[...pts].reverse().map((p) => (
-                <tr key={p.time}>
-                  <td>{formatPointDate(p.time, mode)}</td>
-                  <td className="col-num">—</td>
-                  <td className="col-num">—</td>
-                  <td className="col-num">—</td>
-                  <td className="col-num">{fmtCurrency(p.value)}</td>
-                  <td className="col-num">—</td>
-                </tr>
-              ))}
+              {(ohlcPts.length >= 2
+                ? [...ohlcPts].reverse().map((p) => (
+                    <tr key={p.time}>
+                      <td>{formatPointDate(p.time, mode)}</td>
+                      <td className="col-num">{fmtCurrency(p.open)}</td>
+                      <td className="col-num">{fmtCurrency(p.high)}</td>
+                      <td className="col-num">{fmtCurrency(p.low)}</td>
+                      <td className="col-num">{fmtCurrency(p.close)}</td>
+                      <td className="col-num">{fmtNum(p.volume)}</td>
+                    </tr>
+                  ))
+                : [...pts].reverse().map((p) => (
+                    <tr key={p.time}>
+                      <td>{formatPointDate(p.time, mode)}</td>
+                      <td className="col-num">—</td>
+                      <td className="col-num">—</td>
+                      <td className="col-num">—</td>
+                      <td className="col-num">{fmtCurrency(p.value)}</td>
+                      <td className="col-num">—</td>
+                    </tr>
+                  )))}
             </tbody>
           </table>
         </div>

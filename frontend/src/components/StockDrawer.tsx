@@ -106,12 +106,13 @@ export function StockDrawer({
   const live = Boolean(quote);
   const dir = dirOf(quote?.changePct ?? 0);
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
+  const ohlcHist = useMemo(() => ana?.ohlcHist ?? [], [ana?.ohlcHist]);
   const [histLoading, setHistLoading] = useState(false);
   const [histError, setHistError] = useState<string | null>(null);
   const [histRetryKey, setHistRetryKey] = useState(0);
 
   useEffect(() => {
-    if (!onEnsureHistory || hist.length >= 2) return;
+    if (!onEnsureHistory || (hist.length >= 2 && ohlcHist.length >= 2)) return;
     let alive = true;
     let retryTimer: number | undefined;
     const attempt = (allowRetry: boolean) => {
@@ -136,7 +137,7 @@ export function StockDrawer({
       window.clearTimeout(id);
       if (retryTimer) window.clearTimeout(retryTimer);
     };
-  }, [stock.symbol, hist.length, onEnsureHistory, histRetryKey]);
+  }, [stock.symbol, hist.length, ohlcHist.length, onEnsureHistory, histRetryKey]);
 
   type Range = "1d" | "1w" | "1m" | "3m";
   const [picked, setSpan] = useState<Range | null>(null);
@@ -148,6 +149,12 @@ export function StockDrawer({
     if (span === "1m") return hist.slice(-22);
     return hist.slice(-90);
   }, [hist, span]);
+  const shownOhlcHist = useMemo(() => {
+    if (span === "1d") return ohlcHist;
+    if (span === "1w") return ohlcHist.slice(-5);
+    if (span === "1m") return ohlcHist.slice(-22);
+    return ohlcHist.slice(-90);
+  }, [ohlcHist, span]);
   const effective: ChartMode = span === "1d" || hist.length < 2 ? "live" : "hist";
   const rangeLabel =
     effective === "live" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : "3 months";
@@ -294,10 +301,12 @@ export function StockDrawer({
             rangeLabel={rangeLabel}
             mode={effective}
             hist={shownHist}
+            ohlcHist={shownOhlcHist}
             totalHistCount={hist.length}
             stop={stopLevel}
             stopLabel={row ? "Trailing stop (3.5%)" : "Suggested stop (−5%)"}
             target={signal?.target ?? null}
+            sma20={ana?.sma20 ?? null}
             sma50={ana?.sma50 ?? null}
             showData={showData}
             loading={histLoading}
