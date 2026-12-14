@@ -455,17 +455,20 @@ export function useMarketSocket(customKeys: string[]) {
       scheduleMarketOpenWake(session);
 
       setFeed((prev) => {
-        const nextSource = String(m.source ?? "none");
-        const nextLabel = String(m.label ?? "");
-        const nextDetail = String(m.detail ?? "");
-        const nextNote = String(m.note ?? "");
-        const nextDelayed = Boolean(m.delayed);
-        const nextFreshness = String(m.freshness ?? "unavailable") as FeedState["freshness"];
-        const nextUpdatedAt = Number(m.updatedAt ?? 0);
-        const nextLastQuoteAt = Number(m.lastQuoteAt ?? m.updatedAt ?? 0);
-        const nextLastPollError = String(m.lastPollError ?? "");
-        const nextPollFailing = Boolean(m.pollFailing);
-        const nextStale = Boolean(m.stale);
+        const rawSource = String(m.source ?? "none");
+        const hasEodFallback = Boolean(eodMetaRef.current || prev.eodMeta || prev.source === "nse_eod" || prev.source === "eod");
+        const useEodFallback = rawSource === "none" && hasEodFallback;
+        const nextSource = useEodFallback ? "nse_eod" : rawSource;
+        const nextLabel = useEodFallback ? "NSE end-of-day" : String(m.label ?? "");
+        const nextDetail = useEodFallback ? "Live feed unavailable. Showing end-of-day data." : String(m.detail ?? "");
+        const nextNote = useEodFallback ? "Live feed unavailable. Showing end-of-day data." : String(m.note ?? "");
+        const nextDelayed = useEodFallback ? false : Boolean(m.delayed);
+        const nextFreshness = (useEodFallback ? "closed" : String(m.freshness ?? "unavailable")) as FeedState["freshness"];
+        const nextUpdatedAt = useEodFallback ? prev.updatedAt || Number(m.updatedAt ?? 0) : Number(m.updatedAt ?? 0);
+        const nextLastQuoteAt = useEodFallback ? prev.lastQuoteAt || Number(m.lastQuoteAt ?? m.updatedAt ?? 0) : Number(m.lastQuoteAt ?? m.updatedAt ?? 0);
+        const nextLastPollError = useEodFallback ? "" : String(m.lastPollError ?? "");
+        const nextPollFailing = useEodFallback ? false : Boolean(m.pollFailing);
+        const nextStale = useEodFallback ? false : Boolean(m.stale);
         const nextMissing = Array.isArray(m.missing) ? (m.missing as unknown[]).map(String) : [];
         const nextAnaUpdatedAt = Number(m.analyticsUpdatedAt ?? 0);
         const nextUniCount = Number(m.universeCount ?? 0);

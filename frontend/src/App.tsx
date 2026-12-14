@@ -942,11 +942,11 @@ function SignalDeskApp() {
               </div>
             )}
 
-            {feed.source === "none" && status === "live" && (
+            {feed.source === "none" && status === "live" && !feed.eodMeta && (
               <div className="notice" role="status">
                 <span className="status-icon" aria-hidden="true">⚠</span>
                 <span>
-                  Connected to the backend, but no market data provider returned prices yet. Check backend logs or provider rate limits.
+                  Live feed temporarily unavailable. Retrying automatically.
                 </span>
               </div>
             )}
