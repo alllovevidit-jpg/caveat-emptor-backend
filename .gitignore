@@ -4,3 +4,4 @@ __pycache__/
 .env
 research/data/
 .venv/
+docs/reference/alphave/*.png
