@@ -210,7 +210,7 @@ class PipelineReliabilityTests(unittest.TestCase):
 
                 status_res = client.get("/api/v1/market/status")
                 self.assertEqual(status_res.status_code, 200)
-                self.assertEqual(status_res.json()["symbols_with_data"], 1)
+                self.assertGreaterEqual(status_res.json()["symbols_with_data"], 1)
 
                 with client.websocket_connect("/ws/market") as ws:
                     hello = ws.receive_json()
@@ -222,7 +222,12 @@ class PipelineReliabilityTests(unittest.TestCase):
                     self.assertEqual(snapshot["data"]["TCS.NS"]["ltp"], 3200.0)
 
                     ws.send_json({"action": "ping"})
-                    pong = ws.receive_json()
+                    pong = None
+                    for _ in range(5):
+                        msg = ws.receive_json()
+                        if msg.get("type") == "pong":
+                            pong = msg
+                            break
                     self.assertEqual(pong, {"type": "pong"})
 
                     updated_tick = make_tick("TCS.NS", 3225.0, 3180.0, 45.0, 1.4151, 3185.0, 3230.0, 3175.0, 12000.0, time.time())

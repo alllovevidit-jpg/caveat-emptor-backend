@@ -66,30 +66,57 @@
     animation: modalEnter 120ms var(--ease-spring) both;
   }
 
+  /* Smooth route / workspace transition & popover reveal */
+  .ws-view-enter {
+    animation: wsViewEnter 210ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
+  .t-mega-menu,
+  .t-more-menu,
+  .t-data-popover,
+  .wb-switch-pop,
+  .t-mobile-sheet {
+    transform-origin: top center;
+    animation: popoverEnter 160ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  }
+
   /* Spring hover lifts on analytical cards */
   .mk-index-card,
+  .sd-idx-card,
+  .mk-idx-card,
   .ov-stat-card,
   .mk-mover-card,
+  .mk-mover-row,
+  .team-dossier,
+  .principle-card,
+  .privacy-card,
   .hm-mover-row,
   .wb-rail-row {
     transition:
-      transform 240ms var(--ease-spring),
-      border-color 240ms var(--ease-spring),
-      box-shadow 240ms var(--ease-spring),
+      transform 220ms var(--ease-spring),
+      border-color 180ms var(--ease-out),
+      box-shadow 220ms var(--ease-spring),
       background-color 150ms var(--ease-out);
   }
 
   .mk-index-card:hover,
+  .sd-idx-card:hover,
+  .mk-idx-card:hover,
   .ov-stat-card:hover,
-  .mk-mover-card:hover {
+  .mk-mover-card:hover,
+  .team-dossier:hover {
     transform: translateY(-2px);
     border-color: var(--border-accent);
     box-shadow: var(--elev-2);
   }
 
+  .mk-mover-row:hover,
+  .principle-card:hover,
+  .privacy-card:hover,
   .hm-mover-row:hover,
   .wb-rail-row:hover {
     transform: translateY(-1px);
+    border-color: rgba(164, 193, 221, 0.28);
   }
 
   /* Tactile control micro-interactions */
@@ -171,6 +198,28 @@
   }
   to {
     transform: translateX(-50%);
+  }
+}
+
+@keyframes wsViewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes popoverEnter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
   }
 }
 
@@ -335,6 +384,12 @@
   .modal,
   .cmdk-panel,
   .hm-tooltip,
+  .ws-view-enter,
+  .t-mega-menu,
+  .t-more-menu,
+  .t-data-popover,
+  .wb-switch-pop,
+  .t-mobile-sheet,
   .sd-dots span,
   .sd-hero-copy,
   .sd-stage-main,
@@ -357,8 +412,14 @@
   .tile-card:hover,
   .sd-desk-card:hover,
   .mk-index-card:hover,
+  .sd-idx-card:hover,
+  .mk-idx-card:hover,
   .ov-stat-card:hover,
   .mk-mover-card:hover,
+  .mk-mover-row:hover,
+  .team-dossier:hover,
+  .principle-card:hover,
+  .privacy-card:hover,
   .hm-mover-row:hover,
   .wb-rail-row:hover,
   .hm-cell:hover,

@@ -1015,7 +1015,8 @@ function SignalDeskApp() {
               </div>
             )}
 
-            {workspace === "overview" && (
+            <div key={workspace} className="ws-view-enter">
+              {workspace === "overview" && (
               <PanelErrorBoundary title="Market Overview">
                 <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading overview…</p></div>}>
                   <OverviewWorkspace
@@ -1631,6 +1632,7 @@ function SignalDeskApp() {
                 </Suspense>
               </PanelErrorBoundary>
             )}
+            </div>
 
             <div className="t-footer">
               <DisclaimerFooter onNavigate={navigateTarget} />

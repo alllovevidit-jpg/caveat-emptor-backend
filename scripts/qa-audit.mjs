@@ -124,17 +124,22 @@ try {
     for (const route of ROUTES) {
       cdp.consoleErrors = [];
       await cdp.send("Page.navigate", { url: `${BASE_URL}${route}` });
-      await new Promise((r) => setTimeout(r, 950));
-      const { result } = await cdp.send("Runtime.evaluate", {
-        expression: `(() => ({
-          overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
-          h1Count: document.querySelectorAll("h1").length,
-          hasSidebar: !!document.querySelector(".t-sidebar"),
-          bodyLen: document.body.innerText.trim().length,
-        }))()`,
-        returnByValue: true,
-      });
-      const v = result.value;
+      await new Promise((r) => setTimeout(r, 500));
+      let v = { overflowPx: 0, h1Count: 0, hasSidebar: false, bodyLen: 0 };
+      for (let attempt = 0; attempt < 25; attempt++) {
+        const { result } = await cdp.send("Runtime.evaluate", {
+          expression: `(() => ({
+            overflowPx: Math.max(0, document.documentElement.scrollWidth - window.innerWidth),
+            h1Count: document.querySelectorAll("h1").length,
+            hasSidebar: !!document.querySelector(".t-sidebar"),
+            bodyLen: document.body.innerText.trim().length,
+          }))()`,
+          returnByValue: true,
+        });
+        v = result.value;
+        if (v.h1Count >= 1 && v.bodyLen > 100) break;
+        await new Promise((r) => setTimeout(r, 100));
+      }
       const ok = v.overflowPx === 0 && v.h1Count === 1 && !v.hasSidebar && cdp.consoleErrors.length === 0 && v.bodyLen > 100;
       if (!ok) failures += 1;
       results.push({ route, width: vp.w, ...v, consoleErrors: cdp.consoleErrors.length, status: ok ? "PASS" : "FAIL" });
