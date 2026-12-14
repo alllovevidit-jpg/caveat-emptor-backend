@@ -9,9 +9,20 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const CSV = path.resolve(ROOT, "../backend/app/nifty500_universe.csv");
+const META_JSON = path.join(ROOT, "public/data/meta.json");
+const SNAPSHOT_JSON = path.join(ROOT, "public/data/snapshot.json");
 const SITE = (process.env.SITE_URL || "https://market-mind-backend-nine.vercel.app").replace(/\/$/, "");
 const BRAND = "SignalDesk";
-const TODAY = new Date().toISOString().slice(0, 10);
+
+let EOD_META = { asOf: "", asOfTimeIst: "15:30 IST", symbolCount: 0 };
+let SNAPSHOT = { symbols: {} };
+try {
+  if (fs.existsSync(META_JSON)) EOD_META = { ...EOD_META, ...JSON.parse(fs.readFileSync(META_JSON, "utf8")) };
+  if (fs.existsSync(SNAPSHOT_JSON)) SNAPSHOT = JSON.parse(fs.readFileSync(SNAPSHOT_JSON, "utf8"));
+} catch {}
+const TODAY = EOD_META.asOf || new Date().toISOString().slice(0, 10);
+const PRICED_COUNT = Object.keys(SNAPSHOT.symbols || {}).length || EOD_META.symbolCount || 0;
+const AS_OF_LABEL = EOD_META.asOf ? `${EOD_META.asOf}, ${EOD_META.asOfTimeIst || "15:30 IST"}` : TODAY;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 const slug = (s) => s.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -161,10 +172,80 @@ function trustPages() {
   }));
 }
 
-if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
-stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages(); trustPages();
+function appRoutePages() {
+  const secList = Object.values(sectors);
+  const pricedNote = PRICED_COUNT > 0 ? `${PRICED_COUNT} tracked instruments as of ${AS_OF_LABEL}` : `${stocks.length} NIFTY 500 stocks`;
+  const boards = [
+    ["momentum", "Momentum Screener", "Rank NIFTY 500 stocks by day move weighted by 20-day volume ratio."],
+    ["volume-anomaly", "Volume Anomaly Screener", "Spot NIFTY 500 stocks trading at unusual multiples of their 20-day average volume."],
+    ["relative-strength", "Relative Strength Screener", "Compare each stock's daily move against its sector peers."],
+    ["rotation", "Sector Rotation Screener", "Compare NIFTY 500 industry groups by average return and breadth."],
+  ];
 
-const urls = ["/", "/stocks/", "/sectors/", "/about/", "/team/", "/privacy/", ...Object.keys(sectors).map((k) => `/sectors/${k}/`), ...stocks.map((s) => `/stocks/${s.slug}/`)];
+  const staticRoutes = [
+    ["markets", `Indian Markets Today (${AS_OF_LABEL}) | ${BRAND}`, `Indian market breadth, NIFTY indices, near-52W counts, and unusual volume movers (${pricedNote}).`, "/markets/", "Markets", "Indian Markets Today"],
+    ["heatmap", `NIFTY 500 Sector Heatmap (${AS_OF_LABEL}) | ${BRAND}`, `Interactive treemap of ${stocks.length} NIFTY 500 stocks across ${secList.length} sectors (${pricedNote}).`, "/heatmap/", "Heatmap", "NIFTY 500 Sector Heatmap"],
+    ["screener", `NIFTY 500 Stock Screener (${AS_OF_LABEL}) | ${BRAND}`, `Screen ${stocks.length} NIFTY 500 stocks across Momentum, Volume Anomaly, Relative Strength, and Rotation (${pricedNote}).`, "/screener/", "Screener", "NIFTY 500 Stock Screener"],
+    ["charts", `Stock Charts & Technicals (${AS_OF_LABEL}) | ${BRAND}`, `OHLC Candlestick charts, volume, SMA 20/50, and RSI(14) for NIFTY 500 stocks (${pricedNote}).`, "/charts/", "Charts", "Stock Charts & Technicals"],
+    ["portfolio", `Paper Portfolio Risk Manager | ${BRAND}`, "Browser-local simulated paper portfolio with trailing stops and risk sizing.", "/portfolio/", "Portfolio", "Paper Portfolio Risk Manager"],
+  ];
+
+  for (const [slugName, title, desc, p, label, h1] of staticRoutes) {
+    write(slugName, layout({
+      title,
+      desc,
+      path: p,
+      jsonld: { "@context": "https://schema.org", "@type": "WebPage", name: title, url: `${SITE}${p}`, dateModified: TODAY },
+      body: `<nav class="bc"><a href="/">Home</a> › ${esc(label)}</nav><h1>${esc(h1)}</h1><p>${esc(desc)}</p><p><a class="cta" href="${p}">Open ${esc(label)} in live terminal</a></p>`,
+    }));
+  }
+
+  for (const [bSlug, bTitle, bDesc] of boards) {
+    const p = `/screener/${bSlug}/`;
+    write(`screener/${bSlug}`, layout({
+      title: `${bTitle} (${AS_OF_LABEL}) | ${BRAND}`,
+      desc: `${bDesc} Updated ${AS_OF_LABEL}.`,
+      path: p,
+      jsonld: { "@context": "https://schema.org", "@type": "WebPage", name: bTitle, url: `${SITE}${p}`, dateModified: TODAY },
+      body: `<nav class="bc"><a href="/">Home</a> › <a href="/screener/">Screener</a> › ${esc(bTitle)}</nav><h1>${esc(bTitle)}</h1><p>${esc(bDesc)} (${esc(pricedNote)}).</p><p><a class="cta" href="${p}">Open ${esc(bTitle)}</a></p>`,
+    }));
+  }
+
+  for (const sec of secList) {
+    const p = `/heatmap/sector/${sec.slug}/`;
+    write(`heatmap/sector/${sec.slug}`, layout({
+      title: `${sec.name} Sector Heatmap (${sec.stocks.length} stocks, ${AS_OF_LABEL}) | ${BRAND}`,
+      desc: `Explore ${sec.stocks.length} NIFTY 500 stocks in ${sec.name} on the SignalDesk sector heatmap (${pricedNote}).`,
+      path: p,
+      jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: `${sec.name} Sector Heatmap`, url: `${SITE}${p}`, dateModified: TODAY },
+      body: `<nav class="bc"><a href="/">Home</a> › <a href="/heatmap/">Heatmap</a> › ${esc(sec.name)}</nav><h1>${esc(sec.name)} Sector Heatmap</h1><p>${sec.stocks.length} NIFTY 500 stocks in ${esc(sec.name)} (${esc(pricedNote)}).</p><p><a class="cta" href="${p}">Open ${esc(sec.name)} heatmap</a></p>`,
+    }));
+  }
+}
+
+if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
+stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages(); trustPages(); appRoutePages();
+
+const urls = [
+  "/",
+  "/markets/",
+  "/heatmap/",
+  "/screener/",
+  "/screener/momentum/",
+  "/screener/volume-anomaly/",
+  "/screener/relative-strength/",
+  "/screener/rotation/",
+  "/charts/",
+  "/portfolio/",
+  "/stocks/",
+  "/sectors/",
+  "/about/",
+  "/team/",
+  "/privacy/",
+  ...Object.keys(sectors).map((k) => `/sectors/${k}/`),
+  ...Object.keys(sectors).map((k) => `/heatmap/sector/${k}/`),
+  ...stocks.map((s) => `/stocks/${s.slug}/`),
+];
 fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
 console.log(`SEO: ${stocks.length} stock pages, ${Object.keys(sectors).length} sector pages, ${urls.length} sitemap URLs -> ${SITE}`);

@@ -1,21 +1,22 @@
 import React, { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import { DisclaimerFooter, type NavTarget } from "./components/AboutSection";
 import { AlertBanner } from "./components/AlertBanner";
 import { BrandLogo } from "./components/BrandPrimitives";
 import { CommandPalette } from "./components/CommandPalette";
 import { MoverList, SectorBars } from "./components/InsightsSection";
 import { KeyboardHelpDialog } from "./components/KeyboardHelpDialog";
-import { OverviewWorkspace } from "./components/OverviewWorkspace";
 import { PanelErrorBoundary } from "./components/PanelErrorBoundary";
 import { StockTable, Tile } from "./components/StockCards";
-import { StockHeatmap } from "./components/StockHeatmap";
 import { StockDrawer } from "./components/StockDrawer";
-import { SystemHealthView } from "./components/SystemHealthView";
-import { TerminalSidebar, TopCommandBar } from "./components/TerminalNav";
+import { FEATURE_IPO, TerminalSidebar, TopCommandBar } from "./components/TerminalNav";
 import { useGridColumns } from "./hooks/useGridColumns";
 import { WindowedSectorGrid } from "./components/WindowedScreener";
-import { WorkbenchView } from "./components/WorkbenchView";
 
+const OverviewWorkspace = lazy(() => import("./components/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace })));
+const StockHeatmap = lazy(() => import("./components/StockHeatmap").then((m) => ({ default: m.StockHeatmap })));
+const WorkbenchView = lazy(() => import("./components/WorkbenchView").then((m) => ({ default: m.WorkbenchView })));
+const SystemHealthView = lazy(() => import("./components/SystemHealthView").then((m) => ({ default: m.SystemHealthView })));
 const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
 import { GROUP_ORDER, groupOf, INDICES, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
@@ -102,31 +103,70 @@ function rowFor(stock: Stock, quote: Quote | undefined, ana: Analytics | undefin
   return row;
 }
 
-function readInitialUrlState(): { workspace: WorkspaceView; sym: string } {
-  if (typeof window === "undefined") return { workspace: "overview", sym: "RELIANCE.NS" };
-  const params = new URLSearchParams(window.location.search);
-  const qSym = params.get("symbol")?.trim().toUpperCase();
-  if (qSym) {
-    const normalized = qSym.endsWith(".NS") || qSym.endsWith(".BO") ? qSym : `${qSym}.NS`;
-    return { workspace: "workbench", sym: normalized };
+function normalizeRouteSymbol(raw: string): string {
+  const s = raw.trim().toUpperCase();
+  if (!s) return "RELIANCE.NS";
+  return s.endsWith(".NS") || s.endsWith(".BO") ? s : `${s}.NS`;
+}
+
+function routePathFor(next: WorkspaceView, anchor?: string, sym?: string): string {
+  if (next === "overview") return anchor ? `/#${anchor}` : "/";
+  if (next === "markets") return anchor ? `/markets#${anchor}` : "/markets";
+  if (next === "heatmap") return anchor ? `/heatmap#${anchor}` : "/heatmap";
+  if (next === "screener") return anchor ? `/screener#${anchor}` : "/screener";
+  if (next === "workbench") return `/charts/${encodeURIComponent(tickerOf(sym || "RELIANCE.NS"))}`;
+  if (next === "portfolio") return "/portfolio";
+  if (next === "research") return anchor ? `/research#${anchor}` : "/research";
+  if (next === "ipo") return "/ipo";
+  if (next === "about") {
+    if (anchor === "team") return "/team";
+    if (anchor === "privacy") return "/privacy";
+    return anchor && anchor !== "about" ? `/about#${anchor}` : "/about";
   }
-  const path = window.location.pathname.replace(/\/+$/, "").toLowerCase();
-  if (path === "/about" || path === "/team" || path === "/privacy") {
-    return { workspace: "about", sym: "RELIANCE.NS" };
+  return "/";
+}
+
+function routeStateFromLocation(pathname: string, search: string, hash: string): {
+  workspace: WorkspaceView;
+  sym: string | null;
+  anchor: string;
+} {
+  const params = new URLSearchParams(search);
+  const qSym = params.get("symbol")?.trim();
+  if (qSym) return { workspace: "workbench", sym: normalizeRouteSymbol(qSym), anchor: "" };
+
+  const clean = pathname.replace(/\/+$/, "").toLowerCase() || "/";
+  const h = hash.replace(/^#/, "").toLowerCase();
+
+  if (clean === "/markets") return { workspace: "markets", sym: null, anchor: h };
+  if (clean === "/heatmap" || clean.startsWith("/heatmap/")) return { workspace: "heatmap", sym: null, anchor: h };
+  if (clean === "/screener" || clean.startsWith("/screener/")) return { workspace: "screener", sym: null, anchor: h };
+  if (clean === "/charts") return { workspace: "workbench", sym: null, anchor: h };
+  if (clean.startsWith("/charts/")) {
+    const seg = decodeURIComponent(clean.slice("/charts/".length).split("/")[0] || "");
+    return { workspace: "workbench", sym: seg ? normalizeRouteSymbol(seg) : null, anchor: h };
   }
-  const h = window.location.hash.replace(/^#/, "").toLowerCase();
-  if (h === "market-board" || h === "screener") return { workspace: "screener", sym: "RELIANCE.NS" };
-  if (h === "heatmap") return { workspace: "heatmap", sym: "RELIANCE.NS" };
-  if (h === "workbench") return { workspace: "workbench", sym: "RELIANCE.NS" };
+  if (clean === "/portfolio") return { workspace: "portfolio", sym: null, anchor: h };
+  if (clean === "/research") return { workspace: "research", sym: null, anchor: h };
+  if (clean === "/ipo" && FEATURE_IPO) return { workspace: "ipo", sym: null, anchor: h };
+  if (clean === "/team") return { workspace: "about", sym: null, anchor: h || "team" };
+  if (clean === "/privacy") return { workspace: "about", sym: null, anchor: h || "privacy" };
+  if (clean === "/about") return { workspace: "about", sym: null, anchor: h };
+
+  if (h === "market-board" || h === "screener") return { workspace: "screener", sym: null, anchor: h };
+  if (h === "heatmap") return { workspace: "heatmap", sym: null, anchor: h };
+  if (h === "workbench") return { workspace: "workbench", sym: null, anchor: "" };
   if (h === "signal-track-record" || h === "research" || h === "market-insights" || h === "data-methodology") {
-    return { workspace: "research", sym: "RELIANCE.NS" };
+    return { workspace: "research", sym: null, anchor: h };
   }
-  if (h === "portfolio") return { workspace: "portfolio", sym: "RELIANCE.NS" };
-  if (h === "about" || h === "team" || h === "privacy" || h === "terms") return { workspace: "about", sym: "RELIANCE.NS" };
-  return { workspace: "overview", sym: "RELIANCE.NS" };
+  if (h === "portfolio") return { workspace: "portfolio", sym: null, anchor: h };
+  if (h === "about" || h === "team" || h === "privacy" || h === "terms") return { workspace: "about", sym: null, anchor: h };
+  return { workspace: "overview", sym: null, anchor: h };
 }
 
 function SignalDeskApp() {
+  const location = useLocation();
+  const navigate = useNavigate();
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
   const customKeys = useMemo(() => custom.map((c) => c.symbol), [custom]);
   const { quotes, analytics, universe, status, waking, feed, ingestExternal, track, retry, loadSymbolEodHistory } = useMarketSocket(customKeys);
@@ -150,9 +190,14 @@ function SignalDeskApp() {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
 
-  const [workspace, setWorkspace] = useState<WorkspaceView>(() => readInitialUrlState().workspace);
+  const routeInfo = useMemo(
+    () => routeStateFromLocation(location.pathname, location.search, location.hash),
+    [location.pathname, location.search, location.hash],
+  );
+  const workspace = routeInfo.workspace;
   const [selectedIndexKey, setSelectedIndexKey] = useState<string>(INDICES[0].key);
-  const [workbenchSymbol, setWorkbenchSymbol] = useState<string>(() => readInitialUrlState().sym);
+  const [pickedWorkbenchSymbol, setPickedWorkbenchSymbol] = useState<string>("RELIANCE.NS");
+  const workbenchSymbol = routeInfo.sym ?? pickedWorkbenchSymbol;
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const [tab, setTab] = useState<SignalFilter>("all");
@@ -204,84 +249,54 @@ function SignalDeskApp() {
   }, []);
 
   const pendingAnchorRef = useRef<string | null>(null);
+  const prevPathRef = useRef<string>(location.pathname);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    const applyHash = () => {
-      const h = window.location.hash.replace(/^#/, "").toLowerCase();
-      const path = window.location.pathname.replace(/\/+$/, "").toLowerCase();
-      const initialAnchor = h || (path === "/team" ? "team" : path === "/privacy" ? "privacy" : path === "/about" ? "about" : "");
-      if (!initialAnchor) return;
-      pendingAnchorRef.current = initialAnchor;
-      const targetWorkspace: WorkspaceView | null =
-        initialAnchor === "market-board" || initialAnchor === "screener"
-          ? "screener"
-          : initialAnchor === "heatmap"
-            ? "heatmap"
-            : initialAnchor === "workbench"
-              ? "workbench"
-              : initialAnchor === "signal-track-record" ||
-                  initialAnchor === "research" ||
-                  initialAnchor === "market-insights" ||
-                  initialAnchor === "data-methodology"
-                ? "research"
-                : initialAnchor === "portfolio"
-                  ? "portfolio"
-                  : initialAnchor === "about" ||
-                      initialAnchor === "team" ||
-                      initialAnchor === "privacy" ||
-                      initialAnchor === "terms"
-                    ? "about"
-                    : null;
-      if (targetWorkspace) {
-        setWorkspace(targetWorkspace);
-        window.requestAnimationFrame(() => {
-          const el = document.getElementById(initialAnchor);
-          if (el) {
-            pendingAnchorRef.current = null;
-            el.scrollIntoView({ behavior: "smooth", block: "start" });
-          }
-        });
-      }
-    };
-    applyHash();
-    window.addEventListener("hashchange", applyHash);
-    return () => window.removeEventListener("hashchange", applyHash);
-  }, []);
+    const anchor = routeInfo.anchor || pendingAnchorRef.current;
+    const pathChanged = prevPathRef.current !== location.pathname;
+    prevPathRef.current = location.pathname;
 
-  useEffect(() => {
-    const anchor = pendingAnchorRef.current;
-    if (!anchor) return;
-    let tries = 0;
-    let raf = 0;
-    const scrollIfReady = () => {
-      const el = document.getElementById(anchor);
-      if (el) {
-        pendingAnchorRef.current = null;
-        el.scrollIntoView({ behavior: "smooth", block: "start" });
-        return;
-      }
-      if (++tries < 20) raf = window.requestAnimationFrame(scrollIfReady);
-    };
-    raf = window.requestAnimationFrame(scrollIfReady);
-    return () => window.cancelAnimationFrame(raf);
-  }, [workspace]);
-
-  const navigateWorkspace = useCallback((next: WorkspaceView, anchor?: string) => {
-    pendingAnchorRef.current = anchor ?? null;
-    setWorkspace(next);
-    if (typeof window !== "undefined" && !anchor) {
-      window.scrollTo({ top: 0, behavior: "auto" });
-    } else if (typeof document !== "undefined" && anchor) {
-      window.requestAnimationFrame(() => {
+    if (anchor) {
+      let tries = 0;
+      let raf = 0;
+      const scrollIfReady = () => {
         const el = document.getElementById(anchor);
         if (el) {
           pendingAnchorRef.current = null;
           el.scrollIntoView({ behavior: "smooth", block: "start" });
+          return;
         }
-      });
+        if (++tries < 25) raf = window.requestAnimationFrame(scrollIfReady);
+      };
+      raf = window.requestAnimationFrame(scrollIfReady);
+      return () => window.cancelAnimationFrame(raf);
     }
-  }, []);
+
+    if (pathChanged) {
+      window.scrollTo({ top: 0, behavior: "auto" });
+      let tries = 0;
+      let raf = 0;
+      const focusHeading = () => {
+        const h1 = document.querySelector<HTMLElement>("main#main-content h1");
+        if (h1) {
+          if (!h1.hasAttribute("tabindex")) h1.setAttribute("tabindex", "-1");
+          h1.focus({ preventScroll: true });
+          return;
+        }
+        if (++tries < 20) raf = window.requestAnimationFrame(focusHeading);
+      };
+      raf = window.requestAnimationFrame(focusHeading);
+      return () => window.cancelAnimationFrame(raf);
+    }
+  }, [location.pathname, routeInfo.anchor]);
+
+  const navigateWorkspace = useCallback(
+    (next: WorkspaceView, anchor?: string) => {
+      pendingAnchorRef.current = anchor ?? null;
+      navigate(routePathFor(next, anchor, workbenchSymbol));
+    },
+    [navigate, workbenchSymbol],
+  );
 
   const navigateTarget = useCallback(
     (target: NavTarget) => {
@@ -447,7 +462,7 @@ function SignalDeskApp() {
         setCustom((c) => (c.some((x) => x.symbol === res.key) ? c : [{ symbol: res.key, name: res.name }, ...c]));
         track([res.key]);
         setLookupInput("");
-        setWorkbenchSymbol(res.key);
+        setPickedWorkbenchSymbol(res.key);
         setSelected(res.key);
         setLookupMsg({ tone: "ok", text: `Added ${res.name} (${tickerOf(res.key)})` });
       } catch (e) {
@@ -664,12 +679,14 @@ function SignalDeskApp() {
 
   const open = useCallback((symbol: string) => setSelected(symbol), []);
 
-  const openWorkbench = useCallback((symbol: string) => {
-    setSelected(null);
-    setWorkbenchSymbol(symbol);
-    setWorkspace("workbench");
-    if (typeof window !== "undefined") window.scrollTo({ top: 0, behavior: "auto" });
-  }, []);
+  const openWorkbench = useCallback(
+    (symbol: string) => {
+      setSelected(null);
+      setPickedWorkbenchSymbol(symbol);
+      navigate(routePathFor("workbench", undefined, symbol));
+    },
+    [navigate],
+  );
 
   const drillSector = useCallback(
     (sector: string, target: "heatmap" | "screener") => {
@@ -780,6 +797,52 @@ function SignalDeskApp() {
     a.click();
     URL.revokeObjectURL(url);
   }, [visible, analytics]);
+  useEffect(() => {
+    const asOf = feed.eodMeta?.asOf ? ` (${feed.eodMeta.asOf})` : "";
+    const metaMap: Record<WorkspaceView, { title: string; desc: string }> = {
+      overview: {
+        title: `SignalDesk — NIFTY 500 Market Breadth, Signals & Provenance${asOf}`,
+        desc: "Live and end-of-day NIFTY 500 breadth, index levels, technical indicators, and source-aware quote freshness.",
+      },
+      markets: {
+        title: `Indian Markets Today — Indices, Breadth & Movers${asOf} | SignalDesk`,
+        desc: "Indian market overview with NIFTY indices, advancers/decliners breadth, near-52-week counts, and unusual volume movers.",
+      },
+      heatmap: {
+        title: `NIFTY 500 Sector Heatmap${asOf} | SignalDesk`,
+        desc: "Interactive squarified treemap of NIFTY 500 stocks grouped by sector with Day %, Volume ratio, and 52W position views.",
+      },
+      screener: {
+        title: `NIFTY 500 Stock Screener — Momentum, Volume & Relative Strength${asOf} | SignalDesk`,
+        desc: "Rank and filter NIFTY 500 stocks by momentum, 20-day volume ratio, relative strength, and sector rotation.",
+      },
+      workbench: {
+        title: `${tickerOf(workbenchSymbol)} Chart & Technicals${asOf} | SignalDesk`,
+        desc: `OHLC Candlestick chart, volume, SMA 20/50, RSI(14), and technical context for ${tickerOf(workbenchSymbol)} on SignalDesk.`,
+      },
+      portfolio: {
+        title: "Paper Portfolio Risk Manager | SignalDesk",
+        desc: "Browser-local simulated paper portfolio with trailing stops, risk sizing, and trade journal.",
+      },
+      research: {
+        title: "Backtest & Signal Track Record | SignalDesk",
+        desc: "Out-of-sample walk-forward signal backtest metrics net of Indian delivery transaction costs.",
+      },
+      ipo: {
+        title: "IPO Centre | SignalDesk",
+        desc: "Indian primary market IPO schedule and official allotment links.",
+      },
+      about: {
+        title: "About, Team, Privacy & Data Health | SignalDesk",
+        desc: "About SignalDesk, team contacts, privacy architecture, data sources, and provider health diagnostics.",
+      },
+    };
+    const info = metaMap[workspace];
+    document.title = info.title;
+    const descEl = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    if (descEl) descEl.content = info.desc;
+  }, [workspace, workbenchSymbol, feed.eodMeta?.asOf]);
+
   const modalActive = Boolean(selectedRow || (showPortfolio && workspace !== "portfolio") || showHelp || paletteOpen);
 
   return (
@@ -876,9 +939,10 @@ function SignalDeskApp() {
               </div>
             )}
 
-            {workspace === "overview" && (
+            {(workspace === "overview" || workspace === "markets") && (
               <PanelErrorBoundary title="Market Overview">
-                <OverviewWorkspace
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading overview…</p></div>}>
+                  <OverviewWorkspace
                   quotes={quotes}
                   analytics={analytics}
                   selectedIndexKey={selectedIndexKey}
@@ -905,13 +969,15 @@ function SignalDeskApp() {
                   onWorkbenchStock={openWorkbench}
                   onDrillSector={drillSector}
                   onNavigate={navigateWorkspace}
-                />
+                  />
+                </Suspense>
               </PanelErrorBoundary>
             )}
 
             {workspace === "workbench" && workbenchRow && (
               <PanelErrorBoundary title="Stock Workbench">
-                <WorkbenchView
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading chart workbench…</p></div>}>
+                  <WorkbenchView
                   stockRow={workbenchRow}
                   allRows={rows}
                   ana={analytics[workbenchRow.stock.symbol]}
@@ -926,7 +992,8 @@ function SignalDeskApp() {
                   onTrade={applyTrade}
                   onPortfolio={() => navigateWorkspace("portfolio")}
                   onEnsureHistory={ensureStockHistory}
-                />
+                  />
+                </Suspense>
               </PanelErrorBoundary>
             )}
 
@@ -1137,7 +1204,9 @@ function SignalDeskApp() {
                     </button>
                   </div>
                 ) : workspace === "heatmap" || view === "heatmap" ? (
-                  <StockHeatmap rows={visible} selected={selected} onOpen={open} />
+                  <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading heatmap…</p></div>}>
+                    <StockHeatmap rows={visible} selected={selected} onOpen={open} />
+                  </Suspense>
                 ) : view === "list" ? (
                   <StockTable
                     rows={visible}
@@ -1285,21 +1354,33 @@ function SignalDeskApp() {
 
             {workspace === "about" && (
               <PanelErrorBoundary title="Data Health & Settings">
-                <SystemHealthView
-                  feed={feed}
-                  status={status}
-                  priced={stats.priced}
-                  total={trackedCount}
-                  withHistory={stats.withHistory}
-                  missing={feed.missing}
-                  stale={feed.stale}
-                  theme={theme}
-                  onSetTheme={setTheme}
-                  colorBlind={colorBlind}
-                  onToggleColorBlind={() => setColorBlind((prev) => !prev)}
-                  onOpenHelp={() => setShowHelp(true)}
-                  onNavigate={navigateTarget}
-                />
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading system diagnostics…</p></div>}>
+                  <SystemHealthView
+                    feed={feed}
+                    status={status}
+                    priced={stats.priced}
+                    total={trackedCount}
+                    withHistory={stats.withHistory}
+                    missing={feed.missing}
+                    stale={feed.stale}
+                    theme={theme}
+                    onSetTheme={setTheme}
+                    colorBlind={colorBlind}
+                    onToggleColorBlind={() => setColorBlind((prev) => !prev)}
+                    onOpenHelp={() => setShowHelp(true)}
+                    onNavigate={navigateTarget}
+                  />
+                </Suspense>
+              </PanelErrorBoundary>
+            )}
+
+            {workspace === "ipo" && FEATURE_IPO && (
+              <PanelErrorBoundary title="IPO Centre">
+                <section className="panel">
+                  <span className="section-eyebrow">PRIMARY MARKETS</span>
+                  <h1 className="ws-title">IPO Centre</h1>
+                  <p className="muted">IPO workspace feature flag is enabled. Full IPO provider view arrives in Phase X6.</p>
+                </section>
               </PanelErrorBoundary>
             )}
 

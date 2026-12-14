@@ -266,6 +266,72 @@
   display: none;
 }
 
+.t-top-links {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.t-top-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: background-color 120ms var(--ease-out), color 120ms var(--ease-out);
+}
+
+.t-top-link:hover {
+  color: var(--text-strong);
+  background: var(--surface-hover);
+}
+
+.t-top-link-on {
+  color: var(--text-strong);
+  font-weight: 600;
+  background: var(--accent-soft);
+}
+
+.t-more-anchor {
+  position: relative;
+}
+
+.t-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: var(--z-modal);
+  min-width: 196px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+  background: var(--surface-1);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.t-more-menu a {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 6px 10px;
+  border-radius: 7px;
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.t-more-menu a:hover {
+  background: var(--surface-hover);
+  color: var(--text-strong);
+}
+
 .t-search-trigger {
   flex: 1 1 120px;
   min-width: 0;
@@ -1144,6 +1210,48 @@
   .t-mobile-dock-on {
     color: var(--accent);
     background: var(--accent-soft);
+  }
+
+  .t-mobile-more-wrap {
+    position: relative;
+    display: flex;
+  }
+
+  .t-mobile-more-sheet {
+    position: fixed;
+    right: 10px;
+    bottom: calc(var(--dock-h, 64px) + env(safe-area-inset-bottom, 0px) + 8px);
+    z-index: var(--z-modal);
+    min-width: 200px;
+    padding: 8px;
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+    border: 1px solid var(--border-strong);
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .t-mobile-more-sheet a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 500;
+    color: var(--text-strong);
+  }
+
+  .t-mobile-more-sheet a:hover {
+    background: var(--surface-hover);
+  }
+}
+
+@media (max-width: 1180px) {
+  .t-top-links {
+    display: none;
   }
 }
 

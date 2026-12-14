@@ -61,7 +61,9 @@ export type NavIconName =
   | "expand"
   | "collapse"
   | "download"
-  | "compare";
+  | "compare"
+  | "markets"
+  | "more";
 
 export function NavIcon({ name, size = 16 }: { name: NavIconName; size?: number }) {
   switch (name) {
@@ -72,6 +74,22 @@ export function NavIcon({ name, size = 16 }: { name: NavIconName; size?: number 
           <rect x="13" y="3" width="8" height="5" rx="2" />
           <rect x="13" y="10" width="8" height="11" rx="2" />
           <rect x="3" y="13" width="8" height="8" rx="2" />
+        </svg>
+      );
+    case "markets":
+      return (
+        <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M3 17l5-5 4 3 7-8" />
+          <path d="M16 7h3v3" />
+          <path d="M3 20h18" />
+        </svg>
+      );
+    case "more":
+      return (
+        <svg viewBox="0 0 24 24" width={size} height={size} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <circle cx="6" cy="12" r="1.5" />
+          <circle cx="12" cy="12" r="1.5" />
+          <circle cx="18" cy="12" r="1.5" />
         </svg>
       );
     case "heatmap":

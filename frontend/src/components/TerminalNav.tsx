@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { INDICES } from "../data/universe";
 import { useClock } from "../hooks/useClock";
 import { apiGet } from "../hooks/useMarketSocket";
@@ -158,40 +159,59 @@ export function TerminalFeedPill({
   );
 }
 
+export const FEATURE_IPO =
+  ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FEATURE_IPO ?? "") === "true";
+
 interface NavGroup {
   heading: string;
-  items: { id: WorkspaceView; label: string; short: string; icon: NavIconName }[];
+  items: { id: WorkspaceView; to: string; label: string; short: string; icon: NavIconName }[];
 }
 
 const NAV_GROUPS: NavGroup[] = [
   {
     heading: "MARKET",
     items: [
-      { id: "overview", label: "Overview", short: "Overview", icon: "overview" },
-      { id: "heatmap", label: "Sector Heatmap", short: "Heatmap", icon: "heatmap" },
+      { id: "overview", to: "/", label: "Overview", short: "Home", icon: "overview" },
+      { id: "markets", to: "/markets", label: "Markets", short: "Markets", icon: "markets" },
+      { id: "heatmap", to: "/heatmap", label: "Sector Heatmap", short: "Heatmap", icon: "heatmap" },
     ],
   },
   {
     heading: "DISCOVER",
     items: [
-      { id: "screener", label: "Stock Screener", short: "Screener", icon: "screener" },
-      { id: "workbench", label: "Stock Workbench", short: "Research", icon: "workbench" },
+      { id: "screener", to: "/screener", label: "Stock Screener", short: "Screener", icon: "screener" },
+      { id: "workbench", to: "/charts", label: "Stock Charts", short: "Charts", icon: "workbench" },
+      ...(FEATURE_IPO ? [{ id: "ipo" as const, to: "/ipo", label: "IPO Centre", short: "IPO", icon: "research" as const }] : []),
     ],
   },
   {
     heading: "ANALYSE",
     items: [
-      { id: "research", label: "Backtest & Signals", short: "Backtest", icon: "research" },
-      { id: "portfolio", label: "Paper Portfolio", short: "Portfolio", icon: "portfolio" },
+      { id: "research", to: "/research", label: "Backtest & Signals", short: "Backtest", icon: "research" },
+      { id: "portfolio", to: "/portfolio", label: "Paper Portfolio", short: "Portfolio", icon: "portfolio" },
     ],
   },
   {
     heading: "SYSTEM",
-    items: [{ id: "about", label: "Data Health & Settings", short: "System", icon: "about" }],
+    items: [{ id: "about", to: "/about", label: "Data Health & About", short: "System", icon: "about" }],
   },
 ];
 
-const MOBILE_ITEMS = NAV_GROUPS.flatMap((g) => g.items).slice(0, 6);
+const TOP_NAV_LINKS: { id: WorkspaceView; to: string; label: string }[] = [
+  { id: "markets", to: "/markets", label: "Markets" },
+  { id: "heatmap", to: "/heatmap", label: "Heatmap" },
+  { id: "screener", to: "/screener", label: "Screener" },
+  { id: "workbench", to: "/charts", label: "Charts" },
+  { id: "portfolio", to: "/portfolio", label: "Portfolio" },
+  ...(FEATURE_IPO ? [{ id: "ipo" as const, to: "/ipo", label: "IPO" }] : []),
+];
+
+const MOBILE_PRIMARY: { id: WorkspaceView; to: string; label: string; icon: NavIconName }[] = [
+  { id: "overview", to: "/", label: "Home", icon: "overview" },
+  { id: "markets", to: "/markets", label: "Markets", icon: "markets" },
+  { id: "heatmap", to: "/heatmap", label: "Heatmap", icon: "heatmap" },
+  { id: "screener", to: "/screener", label: "Screener", icon: "screener" },
+];
 
 export function TopCommandBar({
   quotes,
@@ -239,6 +259,24 @@ export function TopCommandBar({
   onSubmitLookup: () => void;
 }) {
   const [lookupOpen, setLookupOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onDoc);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDoc);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [moreOpen]);
   const now = useClock();
 
   const handleLookupSubmit = (e: React.FormEvent) => {
@@ -299,6 +337,52 @@ export function TopCommandBar({
               }}
             />
           </div>
+          <nav className="t-top-links" aria-label="Primary sections">
+            {TOP_NAV_LINKS.map((item) => {
+              const active = view === item.id;
+              return (
+                <Link
+                  key={item.id}
+                  to={item.to}
+                  className={`t-top-link ${active ? "t-top-link-on" : ""}`}
+                  aria-current={active ? "page" : undefined}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+            <div ref={moreRef} className="t-more-anchor">
+              <button
+                type="button"
+                className={`t-top-link ${view === "overview" || view === "research" || view === "about" ? "t-top-link-on" : ""}`}
+                aria-expanded={moreOpen}
+                aria-haspopup="menu"
+                onClick={() => setMoreOpen((v) => !v)}
+              >
+                More
+              </button>
+              {moreOpen && (
+                <div className="t-more-menu" role="menu" aria-label="More sections">
+                  <Link to="/" role="menuitem" onClick={() => setMoreOpen(false)}>
+                    Overview
+                  </Link>
+                  <Link to="/research" role="menuitem" onClick={() => setMoreOpen(false)}>
+                    Backtest &amp; Signals
+                  </Link>
+                  <Link to="/about" role="menuitem" onClick={() => setMoreOpen(false)}>
+                    About &amp; Data Health
+                  </Link>
+                  <Link to="/team" role="menuitem" onClick={() => setMoreOpen(false)}>
+                    Team
+                  </Link>
+                  <Link to="/privacy" role="menuitem" onClick={() => setMoreOpen(false)}>
+                    Privacy &amp; Terms
+                  </Link>
+                </div>
+              )}
+            </div>
+          </nav>
+
           <button
             type="button"
             className="t-search-trigger"
@@ -403,6 +487,7 @@ export function TerminalSidebar({
   selectedSymbol: string | null;
   onSelectStock: (symbol: string) => void;
 }) {
+  const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   return (
     <>
       <aside className={`t-sidebar ${collapsed ? "t-sidebar-collapsed" : ""}`} aria-label="Workspace navigation">
@@ -486,21 +571,60 @@ export function TerminalSidebar({
       </aside>
 
       <nav className="t-mobile-dock" aria-label="Mobile workspace navigation">
-        {MOBILE_ITEMS.map((item) => {
+        {MOBILE_PRIMARY.map((item) => {
           const active = view === item.id;
           return (
-            <button
+            <Link
               key={item.id}
-              type="button"
+              to={item.to}
               className={`t-mobile-dock-btn ${active ? "t-mobile-dock-on" : ""}`}
-              onClick={() => setView(item.id)}
               aria-current={active ? "page" : undefined}
+              onClick={() => setMobileMoreOpen(false)}
             >
               <NavIcon name={item.icon} size={16} />
-              <span>{item.short}</span>
-            </button>
+              <span>{item.label}</span>
+            </Link>
           );
         })}
+        <div className="t-mobile-more-wrap">
+          <button
+            type="button"
+            className={`t-mobile-dock-btn ${mobileMoreOpen || view === "workbench" || view === "portfolio" || view === "research" || view === "about" || view === "ipo" ? "t-mobile-dock-on" : ""}`}
+            aria-expanded={mobileMoreOpen}
+            aria-haspopup="menu"
+            onClick={() => setMobileMoreOpen((v) => !v)}
+          >
+            <NavIcon name="more" size={16} />
+            <span>More</span>
+          </button>
+          {mobileMoreOpen && (
+            <div className="t-mobile-more-sheet" role="menu" aria-label="More workspaces">
+              <Link to="/charts" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                Charts
+              </Link>
+              <Link to="/portfolio" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                Portfolio
+              </Link>
+              <Link to="/research" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                Backtest &amp; Signals
+              </Link>
+              {FEATURE_IPO && (
+                <Link to="/ipo" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                  IPO Centre
+                </Link>
+              )}
+              <Link to="/about" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                About &amp; Data Health
+              </Link>
+              <Link to="/team" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                Team
+              </Link>
+              <Link to="/privacy" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                Privacy
+              </Link>
+            </div>
+          )}
+        </div>
       </nav>
     </>
   );

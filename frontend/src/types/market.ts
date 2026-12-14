@@ -190,7 +190,7 @@ export type ConnStatus = "connecting" | "live" | "offline";
 export type SortKey = "default" | "gainers" | "losers" | "score" | "turnover" | "price" | "name";
 export type ViewMode = "board" | "list" | "heatmap";
 export type SignalFilter = "all" | "watch" | "growth" | "sell";
-export type WorkspaceView = "overview" | "heatmap" | "workbench" | "screener" | "portfolio" | "research" | "about";
+export type WorkspaceView = "overview" | "markets" | "heatmap" | "workbench" | "screener" | "portfolio" | "research" | "about" | "ipo";
 export type ThemeMode = "dark" | "light";
 
 export type Verdict = "STRONG BUY" | "ACCUMULATE" | "HOLD" | "SELL / BOOK PROFIT";
