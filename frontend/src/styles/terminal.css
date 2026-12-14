@@ -2539,3 +2539,212 @@
     gap: 2px;
   }
 }
+
+/* ============================================================================
+   MOBILE OPTIMISATION (< 768px)
+   Ensures all buttons, charts, heatmaps, and toolbars fit cleanly with 40px+
+   touch targets and zero right-edge clipping.
+   ============================================================================ */
+@media (max-width: 767px) {
+  .t-ribbon {
+    padding: 0 12px;
+    gap: 8px;
+  }
+
+  .t-tape {
+    flex: 1 1 auto;
+    min-width: 0;
+    mask-image: linear-gradient(90deg, #000 88%, transparent);
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent);
+  }
+
+  .t-feed-pill {
+    flex-shrink: 0;
+    max-width: 56vw;
+    font-size: 11px;
+    padding: 3px 8px;
+  }
+
+  .t-cmd-row {
+    padding: 6px 14px;
+    min-height: 54px;
+  }
+
+  .ui-page-head,
+  .ov-panel-head,
+  .ui-sec-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .ui-page-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .ui-btn,
+  .btn {
+    min-height: 40px;
+  }
+
+  .sd-welcome-actions {
+    width: 100%;
+  }
+
+  .sd-welcome-actions .ui-btn {
+    flex: 1 1 140px;
+    min-height: 44px;
+  }
+
+  /* Charts mobile toolbar & stage */
+  .wb-topbar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+
+  .wb-switcher,
+  .wb-switcher input {
+    width: 100%;
+  }
+
+  .wb-head-actions {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .wb-head-actions .btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .ov-chart-tools,
+  .chart-style-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .ov-chart-tools .seg,
+  .chart-style-bar .seg {
+    flex-wrap: wrap;
+    max-width: 100%;
+  }
+
+  .ov-chart-tools .seg button,
+  .chart-style-bar .seg button,
+  .chart-style-bar .btn,
+  .ov-chart-tools .btn {
+    min-height: 36px;
+    padding: 5px 10px;
+    font-size: 12px;
+  }
+
+  .ov-chart-tools .select-wrap {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .wb-chart-card .chart-stage {
+    min-height: 300px;
+    height: 320px;
+  }
+
+  .wb-trade-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .wb-trade-btns .btn {
+    flex: 1 1 120px;
+  }
+
+  /* Heatmap mobile compact controls & full-width tooltip */
+  .hm-bar {
+    padding: 12px;
+    gap: 10px;
+  }
+
+  .hm-controls-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    width: 100%;
+  }
+
+  .hm-controls-row .ui-seg {
+    grid-column: 1 / -1;
+    width: 100%;
+  }
+
+  .hm-controls-row .ui-seg-btn {
+    flex: 1;
+    min-height: 38px;
+  }
+
+  .hm-controls-row .select-wrap {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+    padding: 6px 10px;
+    min-width: 0;
+    width: 100%;
+  }
+
+  .hm-controls-row .select-wrap select {
+    min-width: 0;
+    width: 100%;
+    min-height: 36px;
+    font-size: 12.5px;
+  }
+
+  .hm-counts {
+    gap: 6px;
+  }
+
+  .hm-count-pill {
+    padding: 3px 8px;
+    font-size: 11px;
+  }
+
+  .hm-legend {
+    gap: 6px 10px;
+    font-size: 11px;
+    padding-top: 2px;
+  }
+
+  .hm-stage {
+    height: 440px !important;
+  }
+
+  .hm-tooltip {
+    left: 8px !important;
+    right: 8px !important;
+    width: auto !important;
+    max-width: none !important;
+  }
+
+  /* Markets swipeable index strip */
+  .mk-idx-grid {
+    grid-auto-columns: 78%;
+    padding-right: 16px;
+  }
+
+  /* Trust / About tabs wrap cleanly */
+  .ui-tabs {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .ui-tab {
+    min-height: 38px;
+  }
+}

@@ -1,6 +1,6 @@
 # SignalDesk — Phase P9 Final Contact Sheet
 
-Generated: 2026-12-14T11:54:25.201Z
+Generated: 2026-12-14T12:43:40.708Z
 Screenshots captured: 24 (12 routes × 1440px & 390px)
 
 | Route | Width | Overflow | H1 | Errors | Screenshot |

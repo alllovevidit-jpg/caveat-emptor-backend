@@ -779,18 +779,24 @@ export const PriceChart = memo(function PriceChart({
       // Top-left OHLCV + SMA legend bar (never covers candles)
       if (ohlcPts.length >= 2) {
         const activeBar = ohlcPts[ohlcPts.length - 1];
+        const compactBar = w < 480;
         ctx.save();
-        ctx.font = "600 12px Inter, system-ui, sans-serif";
+        ctx.font = compactBar ? "600 11px Inter, system-ui, sans-serif" : "600 12px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
         ctx.textBaseline = "top";
         const barCol = activeBar.close >= activeBar.open ? pal.up : pal.down;
         ctx.fillStyle = barCol;
-        const ohlcLine = `O ${fmtNum(activeBar.open, 1)}   H ${fmtNum(activeBar.high, 1)}   L ${fmtNum(activeBar.low, 1)}   C ${fmtNum(activeBar.close, 1)}`;
+        const dec = compactBar ? 0 : 1;
+        const gap = compactBar ? " " : "   ";
+        const ohlcLine = `O ${fmtNum(activeBar.open, dec)}${gap}H ${fmtNum(activeBar.high, dec)}${gap}L ${fmtNum(activeBar.low, dec)}${gap}C ${fmtNum(activeBar.close, dec)}`;
         ctx.fillText(ohlcLine, padL + 4, 4);
-        if (sma20Level || sma50Level) {
+        if ((sma20Level || sma50Level) && !compactBar) {
           const wOhlc = ctx.measureText(ohlcLine).width;
-          ctx.fillStyle = pal.accent;
-          if (sma20Level) ctx.fillText(`SMA20 ${fmtNum(sma20Level, 1)}`, padL + wOhlc + 18, 4);
+          const smaText = sma20Level ? `SMA20 ${fmtNum(sma20Level, 1)}` : "";
+          if (smaText && padL + wOhlc + 18 + ctx.measureText(smaText).width <= w - padR) {
+            ctx.fillStyle = pal.accent;
+            ctx.fillText(smaText, padL + wOhlc + 18, 4);
+          }
         }
         ctx.restore();
       }
