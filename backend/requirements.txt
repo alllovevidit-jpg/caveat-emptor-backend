@@ -2,5 +2,5 @@ fastapi
 uvicorn[standard]
 websockets
 requests
-httpx
+httpx[http2]
 yfinance>=0.2.37

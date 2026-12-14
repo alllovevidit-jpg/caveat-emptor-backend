@@ -66,6 +66,11 @@ class StateStore:
                     );
                     CREATE INDEX IF NOT EXISTS idx_ohlcv_v2_lookup
                         ON ohlcv_candles_v2 (symbol, exchange, timeframe, candle_timestamp DESC);
+                    CREATE TABLE IF NOT EXISTS analytics_snapshots (
+                        symbol TEXT PRIMARY KEY,
+                        payload TEXT NOT NULL,
+                        updated_at REAL NOT NULL
+                    );
                     """
                 )
                 conn.commit()
@@ -117,6 +122,55 @@ class StateStore:
                 tick = json.loads(raw)
                 if isinstance(tick, dict) and float(tick.get("ltp") or 0) > 0:
                     out[str(sym)] = tick
+            except (ValueError, TypeError):
+                continue
+        return out
+
+    def save_analytics(self, analytics: Dict[str, Dict[str, Any]]) -> int:
+        if not analytics:
+            return 0
+        now = time.time()
+        rows = [
+            (str(sym), json.dumps(item, separators=(",", ":")), now)
+            for sym, item in analytics.items()
+            if isinstance(item, dict)
+        ]
+        if not rows:
+            return 0
+        with self._lock:
+            try:
+                conn = self._connect()
+                conn.executemany(
+                    """
+                    INSERT INTO analytics_snapshots (symbol, payload, updated_at)
+                    VALUES (?, ?, ?)
+                    ON CONFLICT(symbol) DO UPDATE SET
+                        payload = excluded.payload,
+                        updated_at = excluded.updated_at
+                    """,
+                    rows,
+                )
+                conn.commit()
+                return len(rows)
+            except sqlite3.Error as exc:
+                log.warning("StateStore save_analytics failed: %s", exc)
+                return 0
+
+    def load_analytics(self) -> Dict[str, Dict[str, Any]]:
+        out: Dict[str, Dict[str, Any]] = {}
+        with self._lock:
+            try:
+                conn = self._connect()
+                cur = conn.execute("SELECT symbol, payload FROM analytics_snapshots")
+                rows = cur.fetchall()
+            except sqlite3.Error as exc:
+                log.warning("StateStore load_analytics failed: %s", exc)
+                return {}
+        for sym, raw in rows:
+            try:
+                item = json.loads(raw)
+                if isinstance(item, dict):
+                    out[str(sym)] = item
             except (ValueError, TypeError):
                 continue
         return out

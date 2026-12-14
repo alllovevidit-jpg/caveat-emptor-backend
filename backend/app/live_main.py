@@ -348,6 +348,25 @@ class MarketHub:
             log.info("StateStore restored %d cached quotes marked %s", restored, boot_status)
         return restored
 
+    def restore_analytics_from_store(self, store: "StateStore") -> int:
+        """Load last persisted analytics snapshot on boot so charts/signals survive restarts."""
+        try:
+            cached = store.load_analytics()
+        except Exception as exc:  # noqa: BLE001
+            log.warning("StateStore analytics warm-restart skipped: %s", exc)
+            return 0
+        if not cached:
+            return 0
+        restored = 0
+        for sym, item in cached.items():
+            if sym not in self.analytics:
+                self.analytics[sym] = item
+                restored += 1
+        if restored:
+            self.analytics_updated_at = self.analytics_updated_at or time.time()
+            log.info("StateStore restored %d cached analytics entries", restored)
+        return restored
+
     def _session_start_epoch(self) -> float:
         now_ist = datetime.now(IST)
         return datetime(now_ist.year, now_ist.month, now_ist.day, 9, 0, 0, tzinfo=IST).timestamp()
@@ -1085,11 +1104,12 @@ async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> N
                 log.exception("Fyers restart attempt failed")
 
         just_closed = was_open is True and not now_open
+        closed_interval = max(POLL_CLOSED_SECONDS, 3600.0)
         should_poll = (
             now_open
             or just_closed
             or len(hub.latest) < 20
-            or (time.time() - last_closed_poll >= max(POLL_CLOSED_SECONDS, 1800.0))
+            or (time.time() - last_closed_poll >= closed_interval)
         )
         if should_poll:
             try:
@@ -1106,10 +1126,10 @@ async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> N
             sleep_for = hub.active_poll_interval()
         else:
             until_open = session.seconds_until_open
-            if until_open is not None and until_open <= POLL_CLOSED_SECONDS:
+            if until_open is not None and until_open <= closed_interval:
                 sleep_for = max(1.0, float(until_open) + 0.5)
             else:
-                sleep_for = POLL_CLOSED_SECONDS
+                sleep_for = closed_interval
         await asyncio.sleep(sleep_for)
 
 
@@ -1209,6 +1229,7 @@ async def analytics_loop() -> None:
                 seed_closed_market_quotes()
                 failed_symbols.update(set(batch) - set(data))
             if total:
+                state_store.save_analytics(dict(hub.analytics))
                 if full_refresh:
                     hub.analytics_updated_at = time.time()
             missing = set(STOCK_KEYS_FOR_HISTORY) - set(hub.analytics)
@@ -1418,10 +1439,96 @@ def _acquire_poller_lock() -> Optional[Any]:
 # App wiring
 # --------------------------------------------------------------------------- #
 
+STATIC_EOD_STATE: Dict[str, Any] = {
+    "loaded": False,
+    "loaded_at": None,
+    "symbols": 0,
+    "path": "",
+    "error": None,
+}
+
+
+def load_static_eod_snapshot(target_hub: MarketHub) -> int:
+    """Hydrate missing quotes/analytics from static Phase D2 snapshot.json on ephemeral cloud boots."""
+    env_path = os.getenv("SIGNALDESK_STATIC_SNAPSHOT_PATH", "").strip()
+    candidates = [env_path] if env_path else [
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", "frontend", "public", "data", "snapshot.json")),
+        os.path.abspath(os.path.join(os.path.dirname(__file__), "static_snapshot.json")),
+    ]
+    snap_path = next((p for p in candidates if p and os.path.isfile(p)), "")
+    if not snap_path:
+        return 0
+    try:
+        with open(snap_path, "r", encoding="utf-8") as fh:
+            payload = json.load(fh)
+    except Exception as exc:  # noqa: BLE001
+        STATIC_EOD_STATE["error"] = exc.__class__.__name__
+        log.warning("Failed to load static EOD snapshot %s: %s", snap_path, exc)
+        return 0
+
+    symbols_map = payload.get("symbols") if isinstance(payload, dict) and isinstance(payload.get("symbols"), dict) else (
+        payload if isinstance(payload, dict) else {}
+    )
+    if not symbols_map:
+        return 0
+
+    boot_status = "STALE" if is_market_open() else "MARKET_CLOSED"
+    loaded = 0
+    for sym, entry in symbols_map.items():
+        if not isinstance(entry, dict):
+            continue
+        key = sym if (sym.endswith(".NS") or sym.endswith(".BO") or sym in INDEX_KEY_TO_FYERS) else f"{sym}.NS"
+        close = num(entry.get("close") or entry.get("ltp"))
+        prev = num(entry.get("prevClose") or entry.get("pc")) or close
+        if close <= 0:
+            continue
+        if key not in target_hub.latest:
+            tick = make_tick(
+                key,
+                close,
+                prev,
+                None,
+                None,
+                num(entry.get("open")) or prev,
+                num(entry.get("high")) or close,
+                num(entry.get("low")) or close,
+                num(entry.get("volume")),
+                float(entry.get("ts") or 0.0),
+            )
+            if tick is not None:
+                tick["dc"] = True
+                tick["src"] = "nse_eod"
+                tick["freshness_status"] = boot_status
+                if num(entry.get("h52")) > 0:
+                    tick["y52h"] = num(entry.get("h52"))
+                if num(entry.get("l52")) > 0:
+                    tick["y52l"] = num(entry.get("l52"))
+                target_hub.seq += 1
+                tick["seq"] = target_hub.seq
+                target_hub.latest[key] = tick
+                loaded += 1
+        if key not in target_hub.analytics and any(entry.get(k) is not None for k in ("sma20", "sma50", "rsi14", "atr14")):
+            target_hub.analytics[key] = {
+                "r": entry.get("rsi14"),
+                "s20": entry.get("sma20"),
+                "s50": entry.get("sma50"),
+                "atr": entry.get("atr14"),
+                "h": entry.get("h52"),
+                "l": entry.get("l52"),
+                "hist": entry.get("hist") or [],
+            }
+    if loaded:
+        STATIC_EOD_STATE.update({"loaded": True, "loaded_at": time.time(), "symbols": loaded, "path": snap_path, "error": None})
+        log.info("Loaded %d static EOD quotes from %s", loaded, snap_path)
+    return loaded
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     loop = asyncio.get_running_loop()
     hub.restore_from_store(state_store)
+    hub.restore_analytics_from_store(state_store)
+    load_static_eod_snapshot(hub)
     lock_handle = _acquire_poller_lock()
     hub.is_poller_leader = lock_handle is not False
     if not hub.is_poller_leader:
@@ -1482,6 +1589,11 @@ async def lifespan(_: FastAPI):
                 state_store.save_quotes(dict(hub.latest))
             except Exception as exc:  # noqa: BLE001
                 log.warning("Shutdown quote flush failed: %s", exc)
+        if hub.analytics:
+            try:
+                state_store.save_analytics(dict(hub.analytics))
+            except Exception as exc:  # noqa: BLE001
+                log.warning("Shutdown analytics flush failed: %s", exc)
         state_store.close()
         if lock_handle and lock_handle is not True:
             try:
@@ -1587,6 +1699,42 @@ async def health(response: Response) -> Dict[str, Any]:
 async def market_status() -> Dict[str, Any]:
     """Detailed market-data pipeline status and freshness diagnostics."""
     return _pipeline_health_payload()
+
+
+@app.get("/api/v1/health/data")
+async def data_health() -> Dict[str, Any]:
+    """Per-provider health metrics: state (ok|degraded|blocked), last success, error code, request counts, coverage."""
+    fyers_state = (
+        "blocked"
+        if hub.fyers_token_rejected
+        else "ok"
+        if hub.fyers_healthy()
+        else "degraded"
+    )
+    fyers_info = {
+        "state": fyers_state,
+        "last_success_time": hub.fyers_last_tick or None,
+        "last_error_code": "TOKEN_REJECTED" if hub.fyers_token_rejected else (None if hub.fyers_healthy() else "NOT_CONFIGURED" if not hub.fyers_configured else "DISCONNECTED"),
+        "request_counts": {"total": 1 if hub.fyers_configured else 0, "failed": 1 if hub.fyers_token_rejected else 0},
+        "symbols_covered": sum(1 for t in hub.latest.values() if t.get("src") == "fyers"),
+    }
+    return {
+        "providers": {
+            "fyers": fyers_info,
+            "nse": nse.health_dict(),
+            "yahoo": yahoo.health_dict(),
+            "static_eod": {
+                "state": "ok" if STATIC_EOD_STATE["loaded"] else "degraded",
+                "last_success_time": STATIC_EOD_STATE["loaded_at"],
+                "last_error_code": STATIC_EOD_STATE["error"],
+                "request_counts": {"total": 1 if STATIC_EOD_STATE["path"] else 0, "failed": 1 if STATIC_EOD_STATE["error"] else 0},
+                "symbols_covered": STATIC_EOD_STATE["symbols"],
+            },
+        },
+        "market_open": is_market_open(),
+        "symbols_with_data": len(hub.latest),
+        "symbols_with_analytics": len(hub.analytics),
+    }
 
 
 @app.get("/diagnostics", dependencies=[Depends(require_key)])
