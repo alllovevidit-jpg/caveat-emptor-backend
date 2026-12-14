@@ -4,9 +4,9 @@ import { Link } from "react-router-dom";
 import { INDICES } from "../data/universe";
 import { useClock } from "../hooks/useClock";
 import { apiGet } from "../hooks/useMarketSocket";
-import { ago, dirClass, dirOf, fmtDirPct, fmtINR, istTimestamp, tickerOf } from "../lib/format";
+import { ago, dirClass, dirOf, fmtDirPct, fmtINR, istTimestamp } from "../lib/format";
 import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
-import type { ConnStatus, DataHealthResponse, FeedState, Quote, Row, ThemeMode, WorkspaceView } from "../types/market";
+import type { ConnStatus, DataHealthResponse, FeedState, Quote, ThemeMode, WorkspaceView } from "../types/market";
 import { BrandLogo, NavIcon, type NavIconName } from "./BrandPrimitives";
 
 export function TerminalFeedPill({
@@ -162,55 +162,28 @@ export function TerminalFeedPill({
 export const FEATURE_IPO =
   ((import.meta as unknown as { env?: Record<string, string | undefined> }).env?.VITE_FEATURE_IPO ?? "") === "true";
 
-interface NavGroup {
-  heading: string;
-  items: { id: WorkspaceView; to: string; label: string; short: string; icon: NavIconName }[];
-}
-
-const NAV_GROUPS: NavGroup[] = [
-  {
-    heading: "MARKET",
-    items: [
-      { id: "overview", to: "/", label: "Overview", short: "Home", icon: "overview" },
-      { id: "markets", to: "/markets", label: "Markets", short: "Markets", icon: "markets" },
-      { id: "heatmap", to: "/heatmap", label: "Sector Heatmap", short: "Heatmap", icon: "heatmap" },
-    ],
-  },
-  {
-    heading: "DISCOVER",
-    items: [
-      { id: "screener", to: "/screener", label: "Stock Screener", short: "Screener", icon: "screener" },
-      { id: "workbench", to: "/charts", label: "Stock Charts", short: "Charts", icon: "workbench" },
-      ...(FEATURE_IPO ? [{ id: "ipo" as const, to: "/ipo", label: "IPO Centre", short: "IPO", icon: "research" as const }] : []),
-    ],
-  },
-  {
-    heading: "ANALYSE",
-    items: [
-      { id: "research", to: "/research", label: "Backtest & Signals", short: "Backtest", icon: "research" },
-      { id: "portfolio", to: "/portfolio", label: "Paper Portfolio", short: "Portfolio", icon: "portfolio" },
-    ],
-  },
-  {
-    heading: "SYSTEM",
-    items: [{ id: "about", to: "/about", label: "Data Health & About", short: "System", icon: "about" }],
-  },
-];
-
 const TOP_NAV_LINKS: { id: WorkspaceView; to: string; label: string }[] = [
-  { id: "markets", to: "/markets", label: "Markets" },
+  { id: "movers", to: "/top-movers", label: "Top Movers" },
   { id: "heatmap", to: "/heatmap", label: "Heatmap" },
   { id: "screener", to: "/screener", label: "Screener" },
   { id: "workbench", to: "/charts", label: "Charts" },
-  { id: "portfolio", to: "/portfolio", label: "Portfolio" },
   ...(FEATURE_IPO ? [{ id: "ipo" as const, to: "/ipo", label: "IPO" }] : []),
+];
+
+const MARKETS_MEGA_ITEMS: { to: string; title: string; desc: string }[] = [
+  { to: "/markets", title: "Overview", desc: "Session summary, benchmark indices, and market pulse." },
+  { to: "/markets#indices", title: "Indices", desc: "Nifty 50, Sensex, Bank Nifty, Fin Nifty, Midcap, IT & VIX." },
+  { to: "/markets#breadth", title: "Market breadth", desc: "Advancers, decliners, A/D ratio, and near-52W extremes." },
+  { to: "/markets#commodities", title: "Commodities & FX", desc: "Gold, Silver, Crude Oil, Natural Gas, Copper, and USD/INR." },
+  { to: "/markets#fno", title: "F&O open interest", desc: "End-of-day NIFTY and BANKNIFTY call/put OI and PCR." },
+  { to: "/news", title: "Market news", desc: "Headlines from Google News for Indian equities and indices." },
 ];
 
 const MOBILE_PRIMARY: { id: WorkspaceView; to: string; label: string; icon: NavIconName }[] = [
   { id: "overview", to: "/", label: "Home", icon: "overview" },
   { id: "markets", to: "/markets", label: "Markets", icon: "markets" },
   { id: "heatmap", to: "/heatmap", label: "Heatmap", icon: "heatmap" },
-  { id: "screener", to: "/screener", label: "Screener", icon: "screener" },
+  { id: "movers", to: "/top-movers", label: "Movers", icon: "screener" },
 ];
 
 export function TopCommandBar({
@@ -229,6 +202,8 @@ export function TopCommandBar({
   onOpenPalette,
   onOpenHelp,
   onOpenPortfolio,
+  onOpenWatchlist,
+  watchCount,
   holdingsCount,
   lookupInput,
   setLookupInput,
@@ -251,6 +226,8 @@ export function TopCommandBar({
   onOpenPalette: () => void;
   onOpenHelp: () => void;
   onOpenPortfolio: () => void;
+  onOpenWatchlist: () => void;
+  watchCount: number;
   holdingsCount: number;
   lookupInput: string;
   setLookupInput: (val: string) => void;
@@ -260,15 +237,22 @@ export function TopCommandBar({
 }) {
   const [lookupOpen, setLookupOpen] = useState(false);
   const [moreOpen, setMoreOpen] = useState(false);
+  const [marketsOpen, setMarketsOpen] = useState(false);
   const moreRef = useRef<HTMLDivElement>(null);
+  const marketsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!moreOpen) return;
+    if (!moreOpen && !marketsOpen) return;
     const onDoc = (e: MouseEvent) => {
-      if (moreRef.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
+      const target = e.target as Node;
+      if (moreOpen && moreRef.current && !moreRef.current.contains(target)) setMoreOpen(false);
+      if (marketsOpen && marketsRef.current && !marketsRef.current.contains(target)) setMarketsOpen(false);
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMoreOpen(false);
+      if (e.key === "Escape") {
+        setMoreOpen(false);
+        setMarketsOpen(false);
+      }
     };
     document.addEventListener("mousedown", onDoc);
     document.addEventListener("keydown", onKey);
@@ -276,7 +260,7 @@ export function TopCommandBar({
       document.removeEventListener("mousedown", onDoc);
       document.removeEventListener("keydown", onKey);
     };
-  }, [moreOpen]);
+  }, [moreOpen, marketsOpen]);
   const now = useClock();
 
   const handleLookupSubmit = (e: React.FormEvent) => {
@@ -328,9 +312,8 @@ export function TopCommandBar({
       {/* Row 2: Command Bar */}
       <div className="t-cmd-row">
         <div className="t-cmd-left">
-          <div className="t-mobile-brand">
+          <div className="t-top-brand">
             <BrandLogo
-              compact
               onClick={(e) => {
                 e.preventDefault();
                 onNavigate("overview");
@@ -338,6 +321,27 @@ export function TopCommandBar({
             />
           </div>
           <nav className="t-top-links" aria-label="Primary sections">
+            <div ref={marketsRef} className="t-more-anchor">
+              <button
+                type="button"
+                className={`t-top-link ${view === "markets" ? "t-top-link-on" : ""}`}
+                aria-expanded={marketsOpen}
+                aria-haspopup="menu"
+                onClick={() => setMarketsOpen((v) => !v)}
+              >
+                Markets ▾
+              </button>
+              {marketsOpen && (
+                <div className="t-mega-menu" role="menu" aria-label="Markets sections">
+                  {MARKETS_MEGA_ITEMS.map((m) => (
+                    <Link key={m.to} to={m.to} role="menuitem" className="t-mega-item" onClick={() => setMarketsOpen(false)}>
+                      <strong>{m.title}</strong>
+                      <span>{m.desc}</span>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
             {TOP_NAV_LINKS.map((item) => {
               const active = view === item.id;
               return (
@@ -359,7 +363,7 @@ export function TopCommandBar({
                 aria-haspopup="menu"
                 onClick={() => setMoreOpen((v) => !v)}
               >
-                More
+                More ▾
               </button>
               {moreOpen && (
                 <div className="t-more-menu" role="menu" aria-label="More sections">
@@ -367,7 +371,10 @@ export function TopCommandBar({
                     Overview
                   </Link>
                   <Link to="/research" role="menuitem" onClick={() => setMoreOpen(false)}>
-                    Backtest &amp; Signals
+                    Signal Evidence
+                  </Link>
+                  <Link to="/about#methodology" role="menuitem" onClick={() => setMoreOpen(false)}>
+                    Methodology
                   </Link>
                   <Link to="/about" role="menuitem" onClick={() => setMoreOpen(false)}>
                     About &amp; Data Health
@@ -378,6 +385,15 @@ export function TopCommandBar({
                   <Link to="/privacy" role="menuitem" onClick={() => setMoreOpen(false)}>
                     Privacy &amp; Terms
                   </Link>
+                  <a
+                    href="https://github.com/alllovevidit-jpg/market-mind-backend"
+                    target="_blank"
+                    rel="noreferrer"
+                    role="menuitem"
+                    onClick={() => setMoreOpen(false)}
+                  >
+                    GitHub ↗
+                  </a>
                 </div>
               )}
             </div>
@@ -391,7 +407,7 @@ export function TopCommandBar({
             title="Search any NIFTY 500 stock or jump to workspace (/ or ⌘K)"
           >
             <NavIcon name="search" size={14} />
-            <span>Search 500 stocks. Press / to focus.</span>
+            <span>Search 500 stocks…</span>
             <kbd>/</kbd>
           </button>
 
@@ -432,6 +448,15 @@ export function TopCommandBar({
         <div className="t-cmd-actions">
           <button
             type="button"
+            className="btn btn-ghost t-ctrl-btn"
+            onClick={onOpenWatchlist}
+            title="Open saved watchlist"
+          >
+            <span>Watchlist</span>
+            {watchCount > 0 && <span className="badge">{watchCount}</span>}
+          </button>
+          <button
+            type="button"
             className="icon-btn"
             onClick={onToggleTheme}
             aria-pressed={theme === "light"}
@@ -447,7 +472,7 @@ export function TopCommandBar({
             aria-pressed={colorBlind}
             title="Colour-blind safe palette (blue/orange)"
           >
-            {colorBlind ? "CB On" : "CB Palette"}
+            {colorBlind ? "Colour-blind: On" : "Colour-blind"}
           </button>
           <button
             type="button"
@@ -470,162 +495,83 @@ export function TopCommandBar({
   );
 }
 
-export function TerminalSidebar({
+export function MobileBottomBar({
   view,
-  setView,
-  collapsed,
-  setCollapsed,
-  watchRows,
-  selectedSymbol,
-  onSelectStock,
+  onOpenWatchlist,
 }: {
   view: WorkspaceView;
-  setView: (v: WorkspaceView) => void;
-  collapsed: boolean;
-  setCollapsed: (v: boolean) => void;
-  watchRows: Row[];
-  selectedSymbol: string | null;
-  onSelectStock: (symbol: string) => void;
+  onOpenWatchlist: () => void;
 }) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
   return (
-    <>
-      <aside className={`t-sidebar ${collapsed ? "t-sidebar-collapsed" : ""}`} aria-label="Workspace navigation">
-        <div className="t-sidebar-brand">
-          <BrandLogo
-            compact={collapsed}
-            onClick={(e) => {
-              e.preventDefault();
-              setView("overview");
-            }}
-          />
-          <button
-            type="button"
-            className="icon-btn t-collapse-btn"
-            onClick={() => setCollapsed(!collapsed)}
-            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+    <nav className="t-mobile-dock" aria-label="Mobile navigation">
+      {MOBILE_PRIMARY.map((item) => {
+        const active = view === item.id;
+        return (
+          <Link
+            key={item.id}
+            to={item.to}
+            className={`t-mobile-dock-btn ${active ? "t-mobile-dock-on" : ""}`}
+            aria-current={active ? "page" : undefined}
+            onClick={() => setMobileMoreOpen(false)}
           >
-            <NavIcon name="collapse" size={15} />
-          </button>
-        </div>
-
-        <nav className="t-sidebar-nav" aria-label="Primary workspace sections">
-          {NAV_GROUPS.map((group) => (
-            <div key={group.heading} className="t-nav-group">
-              {!collapsed && <div className="t-nav-heading">{group.heading}</div>}
-              {group.items.map((item) => {
-                const active = view === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    className={`t-nav-item ${active ? "t-nav-item-active" : ""}`}
-                    onClick={() => setView(item.id)}
-                    aria-current={active ? "page" : undefined}
-                    title={item.label}
-                  >
-                    <NavIcon name={item.icon} size={16} />
-                    {!collapsed && <span>{item.label}</span>}
-                  </button>
-                );
-              })}
-            </div>
-          ))}
-        </nav>
-
-        {!collapsed && (
-          <div className="t-sidebar-watch">
-            <div className="t-watch-head">
-              <span>WATCHLIST ({watchRows.length})</span>
-              <button type="button" className="link small" onClick={() => setView("screener")}>
-                Manage
-              </button>
-            </div>
-            <div className="t-watch-list">
-              {watchRows.slice(0, 10).map((r) => {
-                const d = dirOf(r.pct);
-                return (
-                  <button
-                    key={r.stock.symbol}
-                    type="button"
-                    className={`t-watch-item ${selectedSymbol === r.stock.symbol ? "t-watch-item-on" : ""}`}
-                    onClick={() => onSelectStock(r.stock.symbol)}
-                  >
-                    <span className="t-watch-sym">{tickerOf(r.stock.symbol)}</span>
-                    <span className="t-watch-nums num">
-                      <span>{r.quote ? fmtINR(r.price) : "—"}</span>
-                      <span className={r.quote ? dirClass(d) : "muted"}>{r.quote ? fmtDirPct(r.pct) : "—"}</span>
-                    </span>
-                  </button>
-                );
-              })}
-              {watchRows.length === 0 && (
-                <p className="muted small" style={{ margin: "6px 4px" }}>
-                  Star stocks in Screener to pin live quotes here.
-                </p>
-              )}
-            </div>
+            <NavIcon name={item.icon} size={16} />
+            <span>{item.label}</span>
+          </Link>
+        );
+      })}
+      <div className="t-mobile-more-wrap">
+        <button
+          type="button"
+          className={`t-mobile-dock-btn ${mobileMoreOpen || view === "workbench" || view === "screener" || view === "portfolio" || view === "research" || view === "about" || view === "ipo" ? "t-mobile-dock-on" : ""}`}
+          aria-expanded={mobileMoreOpen}
+          aria-haspopup="menu"
+          onClick={() => setMobileMoreOpen((v) => !v)}
+        >
+          <NavIcon name="more" size={16} />
+          <span>More</span>
+        </button>
+        {mobileMoreOpen && (
+          <div className="t-mobile-more-sheet" role="menu" aria-label="More workspaces">
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setMobileMoreOpen(false);
+                onOpenWatchlist();
+              }}
+            >
+              Watchlist
+            </button>
+            <Link to="/screener" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Screener
+            </Link>
+            <Link to="/charts" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Charts
+            </Link>
+            <Link to="/portfolio" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Portfolio
+            </Link>
+            <Link to="/research" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Signal Evidence
+            </Link>
+            {FEATURE_IPO && (
+              <Link to="/ipo" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+                IPO Centre
+              </Link>
+            )}
+            <Link to="/about" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              About &amp; Data Health
+            </Link>
+            <Link to="/team" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Team
+            </Link>
+            <Link to="/privacy" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Privacy
+            </Link>
           </div>
         )}
-      </aside>
-
-      <nav className="t-mobile-dock" aria-label="Mobile workspace navigation">
-        {MOBILE_PRIMARY.map((item) => {
-          const active = view === item.id;
-          return (
-            <Link
-              key={item.id}
-              to={item.to}
-              className={`t-mobile-dock-btn ${active ? "t-mobile-dock-on" : ""}`}
-              aria-current={active ? "page" : undefined}
-              onClick={() => setMobileMoreOpen(false)}
-            >
-              <NavIcon name={item.icon} size={16} />
-              <span>{item.label}</span>
-            </Link>
-          );
-        })}
-        <div className="t-mobile-more-wrap">
-          <button
-            type="button"
-            className={`t-mobile-dock-btn ${mobileMoreOpen || view === "workbench" || view === "portfolio" || view === "research" || view === "about" || view === "ipo" ? "t-mobile-dock-on" : ""}`}
-            aria-expanded={mobileMoreOpen}
-            aria-haspopup="menu"
-            onClick={() => setMobileMoreOpen((v) => !v)}
-          >
-            <NavIcon name="more" size={16} />
-            <span>More</span>
-          </button>
-          {mobileMoreOpen && (
-            <div className="t-mobile-more-sheet" role="menu" aria-label="More workspaces">
-              <Link to="/charts" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-                Charts
-              </Link>
-              <Link to="/portfolio" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-                Portfolio
-              </Link>
-              <Link to="/research" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-                Backtest &amp; Signals
-              </Link>
-              {FEATURE_IPO && (
-                <Link to="/ipo" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-                  IPO Centre
-                </Link>
-              )}
-              <Link to="/about" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-                About &amp; Data Health
-              </Link>
-              <Link to="/team" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-                Team
-              </Link>
-              <Link to="/privacy" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-                Privacy
-              </Link>
-            </div>
-          )}
-        </div>
-      </nav>
-    </>
+      </div>
+    </nav>
   );
 }

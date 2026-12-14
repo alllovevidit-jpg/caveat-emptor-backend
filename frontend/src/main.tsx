@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "./styles/tokens.css";
 import "./styles/base.css";
+import "./styles/ui.css";
 import "./styles/components.css";
 import "./styles/terminal.css";
 import "./styles/motion.css";

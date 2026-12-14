@@ -9,7 +9,8 @@ import { KeyboardHelpDialog } from "./components/KeyboardHelpDialog";
 import { PanelErrorBoundary } from "./components/PanelErrorBoundary";
 import { StockTable, Tile } from "./components/StockCards";
 import { StockDrawer } from "./components/StockDrawer";
-import { FEATURE_IPO, TerminalSidebar, TopCommandBar } from "./components/TerminalNav";
+import { FEATURE_IPO, MobileBottomBar, TopCommandBar } from "./components/TerminalNav";
+import { WatchlistDrawer } from "./components/WatchlistDrawer";
 import { useGridColumns } from "./hooks/useGridColumns";
 import { WindowedSectorGrid } from "./components/WindowedScreener";
 
@@ -116,6 +117,7 @@ function normalizeRouteSymbol(raw: string): string {
 function routePathFor(next: WorkspaceView, anchor?: string, sym?: string): string {
   if (next === "overview") return anchor ? `/#${anchor}` : "/";
   if (next === "markets") return anchor ? `/markets#${anchor}` : "/markets";
+  if (next === "movers") return "/top-movers";
   if (next === "heatmap") return anchor ? `/heatmap#${anchor}` : "/heatmap";
   if (next === "screener") return anchor ? `/screener#${anchor}` : "/screener";
   if (next === "workbench") return `/charts/${encodeURIComponent(tickerOf(sym || "RELIANCE.NS"))}`;
@@ -146,6 +148,7 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
   const h = hash.replace(/^#/, "").toLowerCase();
 
   if (clean === "/markets") return { workspace: "markets", sym: null, anchor: h };
+  if (clean === "/top-movers") return { workspace: "movers", sym: null, anchor: h };
   if (clean === "/heatmap") {
     return { workspace: "heatmap", sym: null, anchor: h, heatmapIndex: null, heatmapSector: null };
   }
@@ -203,7 +206,7 @@ function SignalDeskApp() {
   const [riskBudget, setRiskBudget] = usePersistentState<number>(LS_RISK, DEFAULT_RISK_BUDGET);
   const [colorBlind, setColorBlind] = usePersistentState<boolean>(LS_COLOR_BLIND, false);
   const [theme, setTheme] = usePersistentState<ThemeMode>(LS_THEME, "dark");
-  const [sidebarCollapsed, setSidebarCollapsed] = usePersistentState<boolean>("marketmind.sidebar.collapsed.v1", false);
+  const [watchlistOpen, setWatchlistOpen] = useState(false);
 
   useEffect(() => {
     document.documentElement.dataset.cb = colorBlind ? "true" : "false";
@@ -843,6 +846,10 @@ function SignalDeskApp() {
         title: `Indian Markets Today — Indices, Breadth & Movers${asOf} | SignalDesk`,
         desc: "Indian market overview with NIFTY indices, advancers/decliners breadth, near-52-week counts, and unusual volume movers.",
       },
+      movers: {
+        title: `Top Movers — SignalDesk${asOf}`,
+        desc: "Session rankings by momentum, day change, volume surge, and 52-week proximity.",
+      },
       heatmap: {
         title: `NIFTY 500 Sector Heatmap${asOf} | SignalDesk`,
         desc: "Interactive squarified treemap of NIFTY 500 stocks grouped by sector with Day %, Volume ratio, and 52W position views.",
@@ -882,20 +889,10 @@ function SignalDeskApp() {
 
   return (
     <div className="app">
-      <div className={`t-shell ${sidebarCollapsed ? "t-shell-collapsed" : ""}`} inert={modalActive || undefined}>
+      <div className="t-shell" inert={modalActive || undefined}>
         <a className="skip-link" href="#main-content">
           Skip to content
         </a>
-
-        <TerminalSidebar
-          view={workspace}
-          setView={navigateWorkspace}
-          collapsed={sidebarCollapsed}
-          setCollapsed={() => setSidebarCollapsed((c) => !c)}
-          watchRows={watchRows}
-          selectedSymbol={workspace === "workbench" ? workbenchSymbol : selected}
-          onSelectStock={(sym) => openWorkbench(sym)}
-        />
 
         <div className="t-main-col">
           <TopCommandBar
@@ -917,6 +914,8 @@ function SignalDeskApp() {
             onOpenPalette={() => setPaletteOpen(true)}
             onOpenHelp={() => setShowHelp(true)}
             onOpenPortfolio={() => setShowPortfolio(true)}
+            onOpenWatchlist={() => setWatchlistOpen(true)}
+            watchCount={watchRows.length}
             holdingsCount={holdings.length}
             lookupInput={lookupInput}
             setLookupInput={setLookupInput}
@@ -1008,6 +1007,27 @@ function SignalDeskApp() {
                     onNavigate={navigateWorkspace}
                   />
                 </Suspense>
+              </PanelErrorBoundary>
+            )}
+
+            {workspace === "movers" && (
+              <PanelErrorBoundary title="Top Movers">
+                <section className="ui-shell">
+                  <header className="ui-page-head">
+                    <div>
+                      <span className="ui-eyebrow">SESSION RANKINGS</span>
+                      <h1 className="ui-page-title">
+                        Top Movers <em>NIFTY 500</em>
+                      </h1>
+                      <p className="ui-page-desc">
+                        Ranked by recent price and volume activity. Not investment advice.
+                      </p>
+                    </div>
+                  </header>
+                  <p className="muted">
+                    Full Top Movers workspace with Momentum, Gainers, Losers, Volume surge, and 52-week tabs arrives in Phase P5. Use Screener boards in the meantime.
+                  </p>
+                </section>
               </PanelErrorBoundary>
             )}
 
@@ -1553,6 +1573,18 @@ function SignalDeskApp() {
           </main>
         </div>
       </div>
+
+      <MobileBottomBar view={workspace} onOpenWatchlist={() => setWatchlistOpen(true)} />
+
+      <WatchlistDrawer
+        open={watchlistOpen}
+        onClose={() => setWatchlistOpen(false)}
+        watchRows={watchRows}
+        analytics={analytics}
+        selectedSymbol={workspace === "workbench" ? workbenchSymbol : selected}
+        onSelectStock={(sym) => openWorkbench(sym)}
+        onToggleStar={toggleWatch}
+      />
 
       <CommandPalette
         open={paletteOpen}
