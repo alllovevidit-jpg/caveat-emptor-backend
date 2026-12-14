@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useDialogFocus } from "../hooks/useMotion";
 import { dirClass, dirOf, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtNum, tickerOf } from "../lib/format";
+import { computePortfolioExposure } from "../lib/portfolioExposure";
 import {
   computeMaxDrawdown,
   computeSharpeRatio,
@@ -286,6 +287,32 @@ export function PortfolioModal({
         {summary.rows.length === 0 ? (
           <div className="empty">No positions yet. Add one above to see live profit and loss, trailing stops and exit guidance.</div>
         ) : (
+          <>
+          {(() => {
+            const exp = computePortfolioExposure(summary.rows, summary.value);
+            return (
+              <section className="pf-exposure" aria-label="Portfolio sector exposure and concentration">
+                <div className="pf-exp-head">
+                  <strong>Sector Exposure &amp; Concentration</strong>
+                  <span className="muted small num">
+                    {exp.diversificationLabel} · Top holding {exp.topStockSymbol ? tickerOf(exp.topStockSymbol) : "—"} (
+                    {exp.topStockWeightPct.toFixed(1)}%) · Top 3: {exp.top3WeightPct.toFixed(1)}%
+                  </span>
+                </div>
+                <div className="pf-exp-bars">
+                  {exp.sectors.slice(0, 6).map((s) => (
+                    <div key={s.sector} className="pf-exp-row">
+                      <span className="pf-exp-sec">{s.sector} ({s.count})</span>
+                      <div className="pf-exp-track">
+                        <div className="pf-exp-fill" style={{ width: `${Math.min(100, s.weightPct)}%` }} />
+                      </div>
+                      <span className="pf-exp-pct num">{s.weightPct.toFixed(1)}%</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            );
+          })()}
           <div className="holds">
             {summary.rows.map((r) => {
               const sig = signals[r.holding.symbol] ?? null;
@@ -328,6 +355,7 @@ export function PortfolioModal({
               );
             })}
           </div>
+          </>
         )}
         <JournalTable journal={journal} />
 

@@ -404,7 +404,7 @@ export const ScreenerBoards = memo(function ScreenerBoards({
         </div>
       ) : (
         <>
-          <div className="sc-table-wrap">
+          <div className="sc-table-wrap sc-desktop-only">
             <table className="sc-table">
               <thead>
                 <tr>
@@ -496,6 +496,66 @@ export const ScreenerBoards = memo(function ScreenerBoards({
                 })}
               </tbody>
             </table>
+          </div>
+
+          <div className="sc-mobile-cards" aria-label="Screener mobile results">
+            {visibleEntries.map((e, idx) => {
+              const { row } = e;
+              const metricStr =
+                board === "momentum"
+                  ? e.momentumScore != null
+                    ? fmtNum(e.momentumScore, 2)
+                    : "—"
+                  : board === "volume"
+                    ? e.volRatio != null
+                      ? `${e.volRatio.toFixed(2)}×`
+                      : "—"
+                    : e.rsScore != null
+                      ? `${e.rsScore >= 0 ? "+" : "−"}${Math.abs(e.rsScore).toFixed(2)} pp`
+                      : "—";
+              return (
+                <button
+                  key={row.stock.symbol}
+                  type="button"
+                  className={`sc-mob-card${selected === row.stock.symbol ? " sc-tr-active" : ""}`}
+                  onClick={() => onOpen(row.stock.symbol)}
+                >
+                  <div className="sc-mob-top">
+                    <div className="sc-mob-id">
+                      <span className="sc-mob-rank num">#{idx + 1}</span>
+                      <div>
+                        <strong>{tickerOf(row.stock.symbol)}</strong>
+                        <span className="sc-co-name">{row.stock.name}</span>
+                      </div>
+                    </div>
+                    <div className="sc-mob-px num">
+                      <strong>{row.price != null ? fmtCurrency(row.price) : "—"}</strong>
+                      <span className={dirClass(dirOf(row.pct ?? NaN))}>
+                        {row.pct != null ? fmtDirPct(row.pct) : "—"}
+                      </span>
+                    </div>
+                  </div>
+                  <div className="sc-mob-metrics num">
+                    <div>
+                      <span>{board === "momentum" ? "Score" : board === "volume" ? "Vol Ratio" : "Rel Str"}</span>
+                      <strong>{metricStr}</strong>
+                    </div>
+                    <div>
+                      <span>Vol/20d</span>
+                      <strong>{e.volRatio != null ? `${e.volRatio.toFixed(1)}×` : "—"}</strong>
+                    </div>
+                    <div>
+                      <span>Volume</span>
+                      <strong>{row.quote?.volume != null ? fmtCompact(row.quote.volume) : "—"}</strong>
+                    </div>
+                    <div>
+                      <span>RSI</span>
+                      <strong>{e.rsi != null ? fmtNum(e.rsi, 0) : "—"}</strong>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
           </div>
 
           {remaining > 0 && (

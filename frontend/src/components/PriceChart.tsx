@@ -6,6 +6,35 @@ import type { Quote } from "../types/market";
 
 export type ChartMode = "live" | "hist";
 export type ChartStyle = "area" | "line" | "candles";
+export type DrawTool = "none" | "trend" | "hline" | "measure";
+
+interface ChartDrawing {
+  id: string;
+  kind: "trend" | "hline" | "measure";
+  t1: number;
+  p1: number;
+  t2?: number;
+  p2?: number;
+}
+
+function loadDrawings(symbolKey: string): ChartDrawing[] {
+  try {
+    const raw = window.localStorage.getItem(`signaldesk.chartDrawings.v1.${symbolKey}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed.slice(0, 20) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveDrawings(symbolKey: string, items: ChartDrawing[]): void {
+  try {
+    window.localStorage.setItem(`signaldesk.chartDrawings.v1.${symbolKey}`, JSON.stringify(items.slice(0, 20)));
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface OhlcPoint {
   time: number;
@@ -71,6 +100,8 @@ export const PriceChart = memo(function PriceChart({
   sma20 = null,
   sma50 = null,
   atr = null,
+  compareSymbol = null,
+  compareHist = [],
   showData = false,
   loading = false,
   error = null,
@@ -92,6 +123,8 @@ export const PriceChart = memo(function PriceChart({
   sma20?: number | null;
   sma50?: number | null;
   atr?: number | null;
+  compareSymbol?: string | null;
+  compareHist?: [number, number][];
   showData?: boolean;
   loading?: boolean;
   error?: string | null;
@@ -113,6 +146,14 @@ export const PriceChart = memo(function PriceChart({
   const [showBb, setShowBb] = useState(false);
   const [showKeyLevels, setShowKeyLevels] = useState(false);
   const [zoomCount, setZoomCount] = useState<number | null>(null);
+  const [drawTool, setDrawTool] = useState<DrawTool>("none");
+  const [pendingAnchor, setPendingAnchor] = useState<{ t: number; p: number } | null>(null);
+  const [drawingsBySym, setDrawingsBySym] = useState<Record<string, ChartDrawing[]>>({});
+  const drawings = useMemo(
+    () => drawingsBySym[symbolKey] ?? loadDrawings(symbolKey),
+    [drawingsBySym, symbolKey],
+  );
+  const boundsRef = useRef<{ padL: number; padR: number; padT: number; ph: number; pw: number; lo: number; hi: number; t0: number; t1: number } | null>(null);
 
   useLayoutEffect(() => {
     stopRef.current = stop;
@@ -328,6 +369,7 @@ export const PriceChart = memo(function PriceChart({
       if (t1 === t0) t1 = t0 + 1;
       const X = (t: number) => padL + ((t - t0) / (t1 - t0)) * pw;
       const Y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * ph;
+      boundsRef.current = { padL, padR, padT, ph, pw, lo, hi, t0, t1 };
 
       // Grid lines (8% white) + 12px secondary axis labels
       ctx.font = "12px 'Inter Variable', system-ui, sans-serif";
@@ -364,6 +406,95 @@ export const PriceChart = memo(function PriceChart({
           ctx.fillRect(x, padT + ph - bh, barW, bh);
         }
         ctx.restore();
+      }
+
+      // Multi-symbol comparison overlay (%-normalized to primary series start)
+      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
+        const compInWindow = compareHist
+          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
+          .filter((p) => p.time >= t0 && p.time <= t1);
+        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
+          const baseComp = compInWindow[0].value;
+          const basePrim = pts[0].value;
+          ctx.save();
+          ctx.strokeStyle = "#ffb84d";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 2]);
+          ctx.beginPath();
+          compInWindow.forEach((cp, idx) => {
+            const x = X(cp.time);
+            const scaled = basePrim * (cp.value / baseComp);
+            const y = Y(scaled);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Client-side drawings (Trendline, H-Line, Measure)
+      if (drawings.length > 0 || pendingAnchor) {
+        ctx.save();
+        for (const dr of drawings) {
+          if (dr.kind === "hline") {
+            const y = Y(dr.p1);
+            if (y < padT || y > padT + ph) continue;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = pal.accent;
+            ctx.font = "600 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
+          } else if (dr.t2 != null && dr.p2 != null) {
+            const x1 = X(dr.t1);
+            const y1 = Y(dr.p1);
+            const x2 = X(dr.t2);
+            const y2 = Y(dr.p2);
+            if (dr.kind === "measure") {
+              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
+              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              const dp = dr.p2 - dr.p1;
+              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
+              ctx.fillStyle = pal.ink;
+              ctx.font = "600 11px Inter, system-ui, sans-serif";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
+            } else {
+              ctx.strokeStyle = "#ffb84d";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.fillStyle = "#ffb84d";
+              for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        if (pendingAnchor) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       } else if (mode === "live" && quote?.volume && quote.volume > 0 && pts.length >= 2) {
         const volH = ph * 0.18;
         ctx.save();
@@ -374,6 +505,95 @@ export const PriceChart = memo(function PriceChart({
           const rel = i === 0 ? 0.5 : Math.min(1, Math.max(0.15, Math.abs(pts[i].value - pts[i - 1].value) / Math.max(0.01, (hi - lo) * 0.08)));
           const bh = volH * rel;
           ctx.fillRect(x, padT + ph - bh, barW, bh);
+        }
+        ctx.restore();
+      }
+
+      // Multi-symbol comparison overlay (%-normalized to primary series start)
+      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
+        const compInWindow = compareHist
+          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
+          .filter((p) => p.time >= t0 && p.time <= t1);
+        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
+          const baseComp = compInWindow[0].value;
+          const basePrim = pts[0].value;
+          ctx.save();
+          ctx.strokeStyle = "#ffb84d";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 2]);
+          ctx.beginPath();
+          compInWindow.forEach((cp, idx) => {
+            const x = X(cp.time);
+            const scaled = basePrim * (cp.value / baseComp);
+            const y = Y(scaled);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Client-side drawings (Trendline, H-Line, Measure)
+      if (drawings.length > 0 || pendingAnchor) {
+        ctx.save();
+        for (const dr of drawings) {
+          if (dr.kind === "hline") {
+            const y = Y(dr.p1);
+            if (y < padT || y > padT + ph) continue;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = pal.accent;
+            ctx.font = "600 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
+          } else if (dr.t2 != null && dr.p2 != null) {
+            const x1 = X(dr.t1);
+            const y1 = Y(dr.p1);
+            const x2 = X(dr.t2);
+            const y2 = Y(dr.p2);
+            if (dr.kind === "measure") {
+              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
+              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              const dp = dr.p2 - dr.p1;
+              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
+              ctx.fillStyle = pal.ink;
+              ctx.font = "600 11px Inter, system-ui, sans-serif";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
+            } else {
+              ctx.strokeStyle = "#ffb84d";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.fillStyle = "#ffb84d";
+              for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        if (pendingAnchor) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
+          ctx.fill();
         }
         ctx.restore();
       }
@@ -389,6 +609,95 @@ export const PriceChart = memo(function PriceChart({
         ctx.moveTo(padL, py);
         ctx.lineTo(w - padR, py);
         ctx.stroke();
+        ctx.restore();
+      }
+
+      // Multi-symbol comparison overlay (%-normalized to primary series start)
+      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
+        const compInWindow = compareHist
+          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
+          .filter((p) => p.time >= t0 && p.time <= t1);
+        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
+          const baseComp = compInWindow[0].value;
+          const basePrim = pts[0].value;
+          ctx.save();
+          ctx.strokeStyle = "#ffb84d";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 2]);
+          ctx.beginPath();
+          compInWindow.forEach((cp, idx) => {
+            const x = X(cp.time);
+            const scaled = basePrim * (cp.value / baseComp);
+            const y = Y(scaled);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Client-side drawings (Trendline, H-Line, Measure)
+      if (drawings.length > 0 || pendingAnchor) {
+        ctx.save();
+        for (const dr of drawings) {
+          if (dr.kind === "hline") {
+            const y = Y(dr.p1);
+            if (y < padT || y > padT + ph) continue;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = pal.accent;
+            ctx.font = "600 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
+          } else if (dr.t2 != null && dr.p2 != null) {
+            const x1 = X(dr.t1);
+            const y1 = Y(dr.p1);
+            const x2 = X(dr.t2);
+            const y2 = Y(dr.p2);
+            if (dr.kind === "measure") {
+              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
+              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              const dp = dr.p2 - dr.p1;
+              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
+              ctx.fillStyle = pal.ink;
+              ctx.font = "600 11px Inter, system-ui, sans-serif";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
+            } else {
+              ctx.strokeStyle = "#ffb84d";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.fillStyle = "#ffb84d";
+              for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        if (pendingAnchor) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       } else if (chartStyle === "candles" && ohlcPts.length >= 2) {
         const candleW = Math.max(2, Math.min(9, (pw / ohlcPts.length) * 0.68));
@@ -413,6 +722,95 @@ export const PriceChart = memo(function PriceChart({
           ctx.fillRect(x - candleW / 2, top, candleW, bodyH);
         }
         ctx.restore();
+      }
+
+      // Multi-symbol comparison overlay (%-normalized to primary series start)
+      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
+        const compInWindow = compareHist
+          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
+          .filter((p) => p.time >= t0 && p.time <= t1);
+        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
+          const baseComp = compInWindow[0].value;
+          const basePrim = pts[0].value;
+          ctx.save();
+          ctx.strokeStyle = "#ffb84d";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 2]);
+          ctx.beginPath();
+          compInWindow.forEach((cp, idx) => {
+            const x = X(cp.time);
+            const scaled = basePrim * (cp.value / baseComp);
+            const y = Y(scaled);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Client-side drawings (Trendline, H-Line, Measure)
+      if (drawings.length > 0 || pendingAnchor) {
+        ctx.save();
+        for (const dr of drawings) {
+          if (dr.kind === "hline") {
+            const y = Y(dr.p1);
+            if (y < padT || y > padT + ph) continue;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = pal.accent;
+            ctx.font = "600 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
+          } else if (dr.t2 != null && dr.p2 != null) {
+            const x1 = X(dr.t1);
+            const y1 = Y(dr.p1);
+            const x2 = X(dr.t2);
+            const y2 = Y(dr.p2);
+            if (dr.kind === "measure") {
+              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
+              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              const dp = dr.p2 - dr.p1;
+              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
+              ctx.fillStyle = pal.ink;
+              ctx.font = "600 11px Inter, system-ui, sans-serif";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
+            } else {
+              ctx.strokeStyle = "#ffb84d";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.fillStyle = "#ffb84d";
+              for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        if (pendingAnchor) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
       } else {
         ctx.save();
         ctx.beginPath();
@@ -435,6 +833,95 @@ export const PriceChart = memo(function PriceChart({
           grad.addColorStop(0, `${pal.accent}2e`);
           grad.addColorStop(1, `${pal.accent}00`);
           ctx.fillStyle = grad;
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Multi-symbol comparison overlay (%-normalized to primary series start)
+      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
+        const compInWindow = compareHist
+          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
+          .filter((p) => p.time >= t0 && p.time <= t1);
+        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
+          const baseComp = compInWindow[0].value;
+          const basePrim = pts[0].value;
+          ctx.save();
+          ctx.strokeStyle = "#ffb84d";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 2]);
+          ctx.beginPath();
+          compInWindow.forEach((cp, idx) => {
+            const x = X(cp.time);
+            const scaled = basePrim * (cp.value / baseComp);
+            const y = Y(scaled);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Client-side drawings (Trendline, H-Line, Measure)
+      if (drawings.length > 0 || pendingAnchor) {
+        ctx.save();
+        for (const dr of drawings) {
+          if (dr.kind === "hline") {
+            const y = Y(dr.p1);
+            if (y < padT || y > padT + ph) continue;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = pal.accent;
+            ctx.font = "600 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
+          } else if (dr.t2 != null && dr.p2 != null) {
+            const x1 = X(dr.t1);
+            const y1 = Y(dr.p1);
+            const x2 = X(dr.t2);
+            const y2 = Y(dr.p2);
+            if (dr.kind === "measure") {
+              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
+              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              const dp = dr.p2 - dr.p1;
+              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
+              ctx.fillStyle = pal.ink;
+              ctx.font = "600 11px Inter, system-ui, sans-serif";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
+            } else {
+              ctx.strokeStyle = "#ffb84d";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.fillStyle = "#ffb84d";
+              for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        if (pendingAnchor) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
@@ -506,6 +993,95 @@ export const PriceChart = memo(function PriceChart({
         ctx.restore();
       }
 
+      // Multi-symbol comparison overlay (%-normalized to primary series start)
+      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
+        const compInWindow = compareHist
+          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
+          .filter((p) => p.time >= t0 && p.time <= t1);
+        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
+          const baseComp = compInWindow[0].value;
+          const basePrim = pts[0].value;
+          ctx.save();
+          ctx.strokeStyle = "#ffb84d";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 2]);
+          ctx.beginPath();
+          compInWindow.forEach((cp, idx) => {
+            const x = X(cp.time);
+            const scaled = basePrim * (cp.value / baseComp);
+            const y = Y(scaled);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Client-side drawings (Trendline, H-Line, Measure)
+      if (drawings.length > 0 || pendingAnchor) {
+        ctx.save();
+        for (const dr of drawings) {
+          if (dr.kind === "hline") {
+            const y = Y(dr.p1);
+            if (y < padT || y > padT + ph) continue;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = pal.accent;
+            ctx.font = "600 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
+          } else if (dr.t2 != null && dr.p2 != null) {
+            const x1 = X(dr.t1);
+            const y1 = Y(dr.p1);
+            const x2 = X(dr.t2);
+            const y2 = Y(dr.p2);
+            if (dr.kind === "measure") {
+              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
+              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              const dp = dr.p2 - dr.p1;
+              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
+              ctx.fillStyle = pal.ink;
+              ctx.font = "600 11px Inter, system-ui, sans-serif";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
+            } else {
+              ctx.strokeStyle = "#ffb84d";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.fillStyle = "#ffb84d";
+              for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        if (pendingAnchor) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
       // RSI(14) sub-panel when enabled
       if (useRsi) {
         const rsiTop = padT + ph + rsiGap;
@@ -546,6 +1122,95 @@ export const PriceChart = memo(function PriceChart({
           }
         }
         if (started) ctx.stroke();
+        ctx.restore();
+      }
+
+      // Multi-symbol comparison overlay (%-normalized to primary series start)
+      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
+        const compInWindow = compareHist
+          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
+          .filter((p) => p.time >= t0 && p.time <= t1);
+        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
+          const baseComp = compInWindow[0].value;
+          const basePrim = pts[0].value;
+          ctx.save();
+          ctx.strokeStyle = "#ffb84d";
+          ctx.lineWidth = 1.6;
+          ctx.setLineDash([4, 2]);
+          ctx.beginPath();
+          compInWindow.forEach((cp, idx) => {
+            const x = X(cp.time);
+            const scaled = basePrim * (cp.value / baseComp);
+            const y = Y(scaled);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      // Client-side drawings (Trendline, H-Line, Measure)
+      if (drawings.length > 0 || pendingAnchor) {
+        ctx.save();
+        for (const dr of drawings) {
+          if (dr.kind === "hline") {
+            const y = Y(dr.p1);
+            if (y < padT || y > padT + ph) continue;
+            ctx.strokeStyle = pal.accent;
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(padL, y);
+            ctx.lineTo(w - padR, y);
+            ctx.stroke();
+            ctx.fillStyle = pal.accent;
+            ctx.font = "600 11px Inter, system-ui, sans-serif";
+            ctx.textAlign = "left";
+            ctx.textBaseline = "middle";
+            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
+          } else if (dr.t2 != null && dr.p2 != null) {
+            const x1 = X(dr.t1);
+            const y1 = Y(dr.p1);
+            const x2 = X(dr.t2);
+            const y2 = Y(dr.p2);
+            if (dr.kind === "measure") {
+              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
+              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              ctx.strokeStyle = pal.accent;
+              ctx.lineWidth = 1.3;
+              ctx.setLineDash([3, 3]);
+              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+              const dp = dr.p2 - dr.p1;
+              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
+              ctx.fillStyle = pal.ink;
+              ctx.font = "600 11px Inter, system-ui, sans-serif";
+              ctx.textAlign = "left";
+              ctx.textBaseline = "bottom";
+              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
+            } else {
+              ctx.strokeStyle = "#ffb84d";
+              ctx.lineWidth = 1.5;
+              ctx.setLineDash([]);
+              ctx.beginPath();
+              ctx.moveTo(x1, y1);
+              ctx.lineTo(x2, y2);
+              ctx.stroke();
+              ctx.fillStyle = "#ffb84d";
+              for (const [px, py] of [[x1, y1], [x2, y2]]) {
+                ctx.beginPath();
+                ctx.arc(px, py, 3, 0, Math.PI * 2);
+                ctx.fill();
+              }
+            }
+          }
+        }
+        if (pendingAnchor) {
+          ctx.fillStyle = pal.accent;
+          ctx.beginPath();
+          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
 
@@ -726,11 +1391,11 @@ export const PriceChart = memo(function PriceChart({
       canvas.removeEventListener("touchend", onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [mode, pts, ohlcPts, chartStyle, showRsi, showBb, showKeyLevels, atr, stopLabel, quote?.volume]);
+  }, [mode, pts, ohlcPts, chartStyle, showRsi, showBb, showKeyLevels, atr, compareSymbol, compareHist, drawings, pendingAnchor, stopLabel, quote?.volume]);
 
   useEffect(() => {
     scheduleRef.current();
-  }, [stop, target, sma20, sma50, atr, chartStyle, showRsi, showBb, showKeyLevels]);
+  }, [stop, target, sma20, sma50, atr, compareSymbol, compareHist, drawings, pendingAnchor, chartStyle, showRsi, showBb, showKeyLevels]);
 
   return (
     <>
@@ -792,7 +1457,50 @@ export const PriceChart = memo(function PriceChart({
               Reset zoom
             </button>
           )}
+          <div className="seg seg-small" role="group" aria-label="Chart drawing tools">
+            {(["trend", "hline", "measure"] as const).map((tool) => (
+              <button
+                key={tool}
+                type="button"
+                className={drawTool === tool ? "seg-on" : ""}
+                aria-pressed={drawTool === tool}
+                onClick={() => {
+                  setPendingAnchor(null);
+                  setDrawTool((cur) => (cur === tool ? "none" : tool));
+                }}
+              >
+                {tool === "trend" ? "Trend" : tool === "hline" ? "H-Line" : "Measure"}
+              </button>
+            ))}
+          </div>
+          {drawings.length > 0 && (
+            <button
+              type="button"
+              className="btn btn-ghost chart-rsi-btn"
+              onClick={() => {
+                setPendingAnchor(null);
+                setDrawingsBySym((prev) => ({ ...prev, [symbolKey]: [] }));
+                saveDrawings(symbolKey, []);
+              }}
+            >
+              Clear ({drawings.length})
+            </button>
+          )}
         </div>
+      )}
+      {drawTool !== "none" && (
+        <p className="muted small" style={{ margin: "0 0 6px" }}>
+          {drawTool === "hline"
+            ? "Click on the chart to place a horizontal level."
+            : pendingAnchor
+              ? "Click a second point to complete the drawing."
+              : `Click start point on chart for ${drawTool === "trend" ? "trendline" : "% measure"}.`}
+        </p>
+      )}
+      {compareSymbol && mode === "hist" && compareHist.length >= 2 && pts.length >= 2 && (
+        <p className="muted small num" style={{ margin: "0 0 6px" }}>
+          Comparing vs <strong style={{ color: "#ffb84d" }}>{compareSymbol.replace(/\.(NS|BO)$/i, "")}</strong> (%-normalized from range start)
+        </p>
       )}
       {showKeyLevels && mode === "hist" && pts.length >= 7 && (
         <p className="muted small" style={{ margin: "0 0 6px" }}>
@@ -819,6 +1527,35 @@ export const PriceChart = memo(function PriceChart({
           role="img"
           aria-label={summaryText}
           onKeyDown={handleCanvasKeyDown}
+          onClick={(e) => {
+            if (drawTool === "none" || !boundsRef.current) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const b = boundsRef.current;
+            const cx = e.clientX - rect.left;
+            const cy = e.clientY - rect.top;
+            if (cx < b.padL || cx > rect.width - b.padR || cy < b.padT || cy > b.padT + b.ph) return;
+            const t = b.t0 + ((cx - b.padL) / b.pw) * (b.t1 - b.t0);
+            const p = b.lo + (1 - (cy - b.padT) / b.ph) * (b.hi - b.lo);
+            if (drawTool === "hline") {
+              const next = [...drawings, { id: `${Date.now()}`, kind: "hline" as const, t1: t, p1: p }];
+              setDrawingsBySym((prev) => ({ ...prev, [symbolKey]: next }));
+              saveDrawings(symbolKey, next);
+              setDrawTool("none");
+              return;
+            }
+            if (!pendingAnchor) {
+              setPendingAnchor({ t, p });
+            } else {
+              const next = [
+                ...drawings,
+                { id: `${Date.now()}`, kind: drawTool, t1: pendingAnchor.t, p1: pendingAnchor.p, t2: t, p2: p },
+              ];
+              setDrawingsBySym((prev) => ({ ...prev, [symbolKey]: next }));
+              saveDrawings(symbolKey, next);
+              setPendingAnchor(null);
+              setDrawTool("none");
+            }
+          }}
         >
           {summaryText}
         </canvas>

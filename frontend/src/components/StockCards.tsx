@@ -17,7 +17,7 @@ export interface TileProps {
   onStar: (symbol: string) => void;
 }
 
-function Sparkline({ hist, dir }: { hist?: [number, number][]; dir: Direction }) {
+export function Sparkline({ hist, dir }: { hist?: [number, number][]; dir: Direction }) {
   if (!hist || hist.length < 2) {
     return <span className="tile-spark tile-spark-empty" aria-hidden="true" />;
   }

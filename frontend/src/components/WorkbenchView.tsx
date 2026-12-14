@@ -19,6 +19,7 @@ import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, isBuy, sizePosition } from "../lib/quant";
 import type { Analytics, FeedState, PortfolioRow, Quote, Row } from "../types/market";
 import { ScoreRing, StarIcon, Stat, StockAvatar, VerdictChip } from "./BrandPrimitives";
+import { Sparkline } from "./StockCards";
 import { ExternalLink } from "./Button";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PriceChart, type ChartMode } from "./PriceChart";
@@ -28,6 +29,7 @@ export function WorkbenchView({
   allRows,
   watchSet,
   quotes,
+  analyticsMap,
   ana,
   holdingRow,
   starred,
@@ -45,6 +47,7 @@ export function WorkbenchView({
   allRows: Row[];
   watchSet?: Set<string>;
   quotes?: Record<string, Quote>;
+  analyticsMap?: Record<string, Analytics>;
   ana: Analytics | undefined;
   holdingRow: PortfolioRow | undefined;
   starred: boolean;
@@ -63,6 +66,7 @@ export function WorkbenchView({
   const { items: newsItems, loading: newsLoading, error: newsError } = useNews(stock.symbol, stock.name);
   const [pickedSpan, setSpan] = useState<"1d" | "1w" | "1m" | "3m" | "1y" | null>(null);
   const [railTab, setRailTab] = useState<"peers" | "indices" | "watchlist">("peers");
+  const [compareSymbol, setCompareSymbol] = useState<string>("");
   const [showData, setShowData] = useState(false);
   const [histLoading, setHistLoading] = useState(false);
   const [histError, setHistError] = useState<string | null>(null);
@@ -126,6 +130,12 @@ export function WorkbenchView({
     () => (watchSet ? allRows.filter((r) => watchSet.has(r.stock.symbol)).slice(0, 10) : []),
     [allRows, watchSet],
   );
+
+  useEffect(() => {
+    if (!compareSymbol) return;
+    if ((analyticsMap?.[compareSymbol]?.hist?.length ?? 0) >= 2) return;
+    void onEnsureHistory(compareSymbol).catch(() => undefined);
+  }, [compareSymbol, analyticsMap, onEnsureHistory]);
 
   const live = Boolean(quote);
   const d = dirOf(quote?.changePct ?? 0);
@@ -256,6 +266,22 @@ export function WorkbenchView({
                     );
                   })}
                 </div>
+                <label className="select-wrap" style={{ minWidth: 130 }}>
+                  <span>Compare</span>
+                  <select
+                    aria-label="Compare symbol"
+                    value={compareSymbol}
+                    onChange={(e) => setCompareSymbol(e.target.value)}
+                  >
+                    <option value="">None</option>
+                    <option value="^NSEI">Nifty 50</option>
+                    {sectorPeers.slice(0, 5).map((p) => (
+                      <option key={p.stock.symbol} value={p.stock.symbol}>
+                        {tickerOf(p.stock.symbol)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <button
                   type="button"
                   className="btn btn-ghost chart-data-btn"
@@ -282,6 +308,8 @@ export function WorkbenchView({
                 sma20={ana?.sma20 ?? null}
                 sma50={ana?.sma50 ?? null}
                 atr={ana?.atr ?? null}
+                compareSymbol={compareSymbol || null}
+                compareHist={compareSymbol ? (analyticsMap?.[compareSymbol]?.hist ?? []) : []}
                 showData={showData}
                 loading={histLoading}
                 error={effective === "hist" ? histError : null}
@@ -506,20 +534,28 @@ export function WorkbenchView({
                 {sectorPeers.length === 0 ? (
                   <p className="muted small">No sector peers found.</p>
                 ) : (
-                  sectorPeers.map((p) => (
-                    <button
-                      key={p.stock.symbol}
-                      type="button"
-                      className="wb-rail-row"
-                      onClick={() => onSelectStock(p.stock.symbol)}
-                    >
-                      <span className="wb-rail-sym">{tickerOf(p.stock.symbol)}</span>
-                      <span className="wb-rail-px num">{p.price != null ? fmtCurrency(p.price) : "—"}</span>
-                      <span className={`wb-rail-pct num ${dirClass(dirOf(p.pct ?? NaN))}`}>
-                        {p.pct != null ? fmtDirPct(p.pct) : "—"}
-                      </span>
-                    </button>
-                  ))
+                  sectorPeers.map((p) => {
+                    const phist = analyticsMap?.[p.stock.symbol]?.hist;
+                    return (
+                      <button
+                        key={p.stock.symbol}
+                        type="button"
+                        className="wb-rail-row"
+                        onClick={() => onSelectStock(p.stock.symbol)}
+                      >
+                        <span className="wb-rail-sym">{tickerOf(p.stock.symbol)}</span>
+                        <span className="wb-rail-spark">
+                          {phist && phist.length >= 2 ? (
+                            <Sparkline hist={phist.slice(-20)} dir={dirOf(p.pct ?? 0)} />
+                          ) : null}
+                        </span>
+                        <span className="wb-rail-px num">{p.price != null ? fmtCurrency(p.price) : "—"}</span>
+                        <span className={`wb-rail-pct num ${dirClass(dirOf(p.pct ?? NaN))}`}>
+                          {p.pct != null ? fmtDirPct(p.pct) : "—"}
+                        </span>
+                      </button>
+                    );
+                  })
                 )}
               </div>
             ) : railTab === "indices" ? (
@@ -542,20 +578,28 @@ export function WorkbenchView({
                 {watchRows.length === 0 ? (
                   <p className="muted small">Star stocks to pin them here.</p>
                 ) : (
-                  watchRows.map((w) => (
-                    <button
-                      key={w.stock.symbol}
-                      type="button"
-                      className="wb-rail-row"
-                      onClick={() => onSelectStock(w.stock.symbol)}
-                    >
-                      <span className="wb-rail-sym">{tickerOf(w.stock.symbol)}</span>
-                      <span className="wb-rail-px num">{w.price != null ? fmtCurrency(w.price) : "—"}</span>
-                      <span className={`wb-rail-pct num ${dirClass(dirOf(w.pct ?? NaN))}`}>
-                        {w.pct != null ? fmtDirPct(w.pct) : "—"}
-                      </span>
-                    </button>
-                  ))
+                  watchRows.map((w) => {
+                    const whist = analyticsMap?.[w.stock.symbol]?.hist;
+                    return (
+                      <button
+                        key={w.stock.symbol}
+                        type="button"
+                        className="wb-rail-row"
+                        onClick={() => onSelectStock(w.stock.symbol)}
+                      >
+                        <span className="wb-rail-sym">{tickerOf(w.stock.symbol)}</span>
+                        <span className="wb-rail-spark">
+                          {whist && whist.length >= 2 ? (
+                            <Sparkline hist={whist.slice(-20)} dir={dirOf(w.pct ?? 0)} />
+                          ) : null}
+                        </span>
+                        <span className="wb-rail-px num">{w.price != null ? fmtCurrency(w.price) : "—"}</span>
+                        <span className={`wb-rail-pct num ${dirClass(dirOf(w.pct ?? NaN))}`}>
+                          {w.pct != null ? fmtDirPct(w.pct) : "—"}
+                        </span>
+                      </button>
+                    );
+                  })
                 )}
               </div>
             )}
