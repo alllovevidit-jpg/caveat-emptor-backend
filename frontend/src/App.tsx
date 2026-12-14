@@ -981,6 +981,7 @@ function SignalDeskApp() {
                   <OverviewWorkspace
                     quotes={quotes}
                     analytics={analytics}
+                    rows={rows}
                     selectedIndexKey={selectedIndexKey}
                     onSelectIndex={setSelectedIndexKey}
                     advances={stats.advances}
