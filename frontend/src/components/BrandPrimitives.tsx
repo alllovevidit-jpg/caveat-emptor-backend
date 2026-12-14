@@ -266,17 +266,21 @@ export function VerdictChip({ verdict, full, prelim }: { verdict: Verdict; full?
 
 export function StockAvatar({ symbol }: { symbol: string }) {
   const hue = avatarHue(symbol);
+  const ticker = tickerOf(symbol);
+  const chars = ticker.length <= 3 ? ticker : ticker.slice(0, 2);
   return (
     <span
       className="avatar"
       aria-hidden="true"
       style={{
-        background: `linear-gradient(145deg, hsla(${hue}, 62%, 44%, 0.28), hsla(${(hue + 38) % 360}, 68%, 34%, 0.4))`,
-        borderColor: `hsla(${hue}, 70%, 62%, 0.34)`,
-        color: `hsl(${hue}, 82%, 82%)`,
+        background: `linear-gradient(155deg, hsla(${hue}, 42%, 28%, 0.55), hsla(${(hue + 24) % 360}, 48%, 18%, 0.72))`,
+        borderColor: `hsla(${hue}, 58%, 58%, 0.30)`,
+        boxShadow: "inset 0 1px 0 rgba(255, 255, 255, 0.08)",
+        color: `hsl(${hue}, 78%, 84%)`,
+        letterSpacing: chars.length === 3 ? "-0.04em" : "-0.02em",
       }}
     >
-      {tickerOf(symbol).slice(0, 2)}
+      {chars}
     </span>
   );
 }
