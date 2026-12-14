@@ -16,6 +16,7 @@ import { WindowedSectorGrid } from "./components/WindowedScreener";
 const OverviewWorkspace = lazy(() => import("./components/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace })));
 const MarketsPage = lazy(() => import("./components/MarketsPage").then((m) => ({ default: m.MarketsPage })));
 const StockHeatmap = lazy(() => import("./components/StockHeatmap").then((m) => ({ default: m.StockHeatmap })));
+const ScreenerBoards = lazy(() => import("./components/ScreenerBoards").then((m) => ({ default: m.ScreenerBoards })));
 const WorkbenchView = lazy(() => import("./components/WorkbenchView").then((m) => ({ default: m.WorkbenchView })));
 const SystemHealthView = lazy(() => import("./components/SystemHealthView").then((m) => ({ default: m.SystemHealthView })));
 const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
@@ -24,6 +25,7 @@ import { GROUP_ORDER, groupOf, INDICES, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "
 import { lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
 import { usePersistentState } from "./hooks/useMotion";
 import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, tickerOf } from "./lib/format";
+import { parseScreenerBoard, type ScreenerBoard } from "./lib/screenerBoards";
 import {
   average,
   computeSignal,
@@ -133,6 +135,7 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
   anchor: string;
   heatmapIndex?: string | null;
   heatmapSector?: string | null;
+  screenerBoard?: ScreenerBoard;
 } {
   const params = new URLSearchParams(search);
   const qSym = params.get("symbol")?.trim();
@@ -153,7 +156,13 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
     const seg = decodeURIComponent(clean.slice("/heatmap/".length).split("/")[0] || "");
     return { workspace: "heatmap", sym: null, anchor: h, heatmapIndex: seg || null, heatmapSector: null };
   }
-  if (clean === "/screener" || clean.startsWith("/screener/")) return { workspace: "screener", sym: null, anchor: h };
+  if (clean === "/screener") {
+    return { workspace: "screener", sym: null, anchor: h, screenerBoard: "all" };
+  }
+  if (clean.startsWith("/screener/")) {
+    const seg = decodeURIComponent(clean.slice("/screener/".length).split("/")[0] || "");
+    return { workspace: "screener", sym: null, anchor: h, screenerBoard: parseScreenerBoard(seg) };
+  }
   if (clean === "/charts") return { workspace: "workbench", sym: null, anchor: h };
   if (clean.startsWith("/charts/")) {
     const seg = decodeURIComponent(clean.slice("/charts/".length).split("/")[0] || "");
@@ -214,11 +223,23 @@ function SignalDeskApp() {
   const [paletteOpen, setPaletteOpen] = useState(false);
 
   const [tab, setTab] = useState<SignalFilter>("all");
-  const [group, setGroup] = useState<string>("All");
+  const [group, setGroup] = useState<string>(() => {
+    const sec = new URLSearchParams(location.search).get("sector");
+    return sec || "All";
+  });
   const [sort, setSort] = useState<SortKey>("default");
-  const [rsiFilter, setRsiFilter] = useState<"all" | "oversold" | "neutral" | "overbought">("all");
-  const [trendFilter, setTrendFilter] = useState<"all" | "above_sma50" | "above_sma20">("all");
-  const [query, setQuery] = useState("");
+  const [rsiFilter, setRsiFilter] = useState<"all" | "oversold" | "neutral" | "overbought">(() => {
+    const r = new URLSearchParams(location.search).get("rsi");
+    return r === "oversold" || r === "neutral" || r === "overbought" ? r : "all";
+  });
+  const [trendFilter, setTrendFilter] = useState<"all" | "above_sma50" | "above_sma20">(() => {
+    const t = new URLSearchParams(location.search).get("trend");
+    return t === "above_sma50" || t === "above_sma20" ? t : "all";
+  });
+  const [query, setQuery] = useState(() => new URLSearchParams(location.search).get("q") || "");
+  const screenerFilterKey = `${tab}|${group}|${rsiFilter}|${trendFilter}|${query}|${routeInfo.screenerBoard ?? "all"}`;
+  const [screenerPage, setScreenerPage] = useState<{ key: string; limit: number }>({ key: "", limit: 50 });
+  const screenerLimit = screenerPage.key === screenerFilterKey ? screenerPage.limit : 50;
   const [selected, setSelected] = useState<string | null>(null);
   const [showPortfolio, setShowPortfolio] = useState(false);
   const [showHelp, setShowHelp] = useState(false);
@@ -1254,6 +1275,96 @@ function SignalDeskApp() {
                       activeSectorSlug={routeInfo.heatmapSector ?? null}
                       activeIndexSlug={routeInfo.heatmapIndex ?? null}
                     />
+                  </Suspense>
+                ) : workspace === "screener" ? (
+                  <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading screener…</p></div>}>
+                    <ScreenerBoards
+                      board={routeInfo.screenerBoard ?? "all"}
+                      allRows={rows}
+                      filteredRows={visible}
+                      analytics={analytics}
+                      feed={feed}
+                      selected={selected}
+                      group={group}
+                      rsiFilter={rsiFilter}
+                      trendFilter={trendFilter}
+                      query={query}
+                      onOpen={open}
+                      onApplyScreen={(s) => {
+                        setGroup(s.group);
+                        setRsiFilter(s.rsiFilter);
+                        setTrendFilter(s.trendFilter);
+                        setQuery(s.query);
+                        navigate(s.board === "all" ? "/screener" : `/screener/${s.board}`);
+                      }}
+                      onPickRotationSector={(sectorName) => {
+                        setGroup("All");
+                        setQuery(sectorName);
+                        navigate("/screener/momentum");
+                      }}
+                    >
+                      {view === "list" ? (
+                        <>
+                          <StockTable
+                            rows={visible.slice(0, screenerLimit)}
+                            groups={[{ name: null, avg: null, rows: visible.slice(0, screenerLimit) }]}
+                            missingSet={missingSet}
+                            watchSet={watchSet}
+                            heldSet={heldSet}
+                            feed={feed}
+                            selected={selected}
+                            sort={sort}
+                            onSort={setSort}
+                            onOpen={open}
+                            onStar={toggleWatch}
+                          />
+                          {visible.length > screenerLimit && (
+                            <div className="sc-more-wrap">
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => setScreenerPage({ key: screenerFilterKey, limit: screenerLimit + 50 })}
+                              >
+                                Show {Math.min(50, visible.length - screenerLimit)} more · {visible.length - screenerLimit} left
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      ) : (
+                        <>
+                          <div className="grid">
+                            {visible.slice(0, screenerLimit).map((r) => {
+                              const held = holdingBySym.get(r.stock.symbol);
+                              return (
+                                <Tile
+                                  key={r.stock.symbol}
+                                  row={r}
+                                  hist={analytics[r.stock.symbol]?.hist}
+                                  unavailable={missingSet.has(r.stock.symbol)}
+                                  starred={watchSet.has(r.stock.symbol)}
+                                  held={Boolean(held)}
+                                  feed={feed}
+                                  active={selected === r.stock.symbol}
+                                  onOpen={open}
+                                  onStar={toggleWatch}
+                                />
+                              );
+                            })}
+                          </div>
+                          {visible.length > screenerLimit && (
+                            <div className="sc-more-wrap">
+                              <button
+                                type="button"
+                                className="btn btn-ghost"
+                                onClick={() => setScreenerPage({ key: screenerFilterKey, limit: screenerLimit + 50 })}
+                              >
+                                Show {Math.min(50, visible.length - screenerLimit)} more · {visible.length - screenerLimit} left
+                              </button>
+                            </div>
+                          )}
+                        </>
+                      )}
+                    </ScreenerBoards>
                   </Suspense>
                 ) : view === "list" ? (
                   <StockTable
