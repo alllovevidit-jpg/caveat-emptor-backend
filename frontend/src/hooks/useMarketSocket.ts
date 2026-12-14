@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { resolveStockMeta } from "../data/sectorMap";
 import { ULTIMATE_INDIAN_MARKET_UNIVERSE } from "../data/universe";
 import { currentIstSessionStartEpoch } from "../lib/format";
 import { clearPriorSessionIntradayHistory, pushChartPoint } from "../lib/chartBus";
@@ -291,10 +292,12 @@ export function useMarketSocket(customKeys: string[]) {
               if (!entry || typeof entry.close !== "number" || entry.close <= 0 || indexKeys.has(sym)) continue;
               const key = sym.includes(".") ? sym : `${sym}.NS`;
               const known = bySym.get(key);
+              const meta = resolveStockMeta(key, known?.name ?? sym, known?.sector);
               eodUniverse.push({
                 symbol: key,
-                name: known?.name ?? sym,
-                sector: known?.sector ?? "NIFTY 500",
+                name: meta.name,
+                sector: meta.sector,
+                subSector: meta.subSector,
                 latest_close: entry.close,
                 pct_change: Number(entry.changePct ?? 0),
                 trajectory_outlook: known?.trajectory_outlook ?? "Neutral",
@@ -620,7 +623,14 @@ export function useMarketSocket(customKeys: string[]) {
         if (msg.type === "hello" || msg.type === "status") applyStatus(msg);
         else if (msg.type === "universe") {
           const parsed = parseUniverse(msg.data);
-          if (parsed.length >= 450) setUniverse(parsed);
+          if (parsed.length >= 450) {
+            setUniverse(
+              parsed.map((st) => {
+                const meta = resolveStockMeta(st.symbol, st.name, st.sector);
+                return { ...st, name: meta.name, sector: meta.sector, subSector: meta.subSector };
+              }),
+            );
+          }
           else console.error(`SignalDesk: rejected incomplete backend universe (${parsed.length} symbols)`);
         } else if (msg.type === "snapshot" && isRecord(msg.data)) {
           for (const w of Object.values(msg.data)) {

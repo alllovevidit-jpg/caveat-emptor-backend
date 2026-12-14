@@ -1,8 +1,9 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { Analytics, FeedState, Row } from "../types/market";
-import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, istTimestamp, tickerOf } from "../lib/format";
+import { avatarHue, dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, istTimestamp, tickerOf } from "../lib/format";
 import { formatEodBadge, quoteSourceName } from "../lib/freshness";
+import { SegmentedControl } from "./ui";
 import {
   heatmapStepClass,
   slugifySector,
@@ -160,7 +161,8 @@ export const StockHeatmap = memo(function StockHeatmap({
     if (!el) return;
     const update = () => {
       const w = Math.max(280, Math.round(el.clientWidth));
-      const h = w < 520 ? 680 : w < 900 ? 820 : 960;
+      const vh = typeof window !== "undefined" ? window.innerHeight : 900;
+      const h = w < 520 ? 580 : w < 900 ? 680 : Math.max(540, Math.round(vh - 250));
       setStageSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
     };
     update();
@@ -195,11 +197,28 @@ export const StockHeatmap = memo(function StockHeatmap({
     [allSectors, activeSectorSlug],
   );
 
-  // Filter rows by active sector slug
-  const scopedRows = useMemo(() => {
+  const [subSectorFilter, setSubSectorFilter] = useState<string>("all");
+
+  // Filter rows by active sector slug and optional sub-sector
+  const sectorScopedRows = useMemo(() => {
     if (!activeSectorSlug) return rows;
     return rows.filter((r) => slugifySector(r.stock.sector || "Other") === activeSectorSlug);
   }, [rows, activeSectorSlug]);
+
+  const allSubSectors = useMemo(() => {
+    const set = new Set<string>();
+    for (const r of sectorScopedRows) {
+      if (r.stock.subSector) set.add(r.stock.subSector);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b));
+  }, [sectorScopedRows]);
+
+  const activeSubSector = subSectorFilter !== "all" && allSubSectors.includes(subSectorFilter) ? subSectorFilter : "all";
+
+  const scopedRows = useMemo(() => {
+    if (activeSubSector === "all") return sectorScopedRows;
+    return sectorScopedRows.filter((r) => r.stock.subSector === activeSubSector);
+  }, [sectorScopedRows, activeSubSector]);
 
   // Overall breadth counts
   const counts = useMemo(() => {
@@ -283,6 +302,7 @@ export const StockHeatmap = memo(function StockHeatmap({
         };
       });
 
+      items.sort((a, b) => b.value - a.value);
       out.push({
         id: slug,
         value: Math.max(sectorVal, 1),
@@ -303,7 +323,7 @@ export const StockHeatmap = memo(function StockHeatmap({
   // Memoize treemap geometry against layoutEpoch so live ticks re-color without re-layouting every 250ms
   const latestBucketsRef = useRef<SectorBucket[]>(sectorBuckets);
   latestBucketsRef.current = sectorBuckets;
-  const layoutKey = `${sizeMode}|${activeSectorSlug ?? ""}|${stageSize.width}x${stageSize.height}|${layoutEpoch}|${scopedRows.length}`;
+  const layoutKey = `${sizeMode}|${activeSectorSlug ?? ""}|${activeSubSector}|${stageSize.width}x${stageSize.height}|${layoutEpoch}|${scopedRows.length}`;
 
   // Latest row lookup for live colour/price updates over stable geometry
   const liveTileMap = useMemo(() => {
@@ -419,6 +439,19 @@ export const StockHeatmap = memo(function StockHeatmap({
       {/* Summary & controls bar */}
       <div className="hm-bar" role="region" aria-label="Heatmap controls and breadth">
         <div className="hm-controls-row">
+          <SegmentedControl
+            ariaLabel="Heatmap view mode"
+            value={tableView ? "table" : "heatmap"}
+            onChange={(next) => {
+              setTooltip(null);
+              setTableView(next === "table");
+            }}
+            options={[
+              { value: "heatmap", label: "Heatmap" },
+              { value: "table", label: "Table" },
+            ]}
+          />
+
           <label className="select-wrap">
             <span>Index</span>
             <select
@@ -439,6 +472,7 @@ export const StockHeatmap = memo(function StockHeatmap({
               value={activeSectorSlug || "all"}
               onChange={(e) => {
                 const v = e.target.value;
+                setSubSectorFilter("all");
                 navigate(v === "all" ? "/heatmap" : `/heatmap/sector/${v}`);
               }}
             >
@@ -446,6 +480,22 @@ export const StockHeatmap = memo(function StockHeatmap({
               {allSectors.map((s) => (
                 <option key={s.slug} value={s.slug}>
                   {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+
+          <label className="select-wrap">
+            <span>Sub-sector</span>
+            <select
+              aria-label="Heatmap sub-sector"
+              value={activeSubSector}
+              onChange={(e) => setSubSectorFilter(e.target.value)}
+            >
+              <option value="all">All ({allSubSectors.length})</option>
+              {allSubSectors.map((sub) => (
+                <option key={sub} value={sub}>
+                  {sub}
                 </option>
               ))}
             </select>
@@ -460,6 +510,9 @@ export const StockHeatmap = memo(function StockHeatmap({
             >
               <option value="value">Traded value</option>
               <option value="equal">Equal</option>
+              <option value="mcap" disabled title="Market-cap data is not available yet">
+                Market cap (unavailable)
+              </option>
             </select>
           </label>
 
@@ -475,18 +528,6 @@ export const StockHeatmap = memo(function StockHeatmap({
               <option value="pos52">52W position</option>
             </select>
           </label>
-
-          <button
-            type="button"
-            className={`btn ${tableView ? "btn-primary" : "btn-ghost"}`}
-            aria-pressed={tableView}
-            onClick={() => {
-              setTooltip(null);
-              setTableView((v) => !v);
-            }}
-          >
-            {tableView ? "View as treemap" : "View as table"}
-          </button>
         </div>
 
         <div className="hm-status-row">
@@ -628,10 +669,10 @@ export const StockHeatmap = memo(function StockHeatmap({
                     volRatio: live.volRatio,
                     pos52: live.pos52,
                   });
-                  const showTicker = t.w >= 26 && t.h >= 18;
-                  const showMetric = t.w >= 50 && t.h >= 34;
-                  const showBadgeAndPrice = t.w >= 72 && t.h >= 64;
                   const sym = tickerOf(row.stock.symbol);
+                  const showTicker = t.w >= sym.length * 6.5 + 10 && t.h >= 20;
+                  const showMetric = t.w >= 54 && t.h >= 36;
+                  const showBadgeAndPrice = t.w >= 82 && t.h >= 68;
                   const metricText =
                     colorMode === "vol"
                       ? live.volRatio != null
@@ -680,7 +721,11 @@ export const StockHeatmap = memo(function StockHeatmap({
                       onBlur={() => setTooltip((prev) => (prev?.entry.id === live.id ? null : prev))}
                     >
                       {showBadgeAndPrice && (
-                        <span className="hm-tile-badge" aria-hidden="true">
+                        <span
+                          className="hm-tile-badge"
+                          aria-hidden="true"
+                          style={{ background: `hsla(${avatarHue(sym)}, 58%, 36%, 0.92)` }}
+                        >
                           {sym.slice(0, 2)}
                         </span>
                       )}

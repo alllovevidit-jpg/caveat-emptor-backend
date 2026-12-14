@@ -4,6 +4,7 @@ export interface Stock {
   symbol: string;
   name: string;
   sector: string;
+  subSector?: string;
   latest_close: number;
   pct_change: number;
   trajectory_outlook: Outlook;
