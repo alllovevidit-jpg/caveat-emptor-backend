@@ -15,6 +15,7 @@ import { useGridColumns } from "./hooks/useGridColumns";
 import { WindowedSectorGrid } from "./components/WindowedScreener";
 
 const OverviewWorkspace = lazy(() => import("./components/OverviewWorkspace").then((m) => ({ default: m.OverviewWorkspace })));
+const TopMoversPage = lazy(() => import("./components/TopMoversPage").then((m) => ({ default: m.TopMoversPage })));
 const MarketsPage = lazy(() => import("./components/MarketsPage").then((m) => ({ default: m.MarketsPage })));
 const StockHeatmap = lazy(() => import("./components/StockHeatmap").then((m) => ({ default: m.StockHeatmap })));
 const ScreenerBoards = lazy(() => import("./components/ScreenerBoards").then((m) => ({ default: m.ScreenerBoards })));
@@ -950,7 +951,7 @@ function SignalDeskApp() {
               </div>
             )}
 
-            {workspace !== "overview" && (
+            {workspace === "screener" && (
               <AlertBanner
                 flagged={flaggedSell}
                 held={heldSell}
@@ -1013,22 +1014,16 @@ function SignalDeskApp() {
 
             {workspace === "movers" && (
               <PanelErrorBoundary title="Top Movers">
-                <section className="ui-shell">
-                  <header className="ui-page-head">
-                    <div>
-                      <span className="ui-eyebrow">SESSION RANKINGS</span>
-                      <h1 className="ui-page-title">
-                        Top Movers <em>NIFTY 500</em>
-                      </h1>
-                      <p className="ui-page-desc">
-                        Ranked by recent price and volume activity. Not investment advice.
-                      </p>
-                    </div>
-                  </header>
-                  <p className="muted">
-                    Full Top Movers workspace with Momentum, Gainers, Losers, Volume surge, and 52-week tabs arrives in Phase P5. Use Screener boards in the meantime.
-                  </p>
-                </section>
+                <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading Top Movers…</p></div>}>
+                  <TopMoversPage
+                    rows={rows}
+                    analytics={analytics}
+                    sectors={stats.sectors}
+                    feed={feed}
+                    onOpenStock={open}
+                    onWorkbenchStock={openWorkbench}
+                  />
+                </Suspense>
               </PanelErrorBoundary>
             )}
 
@@ -1138,7 +1133,7 @@ function SignalDeskApp() {
                       className={tab === "growth" ? "tab-on" : ""}
                       onClick={() => setTab("growth")}
                     >
-                      Buy setups ({stats.growth})
+                      Uptrend setups ({stats.growth})
                     </button>
                     <button
                       role="tab"
@@ -1146,7 +1141,7 @@ function SignalDeskApp() {
                       className={tab === "sell" ? "tab-on" : ""}
                       onClick={() => setTab("sell")}
                     >
-                      Sell alerts ({stats.sells})
+                      Downtrend setups ({stats.sells})
                     </button>
                   </div>
 

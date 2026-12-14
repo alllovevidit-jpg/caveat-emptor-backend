@@ -20,7 +20,7 @@ export function AlertBanner({
         !
       </span>
       <div className="alert-text">
-        <b>{held.length > 0 ? "Review held positions: " : "Sell-signal review: "}</b>
+        <b>{held.length > 0 ? "Held positions with downtrend readings: " : "Downtrend readings: "}</b>
         {held.length > 0
           ? `${held.length} of your holdings show a sell or book-profit signal.`
           : `${flagged.length} stocks show a sell or book-profit signal.`}{" "}

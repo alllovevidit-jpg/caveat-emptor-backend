@@ -2057,3 +2057,85 @@
 .wb-chart-card .chart-style-bar {
   flex-wrap: wrap;
 }
+
+/* Phase P5: Top Movers Page (/top-movers) */
+.tm-stock-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tm-stock-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tm-stock-text strong {
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.tm-stock-text span {
+  color: var(--muted);
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 210px;
+}
+
+.tm-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.tm-more-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
+}
+
+.tm-mobile-cards {
+  display: none;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-m-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tm-m-top,
+.tm-m-bot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tm-m-px {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  font-size: 13px;
+}
+
+@media (max-width: 767px) {
+  .tm-desktop-table {
+    display: none;
+  }
+
+  .tm-mobile-cards {
+    display: flex;
+  }
+}
