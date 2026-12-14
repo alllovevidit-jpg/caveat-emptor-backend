@@ -2914,4 +2914,87 @@
   .ui-tab {
     min-height: 38px;
   }
+
+  /* Stock tiles, mover cards & index cards: prevent price overflow on phone */
+  .tile-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .tile-card {
+    height: auto;
+    min-height: 138px;
+    padding: 12px 14px;
+    gap: 8px;
+  }
+
+  .tile-mid {
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
+  }
+
+  .tile-price {
+    font-size: clamp(16px, 4.6vw, 19px);
+    line-height: 1.2;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .tile-mid .pill {
+    flex-shrink: 0;
+    font-size: 11.5px;
+    padding: 2px 7px;
+  }
+
+  .tile-foot {
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .tile-time {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  .mk-movers-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .mk-mover-top {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 8px;
+  }
+
+  .mk-mover-sym {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .mk-mover-price,
+  .mk-mover-badge {
+    font-size: 12.5px;
+    white-space: nowrap;
+  }
+
+  .sd-idx-mid {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .sd-idx-ltp {
+    font-size: clamp(15px, 4.3vw, 18px);
+    overflow-wrap: anywhere;
+  }
+
+  .sd-idx-spark {
+    max-width: 38%;
+  }
 }

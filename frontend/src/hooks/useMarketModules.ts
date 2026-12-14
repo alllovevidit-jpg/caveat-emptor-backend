@@ -51,9 +51,11 @@ export function useCommodities() {
 
   useEffect(() => {
     let alive = true;
-    const fetchJson = async (url: string) => {
+    const fetchJson = async (url: string, timeoutMs = 6000) => {
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), timeoutMs);
       try {
-        const res = await fetch(url);
+        const res = await fetch(url, { signal: ctrl.signal });
         if (!res.ok) return null;
         const ct = res.headers.get("content-type") || "";
         if (!ct.includes("application/json")) return null;
@@ -63,35 +65,62 @@ export function useCommodities() {
         };
       } catch {
         return null;
+      } finally {
+        window.clearTimeout(timer);
       }
     };
 
-    Promise.all([fetchJson("/data/commodities.json"), fetchJson("/api/quotes?group=commodities")])
-      .then(([staticData, liveData]) => {
+    const buildList = (quotesMap: Record<string, { ltp: number; change: number; changePct: number; ts: number }>) => {
+      const parsed: CommodityQuote[] = [];
+      for (const meta of COMMODITY_META) {
+        const q = quotesMap[meta.key];
+        if (q && typeof q.ltp === "number" && q.ltp > 0) {
+          parsed.push({
+            key: meta.key,
+            label: meta.label,
+            unit: meta.unit,
+            ltp: q.ltp,
+            change: q.change ?? 0,
+            changePct: q.changePct ?? 0,
+            ts: q.ts ?? 0,
+          });
+        }
+      }
+      return parsed;
+    };
+
+    let staticQuotes: Record<string, { ltp: number; change: number; changePct: number; ts: number }> = {};
+
+    // Render static commodities immediately (~10ms), then overlay live edge quotes asynchronously.
+    fetchJson("/data/commodities.json", 4000)
+      .then((staticData) => {
         if (!alive) return;
-        const merged = { ...(staticData?.quotes ?? {}), ...(liveData?.quotes ?? {}) };
-        const parsed: CommodityQuote[] = [];
-        for (const meta of COMMODITY_META) {
-          const q = merged[meta.key];
-          if (q && typeof q.ltp === "number" && q.ltp > 0) {
-            parsed.push({
-              key: meta.key,
-              label: meta.label,
-              unit: meta.unit,
-              ltp: q.ltp,
-              change: q.change ?? 0,
-              changePct: q.changePct ?? 0,
-              ts: q.ts ?? 0,
-            });
+        if (staticData?.quotes) {
+          staticQuotes = staticData.quotes;
+          const parsed = buildList(staticQuotes);
+          if (parsed.length > 0) {
+            setItems(parsed);
+            setUpdatedAt(staticData.updatedAt ?? 0);
+            setUnavailable(false);
+            setLoading(false);
           }
         }
-        setItems(parsed);
-        setUpdatedAt(liveData?.updatedAt ?? staticData?.updatedAt ?? 0);
-        setUnavailable(parsed.length === 0);
       })
       .finally(() => {
-        if (alive) setLoading(false);
+        fetchJson("/api/quotes?group=commodities", 6000)
+          .then((liveData) => {
+            if (!alive) return;
+            const merged = { ...staticQuotes, ...(liveData?.quotes ?? {}) };
+            const parsed = buildList(merged);
+            setItems(parsed);
+            setUpdatedAt((prev) => liveData?.updatedAt ?? prev);
+            setUnavailable(parsed.length === 0);
+          })
+          .finally(() => {
+            if (alive) setLoading(false);
+          });
       });
+
     return () => {
       alive = false;
     };
@@ -108,7 +137,9 @@ export function useMarketNews() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/news")
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 6000);
+    fetch("/api/news", { signal: ctrl.signal })
       .then(async (res) => {
         if (!res.ok) throw new Error("unavailable");
         const ct = res.headers.get("content-type") || "";
@@ -126,10 +157,13 @@ export function useMarketNews() {
         if (alive) setUnavailable(true);
       })
       .finally(() => {
+        window.clearTimeout(timer);
         if (alive) setLoading(false);
       });
     return () => {
       alive = false;
+      window.clearTimeout(timer);
+      ctrl.abort();
     };
   }, []);
 

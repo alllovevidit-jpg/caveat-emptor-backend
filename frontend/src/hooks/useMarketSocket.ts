@@ -336,8 +336,10 @@ export function useMarketSocket(customKeys: string[]) {
 
     // Overlay today's delayed intraday quotes from /api/quotes when live backend providers are blocked
     const fetchEdgeQuotes = async () => {
+      const ctrl = new AbortController();
+      const timer = window.setTimeout(() => ctrl.abort(), 8000);
       try {
-        const resp = await fetch("/api/quotes");
+        const resp = await fetch("/api/quotes", { signal: ctrl.signal });
         if (!resp.ok) return;
         const payload = (await resp.json()) as {
           count?: number;
@@ -373,6 +375,8 @@ export function useMarketSocket(customKeys: string[]) {
         });
       } catch {
         /* /api/quotes optional on local vite dev */
+      } finally {
+        window.clearTimeout(timer);
       }
     };
     void fetchEdgeQuotes();

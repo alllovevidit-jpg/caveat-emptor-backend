@@ -25,6 +25,28 @@ const SystemHealthView = lazy(() => import("./components/SystemHealthView").then
 const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
 const IpoCentre = lazy(() => import("./components/IpoCentre").then((m) => ({ default: m.IpoCentre })));
+
+// Prefetch core navigation chunks during browser idle time so switching tabs is instant.
+let routeChunksPrefetched = false;
+function prefetchRouteChunks() {
+  if (routeChunksPrefetched || typeof window === "undefined") return;
+  routeChunksPrefetched = true;
+  const loadAll = () => {
+    void import("./components/MarketsPage");
+    void import("./components/TopMoversPage");
+    void import("./components/StockHeatmap");
+    void import("./components/ScreenerBoards");
+    void import("./components/SystemHealthView");
+    void import("./components/WorkbenchView");
+    void import("./components/NewsPage");
+  };
+  const win = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+  if (typeof win.requestIdleCallback === "function") {
+    win.requestIdleCallback(loadAll, { timeout: 1200 });
+  } else {
+    window.setTimeout(loadAll, 300);
+  }
+}
 import { GROUP_ORDER, groupOf, INDICES, ULTIMATE_INDIAN_MARKET_UNIVERSE } from "./data/universe";
 import { lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSocket";
 import { usePersistentState } from "./hooks/useMotion";
@@ -221,6 +243,10 @@ function SignalDeskApp() {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
   }, [theme]);
+
+  useEffect(() => {
+    prefetchRouteChunks();
+  }, []);
 
   const routeInfo = useMemo(
     () => routeStateFromLocation(location.pathname, location.search, location.hash),
