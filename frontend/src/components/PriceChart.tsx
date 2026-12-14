@@ -5,7 +5,7 @@ import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtINR, fmtNum, IST_OFFSET } f
 import type { Quote } from "../types/market";
 
 export type ChartMode = "live" | "hist";
-export type ChartStyle = "area" | "line" | "candles";
+export type ChartStyle = "area" | "line" | "candles" | "heikin" | "ohlc";
 export type DrawTool = "none" | "trend" | "hline" | "measure";
 
 interface ChartDrawing {
@@ -54,6 +54,82 @@ function computeSmaSeries(values: number[], period: number): (number | null)[] {
     if (i >= period) sum -= values[i - period];
     if (i >= period - 1) out[i] = sum / period;
   }
+  return out;
+}
+
+function computeEmaSeries(values: number[], period: number): (number | null)[] {
+  const out: (number | null)[] = new Array(values.length).fill(null);
+  if (values.length < period) return out;
+  const k = 2 / (period + 1);
+  let sum = 0;
+  for (let i = 0; i < period; i++) sum += values[i];
+  let ema = sum / period;
+  out[period - 1] = ema;
+  for (let i = period; i < values.length; i++) {
+    ema = values[i] * k + ema * (1 - k);
+    out[i] = ema;
+  }
+  return out;
+}
+
+function computeMacdSeries(values: number[]): { macd: (number | null)[]; signal: (number | null)[]; hist: (number | null)[] } {
+  const ema12 = computeEmaSeries(values, 12);
+  const ema26 = computeEmaSeries(values, 26);
+  const macd: (number | null)[] = values.map((_, i) =>
+    ema12[i] !== null && ema26[i] !== null ? (ema12[i] as number) - (ema26[i] as number) : null,
+  );
+  const validStart = macd.findIndex((v) => v !== null);
+  const signal: (number | null)[] = new Array(values.length).fill(null);
+  const hist: (number | null)[] = new Array(values.length).fill(null);
+  if (validStart >= 0) {
+    const macdVals = macd.slice(validStart).map((v) => v ?? 0);
+    const sigSub = computeEmaSeries(macdVals, 9);
+    for (let i = 0; i < sigSub.length; i++) {
+      const idx = validStart + i;
+      signal[idx] = sigSub[i];
+      if (macd[idx] !== null && sigSub[i] !== null) {
+        hist[idx] = (macd[idx] as number) - (sigSub[i] as number);
+      }
+    }
+  }
+  return { macd, signal, hist };
+}
+
+function toHeikinAshi(bars: OhlcPoint[]): OhlcPoint[] {
+  const out: OhlcPoint[] = [];
+  for (let i = 0; i < bars.length; i++) {
+    const b = bars[i];
+    const haClose = (b.open + b.high + b.low + b.close) / 4;
+    const haOpen = i === 0 ? (b.open + b.close) / 2 : (out[i - 1].open + out[i - 1].close) / 2;
+    const haHigh = Math.max(b.high, haOpen, haClose);
+    const haLow = Math.min(b.low, haOpen, haClose);
+    out.push({ time: b.time, open: haOpen, high: haHigh, low: haLow, close: haClose, volume: b.volume });
+  }
+  return out;
+}
+
+function aggregateWeeklyOhlc(bars: OhlcPoint[]): OhlcPoint[] {
+  if (bars.length < 10) return bars;
+  const out: OhlcPoint[] = [];
+  let cur: OhlcPoint | null = null;
+  let curWeekKey = "";
+  for (const b of bars) {
+    const d = new Date(b.time * 1000);
+    const day = d.getUTCDay();
+    const mondayEpoch = Math.floor((b.time - ((day + 6) % 7) * 86400) / 86400);
+    const wk = String(mondayEpoch);
+    if (!cur || wk !== curWeekKey) {
+      if (cur) out.push(cur);
+      curWeekKey = wk;
+      cur = { ...b };
+    } else {
+      cur.high = Math.max(cur.high, b.high);
+      cur.low = Math.min(cur.low, b.low);
+      cur.close = b.close;
+      cur.volume += b.volume;
+    }
+  }
+  if (cur) out.push(cur);
   return out;
 }
 
@@ -143,9 +219,15 @@ export const PriceChart = memo(function PriceChart({
   const focusIdxRef = useRef<number | null>(null);
   const [pickedStyle, setPickedStyle] = useState<ChartStyle | null>(null);
   const [showRsi, setShowRsi] = useState(false);
+  const [showMacd, setShowMacd] = useState(false);
+  const [showEma, setShowEma] = useState(false);
+  const [logScale, setLogScale] = useState(false);
   const [showBb, setShowBb] = useState(false);
   const [showKeyLevels, setShowKeyLevels] = useState(false);
+  const [weeklyNotice, setWeeklyNotice] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
   const [zoomCount, setZoomCount] = useState<number | null>(null);
+  const [panOffset, setPanOffset] = useState(0);
   const [drawTool, setDrawTool] = useState<DrawTool>("none");
   const [pendingAnchor, setPendingAnchor] = useState<{ t: number; p: number } | null>(null);
   const [drawingsBySym, setDrawingsBySym] = useState<Record<string, ChartDrawing[]>>({});
@@ -207,19 +289,25 @@ export const PriceChart = memo(function PriceChart({
 
   const ohlcPts: OhlcPoint[] = useMemo(() => {
     if (zoomCount == null || rawOhlcPts.length <= 15) return rawOhlcPts;
-    return rawOhlcPts.slice(-Math.max(15, Math.min(rawOhlcPts.length, zoomCount)));
-  }, [rawOhlcPts, zoomCount]);
+    const count = Math.max(15, Math.min(rawOhlcPts.length, zoomCount));
+    const end = Math.max(count, rawOhlcPts.length - Math.max(0, panOffset));
+    const start = Math.max(0, end - count);
+    return rawOhlcPts.slice(start, end);
+  }, [rawOhlcPts, zoomCount, panOffset]);
 
   const hasCandles = ohlcPts.length >= 2;
   const chartStyle: ChartStyle =
-    pickedStyle === "candles" && !hasCandles
+    (pickedStyle === "candles" || pickedStyle === "heikin" || pickedStyle === "ohlc") && !hasCandles
       ? "area"
       : pickedStyle ?? (hasCandles ? "candles" : "area");
 
   const pts: ChartPoint[] = useMemo(() => {
     if (zoomCount == null || rawPts.length <= 15) return rawPts;
-    return rawPts.slice(-Math.max(15, Math.min(rawPts.length, zoomCount)));
-  }, [rawPts, zoomCount]);
+    const count = Math.max(15, Math.min(rawPts.length, zoomCount));
+    const end = Math.max(count, rawPts.length - Math.max(0, panOffset));
+    const start = Math.max(0, end - count);
+    return rawPts.slice(start, end);
+  }, [rawPts, zoomCount, panOffset]);
 
   const hasData = mode === "live" ? pts.length > 0 : pts.length > 1;
 
@@ -335,12 +423,21 @@ export const PriceChart = memo(function PriceChart({
       const sma20Level = sma20Ref.current;
       const sma50Level = sma50Ref.current;
       const useRsi = showRsi && mode === "hist" && pts.length >= 16;
+      const useMacd = showMacd && mode === "hist" && pts.length >= 28;
+      const subPanes = (useRsi ? 1 : 0) + (useMacd ? 1 : 0);
 
       const pw = w - padL - padR;
       const totalH = h - padT - padB;
-      const rsiH = useRsi ? Math.round(totalH * 0.22) : 0;
-      const rsiGap = useRsi ? 12 : 0;
-      const ph = totalH - rsiH - rsiGap;
+      const rsiH = useRsi ? Math.round(totalH * (subPanes === 2 ? 0.17 : 0.22)) : 0;
+      const macdH = useMacd ? Math.round(totalH * (subPanes === 2 ? 0.17 : 0.22)) : 0;
+      const subGap = subPanes * 12;
+      const ph = totalH - rsiH - macdH - subGap;
+
+      const isCandleFamily = chartStyle === "candles" || chartStyle === "heikin" || chartStyle === "ohlc";
+      const shouldAggregateWeekly = isCandleFamily && ohlcPts.length >= 20 && pw / ohlcPts.length < 4;
+      setWeeklyNotice((prev) => (prev === shouldAggregateWeekly ? prev : shouldAggregateWeekly));
+      const baseOhlc = shouldAggregateWeekly ? aggregateWeeklyOhlc(ohlcPts) : ohlcPts;
+      const renderOhlc = chartStyle === "heikin" ? toHeikinAshi(baseOhlc) : baseOhlc;
 
       let lo = Infinity;
       let hi = -Infinity;
@@ -368,7 +465,13 @@ export const PriceChart = memo(function PriceChart({
       let t1 = pts[pts.length - 1].time;
       if (t1 === t0) t1 = t0 + 1;
       const X = (t: number) => padL + ((t - t0) / (t1 - t0)) * pw;
-      const Y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * ph;
+      const useLog = logScale && lo > 0 && hi > lo;
+      const logLo = useLog ? Math.log(lo) : 0;
+      const logHi = useLog ? Math.log(hi) : 1;
+      const Y = (v: number) =>
+        useLog && v > 0
+          ? padT + (1 - (Math.log(v) - logLo) / (logHi - logLo)) * ph
+          : padT + (1 - (v - lo) / (hi - lo)) * ph;
       boundsRef.current = { padL, padR, padT, ph, pw, lo, hi, t0, t1 };
 
       // Grid lines (8% white) + 12px secondary axis labels
@@ -434,10 +537,10 @@ export const PriceChart = memo(function PriceChart({
         ctx.lineTo(w - padR, py);
         ctx.stroke();
         ctx.restore();
-      } else if (chartStyle === "candles" && ohlcPts.length >= 2) {
-        const candleW = Math.max(3, Math.min(11, (pw / ohlcPts.length) * 0.66));
+      } else if (isCandleFamily && renderOhlc.length >= 2) {
+        const candleW = Math.max(3, Math.min(11, (pw / renderOhlc.length) * 0.66));
         ctx.save();
-        for (const p of ohlcPts) {
+        for (const p of renderOhlc) {
           const x = Math.round(X(p.time)) + 0.5;
           const isUp = p.close >= p.open;
           const col = isUp ? pal.up : pal.down;
@@ -451,10 +554,20 @@ export const PriceChart = memo(function PriceChart({
           ctx.moveTo(x, yHigh);
           ctx.lineTo(x, yLow);
           ctx.stroke();
-          const top = Math.min(yOpen, yClose);
-          const bodyH = Math.max(2, Math.abs(yClose - yOpen));
-          ctx.fillStyle = col;
-          ctx.fillRect(Math.round(x - candleW / 2), top, Math.max(2, Math.round(candleW)), bodyH);
+          if (chartStyle === "ohlc") {
+            const tick = Math.max(3, Math.round(candleW * 0.6));
+            ctx.beginPath();
+            ctx.moveTo(x - tick, yOpen);
+            ctx.lineTo(x, yOpen);
+            ctx.moveTo(x, yClose);
+            ctx.lineTo(x + tick, yClose);
+            ctx.stroke();
+          } else {
+            const top = Math.min(yOpen, yClose);
+            const bodyH = Math.max(2, Math.abs(yClose - yOpen));
+            ctx.fillStyle = col;
+            ctx.fillRect(Math.round(x - candleW / 2), top, Math.max(2, Math.round(candleW)), bodyH);
+          }
         }
         ctx.restore();
       } else {
@@ -511,6 +624,11 @@ export const PriceChart = memo(function PriceChart({
         };
         drawCurve(computeSmaSeries(closes, 20), pal.accent, [], 1.35);
         if (pts.length >= 50) drawCurve(computeSmaSeries(closes, 50), "#a78bfa", [3, 3], 1.25);
+        if (showEma) {
+          drawCurve(computeEmaSeries(closes, 20), "#22d3ee", [], 1.3);
+          if (pts.length >= 50) drawCurve(computeEmaSeries(closes, 50), "#f59e0b", [], 1.3);
+          if (pts.length >= 200) drawCurve(computeEmaSeries(closes, 200), "#f472b6", [], 1.4);
+        }
         if (showBb) {
           const bb = computeBollingerBands(closes, 20, 2);
           drawCurve(bb.upper, "rgba(56, 189, 248, 0.75)", [4, 3], 1.2);
@@ -679,7 +797,7 @@ export const PriceChart = memo(function PriceChart({
 
       // RSI(14) sub-panel when enabled
       if (useRsi) {
-        const rsiTop = padT + ph + rsiGap;
+        const rsiTop = padT + ph + 12;
         const rsiY = (val: number) => rsiTop + (1 - Math.min(100, Math.max(0, val)) / 100) * rsiH;
         ctx.save();
         ctx.strokeStyle = pal.grid;
@@ -746,6 +864,57 @@ export const PriceChart = memo(function PriceChart({
         ctx.textBaseline = "middle";
         ctx.textAlign = "left";
         ctx.fillText(fmtINR(last.value), w - padR + 8, ly);
+      }
+
+      // MACD(12, 26, 9) sub-pane
+      if (useMacd) {
+        const macdTop = padT + ph + (useRsi ? rsiH + 24 : 12);
+        const { macd, signal, hist: mHist } = computeMacdSeries(pts.map((p) => p.value));
+        const vals: number[] = [];
+        for (let i = 0; i < pts.length; i++) {
+          if (macd[i] !== null) vals.push(macd[i] as number);
+          if (signal[i] !== null) vals.push(signal[i] as number);
+          if (mHist[i] !== null) vals.push(mHist[i] as number);
+        }
+        const mAbs = Math.max(0.01, ...vals.map((v) => Math.abs(v)));
+        const yMacd = (v: number) => macdTop + macdH / 2 - (v / mAbs) * (macdH * 0.44);
+        ctx.save();
+        ctx.strokeStyle = pal.grid;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, macdTop + macdH / 2);
+        ctx.lineTo(w - padR, macdTop + macdH / 2);
+        ctx.stroke();
+        const barW = Math.max(2, Math.min(7, pw / Math.max(pts.length, 16) - 1));
+        for (let i = 0; i < pts.length; i++) {
+          const hv = mHist[i];
+          if (hv === null) continue;
+          const x = X(pts[i].time) - barW / 2;
+          const y0 = yMacd(0);
+          const y1 = yMacd(hv);
+          ctx.fillStyle = hv >= 0 ? `${pal.up}88` : `${pal.down}88`;
+          ctx.fillRect(x, Math.min(y0, y1), barW, Math.max(1, Math.abs(y1 - y0)));
+        }
+        for (const [series, color] of [[macd, "#38bdf8"], [signal, "#f59e0b"]] as const) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < pts.length; i++) {
+            const v = series[i];
+            if (v === null) continue;
+            const x = X(pts[i].time);
+            const y = yMacd(v);
+            if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+          }
+          if (started) ctx.stroke();
+        }
+        ctx.fillStyle = pal.muted;
+        ctx.font = "600 11px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("MACD(12,26,9)", padL + 4, macdTop + 2);
+        ctx.restore();
       }
 
       // Crosshair (mouse/touch hover OR keyboard focus index)
@@ -873,19 +1042,42 @@ export const PriceChart = memo(function PriceChart({
       canvas.removeEventListener("touchend", onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [mode, pts, ohlcPts, chartStyle, showRsi, showBb, showKeyLevels, atr, compareSymbol, compareHist, drawings, pendingAnchor, stopLabel, quote?.volume]);
+  }, [mode, pts, ohlcPts, chartStyle, showRsi, showMacd, showEma, logScale, showBb, showKeyLevels, atr, compareSymbol, compareHist, drawings, pendingAnchor, stopLabel, quote?.volume]);
 
   useEffect(() => {
     scheduleRef.current();
-  }, [stop, target, sma20, sma50, atr, compareSymbol, compareHist, drawings, pendingAnchor, chartStyle, showRsi, showBb, showKeyLevels]);
+  }, [stop, target, sma20, sma50, atr, compareSymbol, compareHist, drawings, pendingAnchor, chartStyle, showRsi, showMacd, showEma, logScale, showBb, showKeyLevels]);
+
+  const handleDownloadPng = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const link = document.createElement("a");
+    link.download = `${symbolKey.replace(/[^a-zA-Z0-9_-]/g, "")}-chart.png`;
+    link.href = canvas.toDataURL("image/png");
+    link.click();
+  };
+
+  const handleToggleFullscreen = () => {
+    const el = wrapRef.current;
+    if (!el) return;
+    if (!document.fullscreenElement) {
+      if (el.requestFullscreen) {
+        void el.requestFullscreen().then(() => setIsFullscreen(true)).catch(() => setIsFullscreen((v) => !v));
+      } else {
+        setIsFullscreen((v) => !v);
+      }
+    } else {
+      void document.exitFullscreen().finally(() => setIsFullscreen(false));
+    }
+  };
 
   return (
     <>
       {hasData && mode === "hist" && (
         <div className="chart-style-bar">
           <div className="seg seg-small" role="group" aria-label="Chart style">
-            {(["area", "line", "candles"] as const).map((st) => {
-              const disabled = st === "candles" && !hasCandles;
+            {(["area", "line", "candles", "heikin", "ohlc"] as const).map((st) => {
+              const disabled = (st === "candles" || st === "heikin" || st === "ohlc") && !hasCandles;
               return (
                 <button
                   key={st}
@@ -895,11 +1087,37 @@ export const PriceChart = memo(function PriceChart({
                   disabled={disabled}
                   onClick={() => setPickedStyle(st)}
                 >
-                  {st === "candles" ? "Candles" : st === "line" ? "Line" : "Area"}
+                  {st === "candles"
+                    ? "Candles"
+                    : st === "heikin"
+                      ? "Heikin-Ashi"
+                      : st === "ohlc"
+                        ? "OHLC bars"
+                        : st === "line"
+                          ? "Line"
+                          : "Area"}
                 </button>
               );
             })}
           </div>
+          <button
+            type="button"
+            className={`btn btn-ghost chart-rsi-btn ${logScale ? "t-ctrl-on" : ""}`}
+            aria-pressed={logScale}
+            onClick={() => setLogScale((v) => !v)}
+          >
+            {logScale ? "Log" : "Linear"}
+          </button>
+          {pts.length >= 20 && (
+            <button
+              type="button"
+              className={`btn btn-ghost chart-rsi-btn ${showEma ? "t-ctrl-on" : ""}`}
+              aria-pressed={showEma}
+              onClick={() => setShowEma((v) => !v)}
+            >
+              EMA 20/50/200
+            </button>
+          )}
           {pts.length >= 16 && (
             <button
               type="button"
@@ -910,6 +1128,22 @@ export const PriceChart = memo(function PriceChart({
               RSI(14)
             </button>
           )}
+          {pts.length >= 28 && (
+            <button
+              type="button"
+              className={`btn btn-ghost chart-rsi-btn ${showMacd ? "t-ctrl-on" : ""}`}
+              aria-pressed={showMacd}
+              onClick={() => setShowMacd((v) => !v)}
+            >
+              MACD
+            </button>
+          )}
+          <button type="button" className="btn btn-ghost chart-rsi-btn" onClick={handleToggleFullscreen}>
+            {isFullscreen ? "Exit Fullscreen" : "Fullscreen"}
+          </button>
+          <button type="button" className="btn btn-ghost chart-rsi-btn" onClick={handleDownloadPng}>
+            PNG
+          </button>
           {mode === "hist" && pts.length >= 20 && (
             <button
               type="button"
@@ -930,11 +1164,14 @@ export const PriceChart = memo(function PriceChart({
               Key levels
             </button>
           )}
-          {zoomCount !== null && (
+          {(zoomCount !== null || panOffset !== 0) && (
             <button
               type="button"
               className="btn btn-ghost chart-rsi-btn"
-              onClick={() => setZoomCount(null)}
+              onClick={() => {
+                setZoomCount(null);
+                setPanOffset(0);
+              }}
             >
               Reset zoom
             </button>
@@ -1183,6 +1420,9 @@ export const PriceChart = memo(function PriceChart({
             </svg>
             {stopLabel}
           </span>
+        )}
+        {weeklyNotice && (
+          <span className="chart-legend-item muted">Showing weekly candles</span>
         )}
       </div>
 

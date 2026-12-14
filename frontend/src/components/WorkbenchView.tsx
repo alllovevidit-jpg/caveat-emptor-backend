@@ -64,8 +64,9 @@ export function WorkbenchView({
   const nowMs = useClock();
   const { stock, quote, signal } = stockRow;
   const { items: newsItems, loading: newsLoading, error: newsError } = useNews(stock.symbol, stock.name);
-  const [pickedSpan, setSpan] = useState<"1d" | "1w" | "1m" | "3m" | "1y" | null>(null);
+  const [pickedSpan, setSpan] = useState<"1d" | "1w" | "1m" | "3m" | "6m" | "1y" | null>(null);
   const [railTab, setRailTab] = useState<"peers" | "indices" | "watchlist">("peers");
+  const [railOpen, setRailOpen] = useState(true);
   const [compareSymbol, setCompareSymbol] = useState<string>("");
   const [showData, setShowData] = useState(false);
   const [histLoading, setHistLoading] = useState(false);
@@ -76,7 +77,8 @@ export function WorkbenchView({
 
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
   const ohlcHist = useMemo(() => ana?.ohlcHist ?? [], [ana?.ohlcHist]);
-  const span: "1d" | "1w" | "1m" | "3m" | "1y" = pickedSpan ?? (hist.length >= 60 ? "3m" : hist.length >= 2 ? "1m" : "1d");
+  const span: "1d" | "1w" | "1m" | "3m" | "6m" | "1y" =
+    pickedSpan ?? (hist.length >= 60 ? "3m" : hist.length >= 2 ? "1m" : "1d");
 
   useEffect(() => {
     if (hist.length >= 2 && ohlcHist.length >= 2) return;
@@ -109,12 +111,14 @@ export function WorkbenchView({
     if (span === "1w") return hist.slice(-5);
     if (span === "1m") return hist.slice(-22);
     if (span === "3m") return hist.slice(-90);
+    if (span === "6m") return hist.slice(-126);
     return hist.slice(-250);
   }, [hist, span]);
   const shownOhlcHist = useMemo(() => {
     if (span === "1w") return ohlcHist.slice(-5);
     if (span === "1m") return ohlcHist.slice(-22);
     if (span === "3m") return ohlcHist.slice(-90);
+    if (span === "6m") return ohlcHist.slice(-126);
     return ohlcHist.slice(-250);
   }, [ohlcHist, span]);
 
@@ -184,25 +188,42 @@ export function WorkbenchView({
             onChange={(e) => setSwitcherQuery(e.target.value)}
             placeholder="Switch stock symbol…"
           />
-          <div className="wb-quick-pills">
-            {quickChoices.slice(0, 5).map((r) => (
-              <button
-                key={r.stock.symbol}
-                type="button"
-                className={`chip ${r.stock.symbol === stock.symbol ? "chip-on" : ""}`}
-                onClick={() => {
-                  setSwitcherQuery("");
-                  setOrderFeedback("");
-                  onSelectStock(r.stock.symbol);
-                }}
-              >
-                {tickerOf(r.stock.symbol)}
-              </button>
-            ))}
-          </div>
+          {switcherQuery.trim().length > 0 && (
+            <div className="wb-switch-pop" role="listbox" aria-label="Matching stocks">
+              {quickChoices.length === 0 ? (
+                <div className="muted small" style={{ padding: "6px 8px" }}>No matching symbol</div>
+              ) : (
+                quickChoices.slice(0, 6).map((r) => (
+                  <button
+                    key={r.stock.symbol}
+                    type="button"
+                    role="option"
+                    aria-selected={r.stock.symbol === stock.symbol}
+                    className="wb-switch-item"
+                    onClick={() => {
+                      setSwitcherQuery("");
+                      setOrderFeedback("");
+                      onSelectStock(r.stock.symbol);
+                    }}
+                  >
+                    <strong>{tickerOf(r.stock.symbol)}</strong>
+                    <span className="muted small">{r.stock.name}</span>
+                  </button>
+                ))
+              )}
+            </div>
+          )}
         </div>
 
         <div className="wb-head-actions">
+          <button
+            type="button"
+            className="btn btn-ghost"
+            aria-expanded={railOpen}
+            onClick={() => setRailOpen((v) => !v)}
+          >
+            {railOpen ? "Hide Rail" : "Show Rail"}
+          </button>
           <button type="button" className={`btn btn-ghost ${starred ? "btn-on" : ""}`} onClick={() => onStar(stock.symbol)} aria-pressed={starred}>
             <StarIcon filled={starred} size={16} />
             <span>{starred ? "Starred" : "Watchlist"}</span>
@@ -210,7 +231,7 @@ export function WorkbenchView({
         </div>
       </header>
 
-      <div className="wb-grid">
+      <div className={`wb-grid ${railOpen ? "" : "wb-grid-collapsed"}`.trim()}>
         {/* Main Left Analytical Column (8 cols) */}
         <div className="wb-main">
           <article className="panel wb-chart-card">
@@ -237,7 +258,7 @@ export function WorkbenchView({
                   role="group"
                   aria-label="Chart range"
                   onKeyDown={(e) => {
-                    const order = (hist.length >= 2 ? ["1d", "1w", "1m", "3m", "1y"] : ["1d"]) as Array<"1d" | "1w" | "1m" | "3m" | "1y">;
+                    const order = (hist.length >= 2 ? ["1d", "1w", "1m", "3m", "6m", "1y"] : ["1d"]) as Array<"1d" | "1w" | "1m" | "3m" | "6m" | "1y">;
                     const curIdx = order.indexOf(span);
                     if (e.key === "ArrowRight" && order.length > 1) {
                       e.preventDefault();
@@ -248,7 +269,7 @@ export function WorkbenchView({
                     }
                   }}
                 >
-                  {(["1d", "1w", "1m", "3m", "1y"] as const).map((sp) => {
+                  {(["1d", "1w", "1m", "3m", "6m", "1y"] as const).map((sp) => {
                     const disabled = sp !== "1d" && hist.length < 2;
                     const pressed = sp === "1d" ? effective === "live" : effective === "hist" && span === sp;
                     return (
@@ -274,7 +295,7 @@ export function WorkbenchView({
                     onChange={(e) => setCompareSymbol(e.target.value)}
                   >
                     <option value="">None</option>
-                    <option value="^NSEI">Nifty 50</option>
+                    <option value="NIFTY50">Nifty 50</option>
                     {sectorPeers.slice(0, 5).map((p) => (
                       <option key={p.stock.symbol} value={p.stock.symbol}>
                         {tickerOf(p.stock.symbol)}
@@ -297,7 +318,7 @@ export function WorkbenchView({
               <PriceChart
                 symbolKey={stock.symbol}
                 stockName={stock.name}
-                rangeLabel={span === "1d" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : span === "3m" ? "3 months" : "1 year"}
+                rangeLabel={span === "1d" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : span === "3m" ? "3 months" : span === "6m" ? "6 months" : "1 year"}
                 mode={effective}
                 hist={shownHist}
                 ohlcHist={shownOhlcHist}
@@ -390,6 +411,7 @@ export function WorkbenchView({
         </div>
 
         {/* Right Decision & News Column (4 cols) */}
+        {railOpen && (
         <aside className="wb-side">
           <article className="panel">
             <div className="ov-panel-head">
@@ -468,7 +490,7 @@ export function WorkbenchView({
 
             <div className="wb-trade-btns">
               <button type="button" className="btn btn-primary" disabled={!live} onClick={() => executeSimTrade("buy", 1)}>
-                +1 Buy
+                Paper: add 1
               </button>
               <button
                 type="button"
@@ -476,7 +498,7 @@ export function WorkbenchView({
                 disabled={!live || !holdingRow}
                 onClick={() => executeSimTrade("sell", 1)}
               >
-                −1 Sell
+                Paper: reduce 1
               </button>
               {sizing && isBuy(signal?.verdict ?? "HOLD") && (
                 <button
@@ -485,7 +507,7 @@ export function WorkbenchView({
                   disabled={!live || sizing.qty <= 0}
                   onClick={() => executeSimTrade("buy", sizing.qty)}
                 >
-                  Buy {fmtNum(sizing.qty)} (Risk Sized)
+                  Paper: add {fmtNum(sizing.qty)} (risk-sized)
                 </button>
               )}
             </div>
@@ -626,6 +648,7 @@ export function WorkbenchView({
             </article>
           </PanelErrorBoundary>
         </aside>
+        )}
       </div>
     </div>
   );
