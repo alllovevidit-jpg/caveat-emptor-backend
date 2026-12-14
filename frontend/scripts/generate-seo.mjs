@@ -21,7 +21,10 @@ try {
   if (fs.existsSync(SNAPSHOT_JSON)) SNAPSHOT = JSON.parse(fs.readFileSync(SNAPSHOT_JSON, "utf8"));
 } catch {}
 const TODAY = EOD_META.asOf || new Date().toISOString().slice(0, 10);
-const PRICED_COUNT = Object.keys(SNAPSHOT.symbols || {}).length || EOD_META.symbolCount || 0;
+const SNAP_VALUES = Object.values(SNAPSHOT.symbols || {});
+const PRICED_COUNT = SNAP_VALUES.length || EOD_META.symbolCount || 0;
+const ADV_COUNT = SNAP_VALUES.filter((s) => Number(s?.changePct) > 0.005).length;
+const DEC_COUNT = SNAP_VALUES.filter((s) => Number(s?.changePct) < -0.005).length;
 const AS_OF_LABEL = EOD_META.asOf ? `${EOD_META.asOf}, ${EOD_META.asOfTimeIst || "15:30 IST"}` : TODAY;
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -174,11 +177,12 @@ function trustPages() {
 
 function appRoutePages() {
   const secList = Object.values(sectors);
-  const pricedNote = PRICED_COUNT > 0 ? `${PRICED_COUNT} tracked instruments as of ${AS_OF_LABEL}` : `${stocks.length} NIFTY 500 stocks`;
+  const breadthNote = PRICED_COUNT > 0 ? `${ADV_COUNT} advancers, ${DEC_COUNT} decliners across ${PRICED_COUNT} stocks as of ${AS_OF_LABEL}` : `${stocks.length} NIFTY 500 stocks`;
+  const pricedNote = breadthNote;
   const boards = [
     ["momentum", "Momentum Screener", "Rank NIFTY 500 stocks by day move weighted by 20-day volume ratio."],
-    ["volume-anomaly", "Volume Anomaly Screener", "Spot NIFTY 500 stocks trading at unusual multiples of their 20-day average volume."],
-    ["relative-strength", "Relative Strength Screener", "Compare each stock's daily move against its sector peers."],
+    ["volume", "Volume Anomaly Screener", "Spot NIFTY 500 stocks trading at unusual multiples of their 20-day average volume."],
+    ["rs", "Relative Strength Screener", "Compare each stock's daily move against its sector peers."],
     ["rotation", "Sector Rotation Screener", "Compare NIFTY 500 industry groups by average return and breadth."],
   ];
 
@@ -232,8 +236,8 @@ const urls = [
   "/heatmap/",
   "/screener/",
   "/screener/momentum/",
-  "/screener/volume-anomaly/",
-  "/screener/relative-strength/",
+  "/screener/volume/",
+  "/screener/rs/",
   "/screener/rotation/",
   "/charts/",
   "/portfolio/",
