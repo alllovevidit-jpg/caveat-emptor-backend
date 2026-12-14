@@ -1652,17 +1652,38 @@
   display: grid;
   place-items: center;
   margin-bottom: 6px;
+  animation: sd-welcome-rise 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .sd-welcome-draw {
   stroke-dasharray: 120;
   stroke-dashoffset: 120;
-  animation: sd-logo-draw 700ms var(--ease-out) forwards;
+  animation: sd-logo-draw 1500ms cubic-bezier(0.22, 1, 0.36, 1) 120ms forwards;
 }
 
 @keyframes sd-logo-draw {
   to {
     stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sd-welcome-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes sd-chevron-float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(4px);
   }
 }
 
@@ -1674,6 +1695,7 @@
   line-height: 1.02;
   letter-spacing: -0.03em;
   color: var(--text-strong);
+  animation: sd-welcome-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 180ms both;
 }
 
 .sd-welcome-wordmark span {
@@ -1685,6 +1707,7 @@
   font-size: clamp(16px, 2vw, 20px);
   line-height: 1.45;
   color: var(--text-soft);
+  animation: sd-welcome-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 320ms both;
 }
 
 .sd-welcome-status {
@@ -1700,6 +1723,7 @@
   border: 1px solid var(--border);
   font-size: 12px;
   color: var(--text-soft);
+  animation: sd-welcome-rise 850ms cubic-bezier(0.16, 1, 0.3, 1) 460ms both;
 }
 
 .sd-pulse-dot {
@@ -1725,6 +1749,7 @@
   justify-content: center;
   gap: 12px;
   margin-top: 10px;
+  animation: sd-welcome-rise 850ms cubic-bezier(0.16, 1, 0.3, 1) 560ms both;
 }
 
 .sd-scroll-cue {
@@ -1745,6 +1770,11 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
+  animation: sd-welcome-rise 900ms cubic-bezier(0.16, 1, 0.3, 1) 720ms both;
+}
+
+.sd-scroll-cue svg {
+  animation: sd-chevron-float 2.8s ease-in-out 1.4s infinite;
 }
 
 .sd-scroll-cue:hover {
@@ -2197,5 +2227,85 @@
 @media (max-width: 767px) {
   .sd-news-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Reference micro-transitions & Heatmap tooltip range bar */
+.ui-card-interactive,
+.sd-idx-card,
+.mk-idx-card {
+  transition:
+    transform 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 280ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 280ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.sd-idx-card:hover,
+.mk-idx-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--border-accent);
+  box-shadow: 0 10px 26px rgba(2, 8, 20, 0.4);
+}
+
+.hm-tt-id {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.hm-tt-avatar {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 10px;
+  font-weight: 800;
+  color: #fff;
+}
+
+.hm-tt-range {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.hm-tt-range-lbl {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+  margin-bottom: 4px;
+}
+
+.hm-tt-range-track {
+  position: relative;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.hm-tt-range-dot {
+  position: absolute;
+  top: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  border: 1.5px solid #070b12;
+  transform: translate(-50%, -50%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sd-welcome-mark,
+  .sd-welcome-wordmark,
+  .sd-welcome-tagline,
+  .sd-welcome-status,
+  .sd-welcome-actions,
+  .sd-scroll-cue,
+  .sd-scroll-cue svg {
+    animation: none !important;
   }
 }

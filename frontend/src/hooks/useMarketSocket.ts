@@ -135,6 +135,8 @@ export function useMarketSocket(customKeys: string[]) {
         }
       }
       if (hist.length === 0) return false;
+      const tailVols = ohlcHist.slice(-20).map((b) => b[5]).filter((v) => v > 0);
+      const computedAvgVol20 = tailVols.length > 0 ? tailVols.reduce((s, v) => s + v, 0) / tailVols.length : null;
       setAnalytics((prev) => {
         const cur = prev[symbolKey];
         return {
@@ -153,6 +155,7 @@ export function useMarketSocket(customKeys: string[]) {
             vol: cur?.vol ?? null,
             ret6: cur?.ret6 ?? null,
             chandelier: cur?.chandelier ?? null,
+            avgVol20: cur?.avgVol20 ?? computedAvgVol20,
             hist: cur?.hist && cur.hist.length >= hist.length ? cur.hist : hist,
             ohlcHist,
           },
@@ -402,6 +405,7 @@ export function useMarketSocket(customKeys: string[]) {
           vol: v.v ?? null,
           ret6: v.r6 ?? null,
           chandelier: v.ch ?? null,
+          avgVol20: cur?.avgVol20 ?? null,
           hist: v.hist?.length ? v.hist : cur?.hist ?? [],
           ohlcHist: cur?.ohlcHist,
         };

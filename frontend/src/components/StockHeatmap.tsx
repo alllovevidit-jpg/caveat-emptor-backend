@@ -746,12 +746,21 @@ export const StockHeatmap = memo(function StockHeatmap({
               className="hm-tooltip"
               role="status"
               style={{
-                left: `${Math.min(Math.max(12, tooltip.x - 130), Math.max(12, stageSize.width - 276))}px`,
-                top: `${tooltip.y > 190 ? tooltip.y - 178 : tooltip.y + 32}px`,
+                left: `${Math.min(Math.max(12, tooltip.x - 135), Math.max(12, stageSize.width - 286))}px`,
+                top: `${tooltip.y > 220 ? tooltip.y - 212 : tooltip.y + 32}px`,
               }}
             >
               <div className="hm-tt-head">
-                <strong>{tickerOf(tooltip.entry.row.stock.symbol)}</strong>
+                <div className="hm-tt-id">
+                  <span
+                    className="hm-tt-avatar"
+                    style={{ background: `hsla(${avatarHue(tickerOf(tooltip.entry.row.stock.symbol))}, 58%, 36%, 0.92)` }}
+                    aria-hidden="true"
+                  >
+                    {tickerOf(tooltip.entry.row.stock.symbol).slice(0, 2)}
+                  </span>
+                  <strong>{tickerOf(tooltip.entry.row.stock.symbol)}</strong>
+                </div>
                 <span className={dirClass(dirOf(tooltip.entry.row.pct))}>
                   {fmtDirPct(tooltip.entry.row.pct)}
                 </span>
@@ -772,27 +781,24 @@ export const StockHeatmap = memo(function StockHeatmap({
                   <dd>{tooltip.entry.row.quote?.open != null ? fmtCurrency(tooltip.entry.row.quote.open) : "—"}</dd>
                 </div>
                 <div>
-                  <dt>Day H / L</dt>
-                  <dd>
-                    {tooltip.entry.row.quote?.high != null ? fmtNum(tooltip.entry.row.quote.high, 1) : "—"} /{" "}
-                    {tooltip.entry.row.quote?.low != null ? fmtNum(tooltip.entry.row.quote.low, 1) : "—"}
-                  </dd>
-                </div>
-                <div>
                   <dt>Volume</dt>
                   <dd>{fmtCompactVol(tooltip.entry.row.quote?.volume)}</dd>
                 </div>
-                <div>
-                  <dt>Day range</dt>
-                  <dd>
-                    {tooltip.entry.dayRangePct != null
-                      ? `${tooltip.entry.dayRangePct.toFixed(0)}%`
-                      : "—"}
-                  </dd>
-                </div>
               </dl>
+              {tooltip.entry.dayRangePct != null && tooltip.entry.row.quote && (
+                <div className="hm-tt-range">
+                  <div className="hm-tt-range-lbl num">
+                    <span>L {fmtNum(tooltip.entry.row.quote.low, 1)}</span>
+                    <span>Day range</span>
+                    <span>H {fmtNum(tooltip.entry.row.quote.high, 1)}</span>
+                  </div>
+                  <div className="hm-tt-range-track">
+                    <span className="hm-tt-range-dot" style={{ left: `${tooltip.entry.dayRangePct}%` }} />
+                  </div>
+                </div>
+              )}
               <div className="hm-tt-foot">
-                Source: {quoteSourceName(tooltip.entry.row.quote?.source, tooltip.entry.row.quote?.exchange)} · Click to open chart
+                {quoteSourceName(tooltip.entry.row.quote?.source, tooltip.entry.row.quote?.exchange)} · Click to open chart →
               </div>
             </div>
           )}

@@ -64,18 +64,63 @@ interface NormalizedQuote {
   exchange: string;
 }
 
-async function fetchOne(key: string): Promise<NormalizedQuote | null> {
-  const yahooSym = INDEX_YAHOO_MAP[key] ?? (key.includes(".") || key.startsWith("^") ? key : `${key}.NS`);
-  const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=2d`;
+async function fetchYahooHost(host: string, yahooSym: string) {
+  const url = `https://${host}/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=2d`;
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), 4500);
   try {
     const resp = await fetch(url, {
       signal: ctrl.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; SignalDesk/1.0)" },
+      headers: {
+        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+        Accept: "application/json",
+      },
     });
     if (!resp.ok) return null;
-    const data = (await resp.json()) as {
+    return await resp.json();
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchUsdInrFallback(): Promise<NormalizedQuote | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const resp = await fetch("https://api.frankfurter.dev/v1/latest?base=USD&symbols=INR", { signal: ctrl.signal });
+    if (!resp.ok) return null;
+    const json = (await resp.json()) as { rates?: { INR?: number } };
+    const rate = json?.rates?.INR;
+    if (typeof rate !== "number" || rate <= 0) return null;
+    return {
+      key: "INR=X",
+      ltp: rate,
+      open: rate,
+      high: rate,
+      low: rate,
+      prevClose: rate,
+      change: 0,
+      changePct: 0,
+      volume: 0,
+      ts: Math.floor(Date.now() / 1000),
+      source: "yahoo",
+      delayed: true,
+      exchange: "FX",
+    };
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchOne(key: string): Promise<NormalizedQuote | null> {
+  const yahooSym = INDEX_YAHOO_MAP[key] ?? (key.includes(".") || key.startsWith("^") ? key : `${key}.NS`);
+  try {
+    const data = ((await fetchYahooHost("query2.finance.yahoo.com", yahooSym)) ??
+      (await fetchYahooHost("query1.finance.yahoo.com", yahooSym))) as {
       chart?: {
         result?: Array<{
           meta?: {
@@ -100,6 +145,7 @@ async function fetchOne(key: string): Promise<NormalizedQuote | null> {
         }>;
       };
     };
+    if (!data) return key === "INR=X" ? await fetchUsdInrFallback() : null;
     const result = data.chart?.result?.[0];
     const meta = result?.meta;
     if (!meta || typeof meta.regularMarketPrice !== "number" || meta.regularMarketPrice <= 0) {
@@ -133,9 +179,7 @@ async function fetchOne(key: string): Promise<NormalizedQuote | null> {
       exchange: meta.exchangeName === "BSE" ? "BSE" : "NSE",
     };
   } catch {
-    return null;
-  } finally {
-    clearTimeout(timer);
+    return key === "INR=X" ? await fetchUsdInrFallback() : null;
   }
 }
 

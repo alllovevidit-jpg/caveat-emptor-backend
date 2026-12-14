@@ -6,6 +6,7 @@ import { useCommodities, useFnoOi, useMarketNews } from "../hooks/useMarketModul
 import { dirClass, dirOf, fmtCompact, fmtCrore, fmtCurrency, fmtDirPct, fmtINR, fmtNum, istTimestamp, tickerOf, timeAgo } from "../lib/format";
 import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
 import { computeScreenerEntries } from "../lib/screenerBoards";
+import { heatmapStepClass, squarify } from "../lib/treemap";
 import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "../types/market";
 import { ExternalLink } from "./Button";
 import { PriceChart, type ChartMode } from "./PriceChart";
@@ -22,16 +23,6 @@ function indexMood(key: string, pct: number, level: number | undefined): { label
   if (pct >= 0.35) return { label: "Bullish", tone: "up" };
   if (pct <= -0.35) return { label: "Bearish", tone: "down" };
   return { label: "Flat", tone: "flat" };
-}
-
-function heatTone(pct: number): string {
-  if (pct >= 2.5) return "hm-pos-3";
-  if (pct >= 1.0) return "hm-pos-2";
-  if (pct > 0.05) return "hm-pos-1";
-  if (pct <= -2.5) return "hm-neg-3";
-  if (pct <= -1.0) return "hm-neg-2";
-  if (pct < -0.05) return "hm-neg-1";
-  return "hm-flat";
 }
 
 export function OverviewWorkspace({
@@ -174,8 +165,8 @@ export function OverviewWorkspace({
     return [...nearHighs, ...nearLows].slice(0, 8);
   }, [moverTab, gainers, losers, volumeSurgeRows, active, nearHighs, nearLows]);
 
-  // Nifty 50 heatmap preview: top 50 liquid stocks grouped by sector (no controls)
-  const previewHeatGroups = useMemo(() => {
+  // Real squarified treemap preview for top 50 liquid constituents grouped by sector
+  const previewTreemap = useMemo(() => {
     const priced = rows
       .filter((r) => r.quote && r.price > 0)
       .slice()
@@ -187,9 +178,48 @@ export function OverviewWorkspace({
       list.push(r);
       bySec.set(r.stock.sector, list);
     }
-    return Array.from(bySec.entries())
-      .sort((a, b) => b[1].length - a[1].length)
-      .slice(0, 8);
+    const W = 800;
+    const H = 420;
+    const secBuckets = Array.from(bySec.entries()).map(([name, items]) => {
+      const tiles = items.map((r) => ({
+        id: r.stock.symbol,
+        value: Math.max(1, Math.sqrt(r.price * (r.quote?.volume ?? 1))),
+        row: r,
+      }));
+      tiles.sort((a, b) => b.value - a.value);
+      return {
+        id: name,
+        value: tiles.reduce((s, t) => s + t.value, 0),
+        name,
+        items: tiles,
+      };
+    });
+    const secRects = squarify(secBuckets, W, H, 0, 0);
+    return secRects.map((sr) => {
+      const showHead = sr.w >= 84 && sr.h >= 46;
+      const headH = showHead ? 22 : 0;
+      const innerW = Math.max(1, sr.w - 4);
+      const innerH = Math.max(1, sr.h - headH - 4);
+      const tileRects = squarify(sr.item.items, innerW, innerH, 2, headH + 2);
+      return {
+        name: sr.item.name,
+        count: sr.item.items.length,
+        leftPct: (sr.x / W) * 100,
+        topPct: (sr.y / H) * 100,
+        widthPct: (sr.w / W) * 100,
+        heightPct: (sr.h / H) * 100,
+        showHead,
+        tiles: tileRects.map((t) => ({
+          row: t.item.row,
+          pxW: t.w,
+          pxH: t.h,
+          leftPct: (t.x / sr.w) * 100,
+          topPct: (t.y / sr.h) * 100,
+          widthPct: (t.w / sr.w) * 100,
+          heightPct: (t.h / sr.h) * 100,
+        })),
+      };
+    });
   }, [rows]);
 
   // Live Signals (Momentum, Volume anomaly, Relative strength) top 5 each
@@ -447,30 +477,56 @@ export function OverviewWorkspace({
 
           <div className="sd-hm-preview-grid">
             <Card variant="flat" className="sd-hm-preview-map">
-              {previewHeatGroups.length === 0 ? (
+              {previewTreemap.length === 0 ? (
                 <p className="muted small">Waiting for constituent quotes…</p>
               ) : (
-                <div className="sd-hm-sec-grid">
-                  {previewHeatGroups.map(([secName, items]) => (
-                    <div key={secName} className="sd-hm-sec-box">
-                      <div className="sd-hm-sec-head">
-                        <span>{secName}</span>
-                        <span className="num">{items.length}</span>
-                      </div>
-                      <div className="sd-hm-tiles">
-                        {items.slice(0, 6).map((r) => (
+                <div className="hm-stage" style={{ height: 420 }} role="region" aria-label="Top 50 market treemap preview">
+                  {previewTreemap.map((sec) => (
+                    <div
+                      key={sec.name}
+                      className="hm-sec-box"
+                      style={{
+                        left: `${sec.leftPct}%`,
+                        top: `${sec.topPct}%`,
+                        width: `${sec.widthPct}%`,
+                        height: `${sec.heightPct}%`,
+                      }}
+                    >
+                      {sec.showHead && (
+                        <div className="hm-sec-head-link" style={{ cursor: "default" }}>
+                          <span className="hm-sec-title">{sec.name}</span>
+                          <span className="hm-sec-meta">{sec.count}</span>
+                        </div>
+                      )}
+                      {sec.tiles.map((t) => {
+                        const sym = tickerOf(t.row.stock.symbol);
+                        const stepCls = heatmapStepClass("day", {
+                          pct: t.row.pct ?? 0,
+                          hasQuote: t.row.pct != null,
+                          volRatio: null,
+                          pos52: null,
+                        });
+                        const showSym = t.pxW >= sym.length * 6.5 + 8 && t.pxH >= 20;
+                        const showPct = t.pxW >= 50 && t.pxH >= 36;
+                        return (
                           <button
-                            key={r.stock.symbol}
+                            key={t.row.stock.symbol}
                             type="button"
-                            className={`sd-hm-tile ${heatTone(r.pct)}`}
-                            onClick={() => onOpenStock(r.stock.symbol)}
-                            title={`${tickerOf(r.stock.symbol)}: ${fmtDirPct(r.pct)}`}
+                            className={`hm-tile ${stepCls}`}
+                            style={{
+                              left: `${t.leftPct}%`,
+                              top: `${t.topPct}%`,
+                              width: `${t.widthPct}%`,
+                              height: `${t.heightPct}%`,
+                            }}
+                            onClick={() => onOpenStock(t.row.stock.symbol)}
+                            title={`${sym} · ${t.row.stock.name} · ${fmtCurrency(t.row.price)} (${fmtDirPct(t.row.pct)})`}
                           >
-                            <strong>{tickerOf(r.stock.symbol)}</strong>
-                            <span className="num">{fmtDirPct(r.pct)}</span>
+                            {showSym && <span className="hm-tile-sym">{sym}</span>}
+                            {showPct && <span className="hm-tile-pct">{fmtDirPct(t.row.pct)}</span>}
                           </button>
-                        ))}
-                      </div>
+                        );
+                      })}
                     </div>
                   ))}
                 </div>

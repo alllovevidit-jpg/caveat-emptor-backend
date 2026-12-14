@@ -429,6 +429,29 @@ def run_eod_pipeline(
     }
     (out_dir / "snapshot.json").write_text(json.dumps(snapshot_payload, separators=(",", ":")), encoding="utf-8")
 
+    # Fetch latest NSE F&O UDiFF bhavcopy for NIFTY & BANKNIFTY OI & PCR
+    try:
+        ymd = as_of_date.replace("-", "")
+        fo_url = f"https://nsearchives.nseindia.com/content/fo/BhavCopy_NSE_FO_0_0_0_{ymd}_F_0000.csv.zip"
+        with httpx.Client(http2=False, timeout=20.0, headers={"User-Agent": USER_AGENT}, follow_redirects=True) as fo_client:
+            fo_resp = fo_client.get(fo_url)
+            if fo_resp.status_code == 200 and fo_resp.content:
+                with zipfile.ZipFile(io.BytesIO(fo_resp.content)) as zf:
+                    csv_names = [n for n in zf.namelist() if n.lower().endswith(".csv")]
+                    if csv_names:
+                        fo_text = zf.read(csv_names[0]).decode("utf-8", errors="replace")
+                        fo_symbols = parse_fo_bhavcopy_csv(fo_text)
+                        if fo_symbols:
+                            fno_payload = {
+                                "asOf": as_of_date,
+                                "source": "NSE F&O EOD bhavcopy",
+                                "generatedAt": generated_at,
+                                "symbols": fo_symbols,
+                            }
+                            (out_dir / "fno.json").write_text(json.dumps(fno_payload, separators=(",", ":")), encoding="utf-8")
+    except Exception:
+        pass
+
     meta_payload = {
         "asOf": as_of_date,
         "asOfTimeIst": "15:30 IST",

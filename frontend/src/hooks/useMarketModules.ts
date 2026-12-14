@@ -51,7 +51,7 @@ export function useCommodities() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/quotes?group=commodities")
+    fetch("/api/quotes/?group=commodities")
       .then(async (res) => {
         if (!res.ok) throw new Error("unavailable");
         const ct = res.headers.get("content-type") || "";
@@ -105,7 +105,7 @@ export function useMarketNews() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/news")
+    fetch("/api/news/")
       .then(async (res) => {
         if (!res.ok) throw new Error("unavailable");
         const ct = res.headers.get("content-type") || "";

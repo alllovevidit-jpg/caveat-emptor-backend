@@ -215,26 +215,7 @@ export function AboutSection({
               <span className="team-tag">Quant &amp; interface</span>
             </div>
 
-            <dl className="team-meta">
-              <div className="team-meta-row">
-                <dt>Email</dt>
-                <dd>
-                  <a className="team-meta-link num" href="mailto:alllovevidit@gmail.com">
-                    alllovevidit@gmail.com
-                  </a>
-                </dd>
-              </div>
-              <div className="team-meta-row">
-                <dt>GitHub</dt>
-                <dd>
-                  <ExternalLink className="team-meta-link num" href="https://github.com/alllovevidit-jpg">
-                    github.com/alllovevidit-jpg
-                  </ExternalLink>
-                </dd>
-              </div>
-            </dl>
-
-            <div className="team-actions">
+            <div className="team-actions" style={{ marginTop: "auto", paddingTop: 12, borderTop: "1px solid var(--border)" }}>
               <a className="btn btn-primary btn-md" href="mailto:alllovevidit@gmail.com">
                 Email Vidit
               </a>
@@ -271,29 +252,7 @@ export function AboutSection({
               <span className="team-tag">Product &amp; QA</span>
             </div>
 
-            <dl className="team-meta">
-              <div className="team-meta-row">
-                <dt>Email</dt>
-                <dd>
-                  <a className="team-meta-link num" href="mailto:vedantshekhartripathi@gmail.com">
-                    vedantshekhartripathi@gmail.com
-                  </a>
-                </dd>
-              </div>
-              <div className="team-meta-row">
-                <dt>LinkedIn</dt>
-                <dd>
-                  <ExternalLink
-                    className="team-meta-link"
-                    href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
-                  >
-                    linkedin.com/in/vedant-shekhar-tripathi-b808b4358
-                  </ExternalLink>
-                </dd>
-              </div>
-            </dl>
-
-            <div className="team-actions">
+            <div className="team-actions" style={{ marginTop: "auto", paddingTop: 12, borderTop: "1px solid var(--border)" }}>
               <a className="btn btn-primary btn-md" href="mailto:vedantshekhartripathi@gmail.com">
                 Email Vedant
               </a>
