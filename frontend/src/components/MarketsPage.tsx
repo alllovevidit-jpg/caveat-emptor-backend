@@ -498,9 +498,17 @@ export function MarketsPage({
                     <span className="mk-idx-name">{sym}</span>
                     <span className="mk-mood mk-mood-flat">PCR {s.pcr != null ? fmtNum(s.pcr, 2) : "—"}</span>
                   </div>
-                  <div className="muted small num">
-                    Call OI {fmtCompact(s.callOi)} · Put OI {fmtCompact(s.putOi)}
+                  <div className="muted small num" style={{ marginTop: 4 }}>
+                    Call OI {fmtCompact(s.callOi)} ({s.callOiChange != null ? `${s.callOiChange >= 0 ? "+" : "−"}${fmtCompact(Math.abs(s.callOiChange))}` : "—"}) · Put OI{" "}
+                    {fmtCompact(s.putOi)} ({s.putOiChange != null ? `${s.putOiChange >= 0 ? "+" : "−"}${fmtCompact(Math.abs(s.putOiChange))}` : "—"})
                   </div>
+                  {(s.topCallStrikes?.length || s.topPutStrikes?.length) ? (
+                    <div className="muted small num" style={{ marginTop: 6 }}>
+                      Top Call strikes: {s.topCallStrikes?.map((st) => `${fmtNum(st.strike, 0)} (${fmtCompact(st.oi)})`).join(" · ") || "—"}
+                      <br />
+                      Top Put strikes: {s.topPutStrikes?.map((st) => `${fmtNum(st.strike, 0)} (${fmtCompact(st.oi)})`).join(" · ") || "—"}
+                    </div>
+                  ) : null}
                 </div>
               );
             })}

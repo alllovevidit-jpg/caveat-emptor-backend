@@ -452,6 +452,42 @@ def run_eod_pipeline(
     except Exception:
         pass
 
+    # Refresh global commodities & USD/INR snapshot (Yahoo query2)
+    try:
+        comm_quotes: Dict[str, Any] = {}
+        with httpx.Client(http2=False, timeout=10.0, headers={"User-Agent": USER_AGENT}, follow_redirects=True) as c_client:
+            for c_sym in ("GC=F", "SI=F", "CL=F", "BZ=F", "NG=F", "HG=F", "INR=X"):
+                try:
+                    c_resp = c_client.get(f"https://query2.finance.yahoo.com/v8/finance/chart/{c_sym}?interval=1d&range=2d")
+                    if c_resp.status_code != 200:
+                        continue
+                    c_res = c_resp.json().get("chart", {}).get("result", [])
+                    if not c_res:
+                        continue
+                    meta = c_res[0].get("meta") or {}
+                    ltp = _f(meta.get("regularMarketPrice"))
+                    if ltp <= 0:
+                        continue
+                    prev = _f(meta.get("previousClose") or meta.get("chartPreviousClose"), ltp)
+                    chg = round(ltp - prev, 2)
+                    pct = round((chg / prev) * 100.0, 2) if prev > 0 else 0.0
+                    comm_quotes[c_sym] = {
+                        "key": c_sym,
+                        "ltp": round(ltp, 2),
+                        "change": chg,
+                        "changePct": pct,
+                        "ts": int(meta.get("regularMarketTime") or 0),
+                    }
+                except Exception:
+                    continue
+        if comm_quotes:
+            (out_dir / "commodities.json").write_text(
+                json.dumps({"asOf": as_of_date, "source": "Yahoo Finance EOD", "quotes": comm_quotes}, separators=(",", ":")),
+                encoding="utf-8",
+            )
+    except Exception:
+        pass
+
     meta_payload = {
         "asOf": as_of_date,
         "asOfTimeIst": "15:30 IST",

@@ -931,9 +931,11 @@ export function OverviewWorkspace({
                 </p>
               ) : (
                 <ul className="sd-mini-list num">
-                  {commodities.items.slice(0, 6).map((c) => (
+                  {commodities.items.map((c) => (
                     <li key={c.key} className="sd-mini-row">
-                      <span>{c.label}</span>
+                      <span>
+                        {c.label} <span className="muted small">({c.unit})</span>
+                      </span>
                       <span>
                         {fmtNum(c.ltp, 2)}{" "}
                         <span className={dirClass(dirOf(c.changePct))}>{fmtDirPct(c.changePct)}</span>
@@ -956,20 +958,30 @@ export function OverviewWorkspace({
                   NIFTY &amp; BANKNIFTY Call/Put OI and Put-Call Ratio update after NSE market close.
                 </p>
               ) : (
-                <ul className="sd-mini-list num">
+                <div className="sd-mini-list num">
                   {(["NIFTY", "BANKNIFTY"] as const).map((sym) => {
                     const s = fno.data?.symbols?.[sym];
                     if (!s) return null;
                     return (
-                      <li key={sym} className="sd-mini-row">
-                        <strong>{sym}</strong>
-                        <span>
-                          PCR {s.pcr != null ? fmtNum(s.pcr, 2) : "—"} · Call {fmtCompact(s.callOi)} / Put {fmtCompact(s.putOi)}
-                        </span>
-                      </li>
+                      <div key={sym} className="sd-fno-card">
+                        <div className="sd-mini-head">
+                          <strong>{sym}</strong>
+                          <Badge>PCR {s.pcr != null ? fmtNum(s.pcr, 2) : "—"}</Badge>
+                        </div>
+                        <div className="muted small">
+                          Call {fmtCompact(s.callOi)} ({s.callOiChange != null ? `${s.callOiChange >= 0 ? "+" : "−"}${fmtCompact(Math.abs(s.callOiChange))}` : "—"}) · Put{" "}
+                          {fmtCompact(s.putOi)} ({s.putOiChange != null ? `${s.putOiChange >= 0 ? "+" : "−"}${fmtCompact(Math.abs(s.putOiChange))}` : "—"})
+                        </div>
+                        {(s.topCallStrikes?.length || s.topPutStrikes?.length) ? (
+                          <div className="muted small">
+                            Top CE: {s.topCallStrikes?.map((st) => fmtNum(st.strike, 0)).join(", ") || "—"} · Top PE:{" "}
+                            {s.topPutStrikes?.map((st) => fmtNum(st.strike, 0)).join(", ") || "—"}
+                          </div>
+                        ) : null}
+                      </div>
                     );
                   })}
-                </ul>
+                </div>
               )}
             </Card>
           </div>

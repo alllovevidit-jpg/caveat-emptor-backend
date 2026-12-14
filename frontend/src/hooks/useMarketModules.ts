@@ -51,22 +51,28 @@ export function useCommodities() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/quotes/?group=commodities")
-      .then(async (res) => {
-        if (!res.ok) throw new Error("unavailable");
+    const fetchJson = async (url: string) => {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) return null;
         const ct = res.headers.get("content-type") || "";
-        if (!ct.includes("application/json")) throw new Error("non-json");
-        return res.json() as Promise<{
+        if (!ct.includes("application/json")) return null;
+        return (await res.json()) as {
           updatedAt?: number;
           quotes?: Record<string, { ltp: number; change: number; changePct: number; ts: number }>;
-        }>;
-      })
-      .then((data) => {
+        };
+      } catch {
+        return null;
+      }
+    };
+
+    Promise.all([fetchJson("/data/commodities.json"), fetchJson("/api/quotes/?group=commodities")])
+      .then(([staticData, liveData]) => {
         if (!alive) return;
-        const qMap = data?.quotes ?? {};
+        const merged = { ...(staticData?.quotes ?? {}), ...(liveData?.quotes ?? {}) };
         const parsed: CommodityQuote[] = [];
         for (const meta of COMMODITY_META) {
-          const q = qMap[meta.key];
+          const q = merged[meta.key];
           if (q && typeof q.ltp === "number" && q.ltp > 0) {
             parsed.push({
               key: meta.key,
@@ -80,11 +86,8 @@ export function useCommodities() {
           }
         }
         setItems(parsed);
-        setUpdatedAt(data?.updatedAt ?? 0);
+        setUpdatedAt(liveData?.updatedAt ?? staticData?.updatedAt ?? 0);
         setUnavailable(parsed.length === 0);
-      })
-      .catch(() => {
-        if (alive) setUnavailable(true);
       })
       .finally(() => {
         if (alive) setLoading(false);

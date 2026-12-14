@@ -61,17 +61,36 @@ export function AboutSection({
         </button>
       </nav>
       <section className="panel about-panel reveal" id="about" aria-labelledby="about-title">
-        <div className="about-split">
-          <div className="about-intro">
+        <div className="about-exec-head">
+          <div>
             <span className="section-eyebrow">ABOUT SIGNALDESK</span>
-            <h2 id="about-title">A research dashboard that shows its work.</h2>
+            <h2 id="about-title">A research terminal engineered to show its work.</h2>
             <p className="about-lead">
-              SignalDesk is an independent, free dashboard for the NIFTY 500. It brings live prices, market breadth and technical
-              indicators into one place, and it tells you where every number comes from.
+              SignalDesk is an independent, free market-intelligence terminal for the Indian NIFTY 500. Every price, technical
+              indicator, and historical backtest is stamped with its exact upstream source, session timestamp, and statistical caveats.
             </p>
           </div>
+          <dl className="about-telemetry num" aria-label="Platform telemetry">
+            <div>
+              <dt>Universe</dt>
+              <dd>500 Equities</dd>
+            </div>
+            <div>
+              <dt>Sectors</dt>
+              <dd>16 Normalized</dd>
+            </div>
+            <div>
+              <dt>Archive</dt>
+              <dd>250 Sessions</dd>
+            </div>
+            <div>
+              <dt>Trackers</dt>
+              <dd>Zero</dd>
+            </div>
+          </dl>
+        </div>
 
-          <div className="about-principles" aria-label="Platform design principles">
+        <div className="about-principles-grid" aria-label="Platform design principles">
             <article className="principle-card">
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <path d="M9 12l2 2 4-4" strokeLinecap="round" strokeLinejoin="round" />
@@ -139,7 +158,6 @@ export function AboutSection({
               </p>
             </article>
           </div>
-        </div>
 
         <div className="about-sources-strip" aria-label="Data sources and refresh status">
           <span>
