@@ -1,0 +1,46 @@
+name: eod-update
+
+on:
+  schedule:
+    - cron: "15 13 * * 1-5" # 18:45 IST, weekdays
+    - cron: "15 14 * * 1-5" # 19:45 IST retry if bhavcopy published late
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-eod:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Install httpx[http2]
+        run: pip install --no-cache-dir "httpx[http2]"
+
+      - name: Fetch latest NSE EOD bhavcopy and index close files
+        run: python scripts/fetch_eod.py
+
+      - name: Commit updated EOD snapshots if changed
+        id: git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add frontend/public/data
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "chore(data): update NSE EOD snapshot"
+            git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger Vercel rebuild
+        if: steps.git.outputs.changed == 'true' && env.VERCEL_DEPLOY_HOOK != ''
+        env:
+          VERCEL_DEPLOY_HOOK: ${{ secrets.VERCEL_DEPLOY_HOOK }}
+        run: curl -fsS -X POST "$VERCEL_DEPLOY_HOOK"
