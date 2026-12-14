@@ -2379,8 +2379,9 @@
 .team-header h2,
 .privacy-header h2 {
   margin: 0;
-  font-family: var(--font-display);
+  font-family: var(--font-editorial);
   font-size: clamp(24px, 2.4vw, 32px);
+  letter-spacing: -0.02em;
   line-height: var(--lh-heading);
   color: var(--text-strong);
 }

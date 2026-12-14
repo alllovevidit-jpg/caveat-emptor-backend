@@ -408,195 +408,19 @@ export const PriceChart = memo(function PriceChart({
         ctx.restore();
       }
 
-      // Multi-symbol comparison overlay (%-normalized to primary series start)
-      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
-        const compInWindow = compareHist
-          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
-          .filter((p) => p.time >= t0 && p.time <= t1);
-        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
-          const baseComp = compInWindow[0].value;
-          const basePrim = pts[0].value;
-          ctx.save();
-          ctx.strokeStyle = "#ffb84d";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 2]);
-          ctx.beginPath();
-          compInWindow.forEach((cp, idx) => {
-            const x = X(cp.time);
-            const scaled = basePrim * (cp.value / baseComp);
-            const y = Y(scaled);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-          ctx.restore();
-        }
+      // Subtle vertical gridlines at quarter marks
+      ctx.save();
+      ctx.setLineDash([3, 4]);
+      ctx.strokeStyle = pal.grid;
+      ctx.lineWidth = 1;
+      for (const frac of [0.25, 0.5, 0.75]) {
+        const gx = Math.round(padL + pw * frac) + 0.5;
+        ctx.beginPath();
+        ctx.moveTo(gx, padT);
+        ctx.lineTo(gx, padT + ph);
+        ctx.stroke();
       }
-
-      // Client-side drawings (Trendline, H-Line, Measure)
-      if (drawings.length > 0 || pendingAnchor) {
-        ctx.save();
-        for (const dr of drawings) {
-          if (dr.kind === "hline") {
-            const y = Y(dr.p1);
-            if (y < padT || y > padT + ph) continue;
-            ctx.strokeStyle = pal.accent;
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([6, 4]);
-            ctx.beginPath();
-            ctx.moveTo(padL, y);
-            ctx.lineTo(w - padR, y);
-            ctx.stroke();
-            ctx.fillStyle = pal.accent;
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "middle";
-            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
-          } else if (dr.t2 != null && dr.p2 != null) {
-            const x1 = X(dr.t1);
-            const y1 = Y(dr.p1);
-            const x2 = X(dr.t2);
-            const y2 = Y(dr.p2);
-            if (dr.kind === "measure") {
-              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
-              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              ctx.strokeStyle = pal.accent;
-              ctx.lineWidth = 1.3;
-              ctx.setLineDash([3, 3]);
-              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              const dp = dr.p2 - dr.p1;
-              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
-              ctx.fillStyle = pal.ink;
-              ctx.font = "600 11px Inter, system-ui, sans-serif";
-              ctx.textAlign = "left";
-              ctx.textBaseline = "bottom";
-              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
-            } else {
-              ctx.strokeStyle = "#ffb84d";
-              ctx.lineWidth = 1.5;
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.lineTo(x2, y2);
-              ctx.stroke();
-              ctx.fillStyle = "#ffb84d";
-              for (const [px, py] of [[x1, y1], [x2, y2]]) {
-                ctx.beginPath();
-                ctx.arc(px, py, 3, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          }
-        }
-        if (pendingAnchor) {
-          ctx.fillStyle = pal.accent;
-          ctx.beginPath();
-          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      } else if (mode === "live" && quote?.volume && quote.volume > 0 && pts.length >= 2) {
-        const volH = ph * 0.18;
-        ctx.save();
-        ctx.fillStyle = `${pal.accent}40`; // ~25% opacity
-        const barW = Math.max(2, Math.min(8, pw / Math.max(pts.length, 16) - 1));
-        for (let i = 0; i < pts.length; i++) {
-          const x = X(pts[i].time) - barW / 2;
-          const rel = i === 0 ? 0.5 : Math.min(1, Math.max(0.15, Math.abs(pts[i].value - pts[i - 1].value) / Math.max(0.01, (hi - lo) * 0.08)));
-          const bh = volH * rel;
-          ctx.fillRect(x, padT + ph - bh, barW, bh);
-        }
-        ctx.restore();
-      }
-
-      // Multi-symbol comparison overlay (%-normalized to primary series start)
-      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
-        const compInWindow = compareHist
-          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
-          .filter((p) => p.time >= t0 && p.time <= t1);
-        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
-          const baseComp = compInWindow[0].value;
-          const basePrim = pts[0].value;
-          ctx.save();
-          ctx.strokeStyle = "#ffb84d";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 2]);
-          ctx.beginPath();
-          compInWindow.forEach((cp, idx) => {
-            const x = X(cp.time);
-            const scaled = basePrim * (cp.value / baseComp);
-            const y = Y(scaled);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Client-side drawings (Trendline, H-Line, Measure)
-      if (drawings.length > 0 || pendingAnchor) {
-        ctx.save();
-        for (const dr of drawings) {
-          if (dr.kind === "hline") {
-            const y = Y(dr.p1);
-            if (y < padT || y > padT + ph) continue;
-            ctx.strokeStyle = pal.accent;
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([6, 4]);
-            ctx.beginPath();
-            ctx.moveTo(padL, y);
-            ctx.lineTo(w - padR, y);
-            ctx.stroke();
-            ctx.fillStyle = pal.accent;
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "middle";
-            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
-          } else if (dr.t2 != null && dr.p2 != null) {
-            const x1 = X(dr.t1);
-            const y1 = Y(dr.p1);
-            const x2 = X(dr.t2);
-            const y2 = Y(dr.p2);
-            if (dr.kind === "measure") {
-              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
-              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              ctx.strokeStyle = pal.accent;
-              ctx.lineWidth = 1.3;
-              ctx.setLineDash([3, 3]);
-              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              const dp = dr.p2 - dr.p1;
-              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
-              ctx.fillStyle = pal.ink;
-              ctx.font = "600 11px Inter, system-ui, sans-serif";
-              ctx.textAlign = "left";
-              ctx.textBaseline = "bottom";
-              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
-            } else {
-              ctx.strokeStyle = "#ffb84d";
-              ctx.lineWidth = 1.5;
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.lineTo(x2, y2);
-              ctx.stroke();
-              ctx.fillStyle = "#ffb84d";
-              for (const [px, py] of [[x1, y1], [x2, y2]]) {
-                ctx.beginPath();
-                ctx.arc(px, py, 3, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          }
-        }
-        if (pendingAnchor) {
-          ctx.fillStyle = pal.accent;
-          ctx.beginPath();
-          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
+      ctx.restore();
 
       // Price series: Candlestick, Line, or Area
       if (pts.length === 1) {
@@ -610,100 +434,11 @@ export const PriceChart = memo(function PriceChart({
         ctx.lineTo(w - padR, py);
         ctx.stroke();
         ctx.restore();
-      }
-
-      // Multi-symbol comparison overlay (%-normalized to primary series start)
-      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
-        const compInWindow = compareHist
-          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
-          .filter((p) => p.time >= t0 && p.time <= t1);
-        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
-          const baseComp = compInWindow[0].value;
-          const basePrim = pts[0].value;
-          ctx.save();
-          ctx.strokeStyle = "#ffb84d";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 2]);
-          ctx.beginPath();
-          compInWindow.forEach((cp, idx) => {
-            const x = X(cp.time);
-            const scaled = basePrim * (cp.value / baseComp);
-            const y = Y(scaled);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Client-side drawings (Trendline, H-Line, Measure)
-      if (drawings.length > 0 || pendingAnchor) {
-        ctx.save();
-        for (const dr of drawings) {
-          if (dr.kind === "hline") {
-            const y = Y(dr.p1);
-            if (y < padT || y > padT + ph) continue;
-            ctx.strokeStyle = pal.accent;
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([6, 4]);
-            ctx.beginPath();
-            ctx.moveTo(padL, y);
-            ctx.lineTo(w - padR, y);
-            ctx.stroke();
-            ctx.fillStyle = pal.accent;
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "middle";
-            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
-          } else if (dr.t2 != null && dr.p2 != null) {
-            const x1 = X(dr.t1);
-            const y1 = Y(dr.p1);
-            const x2 = X(dr.t2);
-            const y2 = Y(dr.p2);
-            if (dr.kind === "measure") {
-              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
-              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              ctx.strokeStyle = pal.accent;
-              ctx.lineWidth = 1.3;
-              ctx.setLineDash([3, 3]);
-              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              const dp = dr.p2 - dr.p1;
-              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
-              ctx.fillStyle = pal.ink;
-              ctx.font = "600 11px Inter, system-ui, sans-serif";
-              ctx.textAlign = "left";
-              ctx.textBaseline = "bottom";
-              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
-            } else {
-              ctx.strokeStyle = "#ffb84d";
-              ctx.lineWidth = 1.5;
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.lineTo(x2, y2);
-              ctx.stroke();
-              ctx.fillStyle = "#ffb84d";
-              for (const [px, py] of [[x1, y1], [x2, y2]]) {
-                ctx.beginPath();
-                ctx.arc(px, py, 3, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          }
-        }
-        if (pendingAnchor) {
-          ctx.fillStyle = pal.accent;
-          ctx.beginPath();
-          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
       } else if (chartStyle === "candles" && ohlcPts.length >= 2) {
-        const candleW = Math.max(2, Math.min(9, (pw / ohlcPts.length) * 0.68));
+        const candleW = Math.max(3, Math.min(11, (pw / ohlcPts.length) * 0.66));
         ctx.save();
         for (const p of ohlcPts) {
-          const x = X(p.time);
+          const x = Math.round(X(p.time)) + 0.5;
           const isUp = p.close >= p.open;
           const col = isUp ? pal.up : pal.down;
           const yHigh = Y(p.high);
@@ -717,98 +452,9 @@ export const PriceChart = memo(function PriceChart({
           ctx.lineTo(x, yLow);
           ctx.stroke();
           const top = Math.min(yOpen, yClose);
-          const bodyH = Math.max(1.5, Math.abs(yClose - yOpen));
+          const bodyH = Math.max(2, Math.abs(yClose - yOpen));
           ctx.fillStyle = col;
-          ctx.fillRect(x - candleW / 2, top, candleW, bodyH);
-        }
-        ctx.restore();
-      }
-
-      // Multi-symbol comparison overlay (%-normalized to primary series start)
-      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
-        const compInWindow = compareHist
-          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
-          .filter((p) => p.time >= t0 && p.time <= t1);
-        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
-          const baseComp = compInWindow[0].value;
-          const basePrim = pts[0].value;
-          ctx.save();
-          ctx.strokeStyle = "#ffb84d";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 2]);
-          ctx.beginPath();
-          compInWindow.forEach((cp, idx) => {
-            const x = X(cp.time);
-            const scaled = basePrim * (cp.value / baseComp);
-            const y = Y(scaled);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Client-side drawings (Trendline, H-Line, Measure)
-      if (drawings.length > 0 || pendingAnchor) {
-        ctx.save();
-        for (const dr of drawings) {
-          if (dr.kind === "hline") {
-            const y = Y(dr.p1);
-            if (y < padT || y > padT + ph) continue;
-            ctx.strokeStyle = pal.accent;
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([6, 4]);
-            ctx.beginPath();
-            ctx.moveTo(padL, y);
-            ctx.lineTo(w - padR, y);
-            ctx.stroke();
-            ctx.fillStyle = pal.accent;
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "middle";
-            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
-          } else if (dr.t2 != null && dr.p2 != null) {
-            const x1 = X(dr.t1);
-            const y1 = Y(dr.p1);
-            const x2 = X(dr.t2);
-            const y2 = Y(dr.p2);
-            if (dr.kind === "measure") {
-              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
-              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              ctx.strokeStyle = pal.accent;
-              ctx.lineWidth = 1.3;
-              ctx.setLineDash([3, 3]);
-              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              const dp = dr.p2 - dr.p1;
-              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
-              ctx.fillStyle = pal.ink;
-              ctx.font = "600 11px Inter, system-ui, sans-serif";
-              ctx.textAlign = "left";
-              ctx.textBaseline = "bottom";
-              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
-            } else {
-              ctx.strokeStyle = "#ffb84d";
-              ctx.lineWidth = 1.5;
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.lineTo(x2, y2);
-              ctx.stroke();
-              ctx.fillStyle = "#ffb84d";
-              for (const [px, py] of [[x1, y1], [x2, y2]]) {
-                ctx.beginPath();
-                ctx.arc(px, py, 3, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          }
-        }
-        if (pendingAnchor) {
-          ctx.fillStyle = pal.accent;
-          ctx.beginPath();
-          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.fillRect(Math.round(x - candleW / 2), top, Math.max(2, Math.round(candleW)), bodyH);
         }
         ctx.restore();
       } else {
@@ -821,7 +467,7 @@ export const PriceChart = memo(function PriceChart({
           else ctx.lineTo(x, y);
         });
         ctx.strokeStyle = pal.accent;
-        ctx.lineWidth = 1.75;
+        ctx.lineWidth = 1.85;
         ctx.lineJoin = "round";
         ctx.lineCap = "round";
         ctx.stroke();
@@ -830,7 +476,7 @@ export const PriceChart = memo(function PriceChart({
           ctx.lineTo(X(t0), padT + ph);
           ctx.closePath();
           const grad = ctx.createLinearGradient(0, padT, 0, padT + ph);
-          grad.addColorStop(0, `${pal.accent}2e`);
+          grad.addColorStop(0, `${pal.accent}33`);
           grad.addColorStop(1, `${pal.accent}00`);
           ctx.fillStyle = grad;
           ctx.fill();
@@ -838,103 +484,14 @@ export const PriceChart = memo(function PriceChart({
         ctx.restore();
       }
 
-      // Multi-symbol comparison overlay (%-normalized to primary series start)
-      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
-        const compInWindow = compareHist
-          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
-          .filter((p) => p.time >= t0 && p.time <= t1);
-        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
-          const baseComp = compInWindow[0].value;
-          const basePrim = pts[0].value;
-          ctx.save();
-          ctx.strokeStyle = "#ffb84d";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 2]);
-          ctx.beginPath();
-          compInWindow.forEach((cp, idx) => {
-            const x = X(cp.time);
-            const scaled = basePrim * (cp.value / baseComp);
-            const y = Y(scaled);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Client-side drawings (Trendline, H-Line, Measure)
-      if (drawings.length > 0 || pendingAnchor) {
-        ctx.save();
-        for (const dr of drawings) {
-          if (dr.kind === "hline") {
-            const y = Y(dr.p1);
-            if (y < padT || y > padT + ph) continue;
-            ctx.strokeStyle = pal.accent;
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([6, 4]);
-            ctx.beginPath();
-            ctx.moveTo(padL, y);
-            ctx.lineTo(w - padR, y);
-            ctx.stroke();
-            ctx.fillStyle = pal.accent;
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "middle";
-            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
-          } else if (dr.t2 != null && dr.p2 != null) {
-            const x1 = X(dr.t1);
-            const y1 = Y(dr.p1);
-            const x2 = X(dr.t2);
-            const y2 = Y(dr.p2);
-            if (dr.kind === "measure") {
-              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
-              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              ctx.strokeStyle = pal.accent;
-              ctx.lineWidth = 1.3;
-              ctx.setLineDash([3, 3]);
-              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              const dp = dr.p2 - dr.p1;
-              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
-              ctx.fillStyle = pal.ink;
-              ctx.font = "600 11px Inter, system-ui, sans-serif";
-              ctx.textAlign = "left";
-              ctx.textBaseline = "bottom";
-              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
-            } else {
-              ctx.strokeStyle = "#ffb84d";
-              ctx.lineWidth = 1.5;
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.lineTo(x2, y2);
-              ctx.stroke();
-              ctx.fillStyle = "#ffb84d";
-              for (const [px, py] of [[x1, y1], [x2, y2]]) {
-                ctx.beginPath();
-                ctx.arc(px, py, 3, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          }
-        }
-        if (pendingAnchor) {
-          ctx.fillStyle = pal.accent;
-          ctx.beginPath();
-          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // Rolling SMA 20 & SMA 50 curves when enough closes exist
+      // Rolling SMA 20, SMA 50 & Bollinger Bands
       if (mode === "hist" && pts.length >= 20) {
         const closes = pts.map((p) => p.value);
-        const drawCurve = (series: (number | null)[], color: string, dash: number[]) => {
+        const drawCurve = (series: (number | null)[], color: string, dash: number[], width = 1.35) => {
           ctx.save();
           ctx.setLineDash(dash);
           ctx.strokeStyle = color;
-          ctx.lineWidth = 1.3;
+          ctx.lineWidth = width;
           ctx.beginPath();
           let started = false;
           for (let i = 0; i < series.length; i++) {
@@ -952,21 +509,18 @@ export const PriceChart = memo(function PriceChart({
           if (started) ctx.stroke();
           ctx.restore();
         };
-        drawCurve(computeSmaSeries(closes, 20), pal.accent, [3, 3]);
-        if (pts.length >= 50) drawCurve(computeSmaSeries(closes, 50), pal.soft, [2, 4]);
+        drawCurve(computeSmaSeries(closes, 20), pal.accent, [], 1.35);
+        if (pts.length >= 50) drawCurve(computeSmaSeries(closes, 50), "#a78bfa", [3, 3], 1.25);
         if (showBb) {
           const bb = computeBollingerBands(closes, 20, 2);
-          drawCurve(bb.upper, "rgba(56, 189, 248, 0.72)", [4, 3]);
-          drawCurve(bb.lower, "rgba(56, 189, 248, 0.72)", [4, 3]);
+          drawCurve(bb.upper, "rgba(56, 189, 248, 0.75)", [4, 3], 1.2);
+          drawCurve(bb.lower, "rgba(56, 189, 248, 0.75)", [4, 3], 1.2);
         }
       }
 
       // Key support / resistance levels overlay
       if (showKeyLevels && mode === "hist" && pts.length >= 7) {
-        const bars =
-          ohlcPts.length >= 7
-            ? ohlcPts
-            : pts.map((p) => ({ close: p.value }));
+        const bars = ohlcPts.length >= 7 ? ohlcPts : pts.map((p) => ({ close: p.value }));
         const levels = computeKeyLevels(bars, atr, 4);
         ctx.save();
         ctx.font = "600 11px Inter, system-ui, sans-serif";
@@ -984,11 +538,7 @@ export const PriceChart = memo(function PriceChart({
           ctx.fillStyle = col;
           ctx.textAlign = "left";
           ctx.textBaseline = "middle";
-          ctx.fillText(
-            `${lvl.kind === "support" ? "S" : "R"} ${fmtNum(lvl.price, 0)} (${lvl.touches})`,
-            w - padR + 8,
-            ly,
-          );
+          ctx.fillText(`${lvl.kind === "support" ? "S" : "R"} ${fmtNum(lvl.price, 0)} (${lvl.touches})`, w - padR + 8, ly);
         }
         ctx.restore();
       }
@@ -1003,7 +553,7 @@ export const PriceChart = memo(function PriceChart({
           const basePrim = pts[0].value;
           ctx.save();
           ctx.strokeStyle = "#ffb84d";
-          ctx.lineWidth = 1.6;
+          ctx.lineWidth = 1.65;
           ctx.setLineDash([4, 2]);
           ctx.beginPath();
           compInWindow.forEach((cp, idx) => {
@@ -1078,6 +628,51 @@ export const PriceChart = memo(function PriceChart({
           ctx.beginPath();
           ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
           ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Target & Stop lines with clean right-axis pills (no text overlapping candles)
+      const drawRightAxisLevel = (val: number | null, color: string, dash: number[]) => {
+        if (val === null || val <= 0 || val < lo || val > hi) return;
+        const oy = Y(val);
+        ctx.save();
+        ctx.setLineDash(dash);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        ctx.moveTo(padL, oy);
+        ctx.lineTo(w - padR, oy);
+        ctx.stroke();
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.roundRect(w - padR + 4, oy - 9, padR - 6, 18, 4);
+        ctx.fill();
+        ctx.fillStyle = pal.bg;
+        ctx.font = "600 11px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(fmtNum(val, decimals), w - padR + 8, oy);
+        ctx.restore();
+      };
+      drawRightAxisLevel(targetLevel, pal.up, [6, 4]);
+      drawRightAxisLevel(stopLevel, pal.down, [4, 4]);
+
+      // Top-left OHLCV + SMA legend bar (never covers candles)
+      if (ohlcPts.length >= 2) {
+        const activeBar = ohlcPts[ohlcPts.length - 1];
+        ctx.save();
+        ctx.font = "600 12px Inter, system-ui, sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        const barCol = activeBar.close >= activeBar.open ? pal.up : pal.down;
+        ctx.fillStyle = barCol;
+        const ohlcLine = `O ${fmtNum(activeBar.open, 1)}   H ${fmtNum(activeBar.high, 1)}   L ${fmtNum(activeBar.low, 1)}   C ${fmtNum(activeBar.close, 1)}`;
+        ctx.fillText(ohlcLine, padL + 4, 4);
+        if (sma20Level || sma50Level) {
+          const wOhlc = ctx.measureText(ohlcLine).width;
+          ctx.fillStyle = pal.accent;
+          if (sma20Level) ctx.fillText(`SMA20 ${fmtNum(sma20Level, 1)}`, padL + wOhlc + 18, 4);
         }
         ctx.restore();
       }
@@ -1098,7 +693,7 @@ export const PriceChart = memo(function PriceChart({
         }
         ctx.setLineDash([]);
         ctx.fillStyle = pal.muted;
-        ctx.font = "11px 'Inter Variable', system-ui, sans-serif";
+        ctx.font = "11px Inter, system-ui, sans-serif";
         ctx.textAlign = "left";
         ctx.textBaseline = "middle";
         ctx.fillText("RSI 70", w - padR + 8, rsiY(70));
@@ -1124,119 +719,6 @@ export const PriceChart = memo(function PriceChart({
         if (started) ctx.stroke();
         ctx.restore();
       }
-
-      // Multi-symbol comparison overlay (%-normalized to primary series start)
-      if (mode === "hist" && compareSymbol && compareHist.length >= 2 && pts.length >= 2) {
-        const compInWindow = compareHist
-          .map(([t, v]) => ({ time: t + IST_OFFSET, value: v }))
-          .filter((p) => p.time >= t0 && p.time <= t1);
-        if (compInWindow.length >= 2 && compInWindow[0].value > 0 && pts[0].value > 0) {
-          const baseComp = compInWindow[0].value;
-          const basePrim = pts[0].value;
-          ctx.save();
-          ctx.strokeStyle = "#ffb84d";
-          ctx.lineWidth = 1.6;
-          ctx.setLineDash([4, 2]);
-          ctx.beginPath();
-          compInWindow.forEach((cp, idx) => {
-            const x = X(cp.time);
-            const scaled = basePrim * (cp.value / baseComp);
-            const y = Y(scaled);
-            if (idx === 0) ctx.moveTo(x, y);
-            else ctx.lineTo(x, y);
-          });
-          ctx.stroke();
-          ctx.restore();
-        }
-      }
-
-      // Client-side drawings (Trendline, H-Line, Measure)
-      if (drawings.length > 0 || pendingAnchor) {
-        ctx.save();
-        for (const dr of drawings) {
-          if (dr.kind === "hline") {
-            const y = Y(dr.p1);
-            if (y < padT || y > padT + ph) continue;
-            ctx.strokeStyle = pal.accent;
-            ctx.lineWidth = 1.25;
-            ctx.setLineDash([6, 4]);
-            ctx.beginPath();
-            ctx.moveTo(padL, y);
-            ctx.lineTo(w - padR, y);
-            ctx.stroke();
-            ctx.fillStyle = pal.accent;
-            ctx.font = "600 11px Inter, system-ui, sans-serif";
-            ctx.textAlign = "left";
-            ctx.textBaseline = "middle";
-            ctx.fillText(fmtNum(dr.p1, 1), w - padR + 8, y);
-          } else if (dr.t2 != null && dr.p2 != null) {
-            const x1 = X(dr.t1);
-            const y1 = Y(dr.p1);
-            const x2 = X(dr.t2);
-            const y2 = Y(dr.p2);
-            if (dr.kind === "measure") {
-              ctx.fillStyle = "rgba(45, 212, 255, 0.12)";
-              ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              ctx.strokeStyle = pal.accent;
-              ctx.lineWidth = 1.3;
-              ctx.setLineDash([3, 3]);
-              ctx.strokeRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
-              const dp = dr.p2 - dr.p1;
-              const dpct = dr.p1 > 0 ? (dp / dr.p1) * 100 : 0;
-              ctx.fillStyle = pal.ink;
-              ctx.font = "600 11px Inter, system-ui, sans-serif";
-              ctx.textAlign = "left";
-              ctx.textBaseline = "bottom";
-              ctx.fillText(`${dp >= 0 ? "+" : "−"}₹${Math.abs(dp).toFixed(1)} (${dpct >= 0 ? "+" : "−"}${Math.abs(dpct).toFixed(2)}%)`, Math.min(x1, x2) + 4, Math.min(y1, y2) - 4);
-            } else {
-              ctx.strokeStyle = "#ffb84d";
-              ctx.lineWidth = 1.5;
-              ctx.setLineDash([]);
-              ctx.beginPath();
-              ctx.moveTo(x1, y1);
-              ctx.lineTo(x2, y2);
-              ctx.stroke();
-              ctx.fillStyle = "#ffb84d";
-              for (const [px, py] of [[x1, y1], [x2, y2]]) {
-                ctx.beginPath();
-                ctx.arc(px, py, 3, 0, Math.PI * 2);
-                ctx.fill();
-              }
-            }
-          }
-        }
-        if (pendingAnchor) {
-          ctx.fillStyle = pal.accent;
-          ctx.beginPath();
-          ctx.arc(X(pendingAnchor.t), Y(pendingAnchor.p), 4, 0, Math.PI * 2);
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      const drawOverlay = (val: number | null, color: string, dash: number[], text: string) => {
-        if (val === null || val <= 0 || val < lo || val > hi) return;
-        const oy = Y(val);
-        ctx.save();
-        ctx.setLineDash(dash);
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.moveTo(padL, oy);
-        ctx.lineTo(w - padR, oy);
-        ctx.stroke();
-        ctx.restore();
-        ctx.fillStyle = color;
-        ctx.textAlign = "left";
-        ctx.textBaseline = "bottom";
-        ctx.fillText(text, padL + 4, Math.max(padT + 10, oy - 3));
-      };
-
-      drawOverlay(sma20Level, pal.accent, [3, 3], `SMA20 ${fmtCurrency(sma20Level ?? 0)}`);
-      drawOverlay(sma50Level, pal.soft, [2, 4], `SMA50 ${fmtCurrency(sma50Level ?? 0)}`);
-      drawOverlay(targetLevel, pal.up, [8, 4], `Target ${fmtCurrency(targetLevel ?? 0)}`);
-      drawOverlay(stopLevel, pal.down, [4, 4], `${stopLabel} ${fmtCurrency(stopLevel ?? 0)}`);
-
       // Time axis
       ctx.fillStyle = pal.muted;
       ctx.textBaseline = "top";
