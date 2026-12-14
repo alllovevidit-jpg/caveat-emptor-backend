@@ -66,7 +66,7 @@ export function useCommodities() {
       }
     };
 
-    Promise.all([fetchJson("/data/commodities.json"), fetchJson("/api/quotes/?group=commodities")])
+    Promise.all([fetchJson("/data/commodities.json"), fetchJson("/api/quotes?group=commodities")])
       .then(([staticData, liveData]) => {
         if (!alive) return;
         const merged = { ...(staticData?.quotes ?? {}), ...(liveData?.quotes ?? {}) };
@@ -108,7 +108,7 @@ export function useMarketNews() {
 
   useEffect(() => {
     let alive = true;
-    fetch("/api/news/")
+    fetch("/api/news")
       .then(async (res) => {
         if (!res.ok) throw new Error("unavailable");
         const ct = res.headers.get("content-type") || "";

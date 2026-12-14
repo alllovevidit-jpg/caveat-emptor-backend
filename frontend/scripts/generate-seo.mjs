@@ -233,26 +233,24 @@ function appRoutePages() {
 }
 
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
-stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages(); trustPages(); appRoutePages();
+stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
 
 const urls = [
   "/",
-  "/markets/",
-  "/heatmap/",
-  "/screener/",
-  "/screener/momentum/",
-  "/screener/volume/",
-  "/screener/rs/",
-  "/screener/rotation/",
-  "/charts/",
-  "/portfolio/",
+  "/markets",
+  "/top-movers",
+  "/heatmap",
+  "/screener",
+  "/charts",
+  "/portfolio",
+  "/evidence",
+  "/news",
+  "/about",
+  "/team",
+  "/privacy",
   "/stocks/",
   "/sectors/",
-  "/about/",
-  "/team/",
-  "/privacy/",
   ...Object.keys(sectors).map((k) => `/sectors/${k}/`),
-  ...Object.keys(sectors).map((k) => `/heatmap/sector/${k}/`),
   ...stocks.map((s) => `/stocks/${s.slug}/`),
 ];
 fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("\n")}\n</urlset>\n`);

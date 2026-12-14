@@ -1,11 +1,12 @@
 {
   "cleanUrls": true,
-  "trailingSlash": true,
   "headers": [
-    { "source": "/(stocks|sectors|markets|heatmap|screener|charts|portfolio|about|team|privacy)/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=3600, s-maxage=86400" }] },
     { "source": "/data/(.*)", "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, s-maxage=1800" }] }
   ],
   "rewrites": [
-    { "source": "/((?!api/).*)", "destination": "/index.html" }
+    {
+      "source": "/((?!api/|data/|assets/|stocks/|sectors/|favicon|og-image|apple-touch-icon|sitemap|robots).*)",
+      "destination": "/index.html"
+    }
   ]
 }

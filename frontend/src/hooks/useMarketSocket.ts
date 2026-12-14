@@ -337,7 +337,7 @@ export function useMarketSocket(customKeys: string[]) {
     // Overlay today's delayed intraday quotes from /api/quotes when live backend providers are blocked
     const fetchEdgeQuotes = async () => {
       try {
-        const resp = await fetch("/api/quotes/");
+        const resp = await fetch("/api/quotes");
         if (!resp.ok) return;
         const payload = (await resp.json()) as {
           count?: number;
