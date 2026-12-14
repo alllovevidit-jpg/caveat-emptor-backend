@@ -4959,3 +4959,52 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Workbench Market Rail (Peers / Indices / Watchlist) */
+.wb-rail-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wb-rail-row {
+  min-height: 40px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  text-align: left;
+  color: var(--text-strong);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.wb-rail-row:hover {
+  border-color: var(--accent);
+}
+
+.wb-rail-static {
+  cursor: default;
+}
+
+.wb-rail-static:hover {
+  border-color: var(--border);
+}
+
+.wb-rail-sym {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wb-rail-px,
+.wb-rail-pct {
+  font-family: var(--mono);
+  font-variant-numeric: tabular-nums lining-nums;
+  text-align: right;
+}

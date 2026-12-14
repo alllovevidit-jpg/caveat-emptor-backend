@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { subscribeChart, tickHistory, type ChartPoint } from "../lib/chartBus";
+import { computeBollingerBands, computeKeyLevels } from "../lib/chartIndicators";
 import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtINR, fmtNum, IST_OFFSET } from "../lib/format";
 import type { Quote } from "../types/market";
 
@@ -69,6 +70,7 @@ export const PriceChart = memo(function PriceChart({
   target = null,
   sma20 = null,
   sma50 = null,
+  atr = null,
   showData = false,
   loading = false,
   error = null,
@@ -89,6 +91,7 @@ export const PriceChart = memo(function PriceChart({
   target?: number | null;
   sma20?: number | null;
   sma50?: number | null;
+  atr?: number | null;
   showData?: boolean;
   loading?: boolean;
   error?: string | null;
@@ -107,6 +110,9 @@ export const PriceChart = memo(function PriceChart({
   const focusIdxRef = useRef<number | null>(null);
   const [pickedStyle, setPickedStyle] = useState<ChartStyle | null>(null);
   const [showRsi, setShowRsi] = useState(false);
+  const [showBb, setShowBb] = useState(false);
+  const [showKeyLevels, setShowKeyLevels] = useState(false);
+  const [zoomCount, setZoomCount] = useState<number | null>(null);
 
   useLayoutEffect(() => {
     stopRef.current = stop;
@@ -133,7 +139,7 @@ export const PriceChart = memo(function PriceChart({
     };
   }, [symbolKey, mode]);
 
-  const ohlcPts: OhlcPoint[] = useMemo(
+  const rawOhlcPts: OhlcPoint[] = useMemo(
     () =>
       mode === "hist" && ohlcHist.length >= 2
         ? ohlcHist.map(([t, o, h, l, c, v]) => ({
@@ -148,21 +154,31 @@ export const PriceChart = memo(function PriceChart({
     [mode, ohlcHist]
   );
 
+  const rawPts: ChartPoint[] = useMemo(
+    () =>
+      mode === "live"
+        ? liveTicks
+        : rawOhlcPts.length >= 2
+          ? rawOhlcPts.map((p) => ({ time: p.time, value: p.close }))
+          : hist.map(([t, v]) => ({ time: t + IST_OFFSET, value: v })),
+    [mode, liveTicks, rawOhlcPts, hist]
+  );
+
+  const ohlcPts: OhlcPoint[] = useMemo(() => {
+    if (zoomCount == null || rawOhlcPts.length <= 15) return rawOhlcPts;
+    return rawOhlcPts.slice(-Math.max(15, Math.min(rawOhlcPts.length, zoomCount)));
+  }, [rawOhlcPts, zoomCount]);
+
   const hasCandles = ohlcPts.length >= 2;
   const chartStyle: ChartStyle =
     pickedStyle === "candles" && !hasCandles
       ? "area"
       : pickedStyle ?? (hasCandles ? "candles" : "area");
 
-  const pts: ChartPoint[] = useMemo(
-    () =>
-      mode === "live"
-        ? liveTicks
-        : ohlcPts.length >= 2
-          ? ohlcPts.map((p) => ({ time: p.time, value: p.close }))
-          : hist.map(([t, v]) => ({ time: t + IST_OFFSET, value: v })),
-    [mode, liveTicks, ohlcPts, hist]
-  );
+  const pts: ChartPoint[] = useMemo(() => {
+    if (zoomCount == null || rawPts.length <= 15) return rawPts;
+    return rawPts.slice(-Math.max(15, Math.min(rawPts.length, zoomCount)));
+  }, [rawPts, zoomCount]);
 
   const hasData = mode === "live" ? pts.length > 0 : pts.length > 1;
 
@@ -451,6 +467,43 @@ export const PriceChart = memo(function PriceChart({
         };
         drawCurve(computeSmaSeries(closes, 20), pal.accent, [3, 3]);
         if (pts.length >= 50) drawCurve(computeSmaSeries(closes, 50), pal.soft, [2, 4]);
+        if (showBb) {
+          const bb = computeBollingerBands(closes, 20, 2);
+          drawCurve(bb.upper, "rgba(56, 189, 248, 0.72)", [4, 3]);
+          drawCurve(bb.lower, "rgba(56, 189, 248, 0.72)", [4, 3]);
+        }
+      }
+
+      // Key support / resistance levels overlay
+      if (showKeyLevels && mode === "hist" && pts.length >= 7) {
+        const bars =
+          ohlcPts.length >= 7
+            ? ohlcPts
+            : pts.map((p) => ({ close: p.value }));
+        const levels = computeKeyLevels(bars, atr, 4);
+        ctx.save();
+        ctx.font = "600 11px Inter, system-ui, sans-serif";
+        ctx.setLineDash([5, 4]);
+        for (const lvl of levels) {
+          const ly = Y(lvl.price);
+          if (ly < padT || ly > padT + ph) continue;
+          const col = lvl.kind === "support" ? pal.up : pal.down;
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(padL, ly);
+          ctx.lineTo(w - padR, ly);
+          ctx.stroke();
+          ctx.fillStyle = col;
+          ctx.textAlign = "left";
+          ctx.textBaseline = "middle";
+          ctx.fillText(
+            `${lvl.kind === "support" ? "S" : "R"} ${fmtNum(lvl.price, 0)} (${lvl.touches})`,
+            w - padR + 8,
+            ly,
+          );
+        }
+        ctx.restore();
       }
 
       // RSI(14) sub-panel when enabled
@@ -673,11 +726,11 @@ export const PriceChart = memo(function PriceChart({
       canvas.removeEventListener("touchend", onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
-  }, [mode, pts, ohlcPts, chartStyle, showRsi, stopLabel, quote?.volume]);
+  }, [mode, pts, ohlcPts, chartStyle, showRsi, showBb, showKeyLevels, atr, stopLabel, quote?.volume]);
 
   useEffect(() => {
     scheduleRef.current();
-  }, [stop, target, sma20, sma50, chartStyle, showRsi]);
+  }, [stop, target, sma20, sma50, atr, chartStyle, showRsi, showBb, showKeyLevels]);
 
   return (
     <>
@@ -710,10 +763,55 @@ export const PriceChart = memo(function PriceChart({
               RSI(14)
             </button>
           )}
+          {mode === "hist" && pts.length >= 20 && (
+            <button
+              type="button"
+              className={`btn btn-ghost chart-rsi-btn ${showBb ? "t-ctrl-on" : ""}`}
+              aria-pressed={showBb}
+              onClick={() => setShowBb((v) => !v)}
+            >
+              BB(20,2)
+            </button>
+          )}
+          {mode === "hist" && pts.length >= 7 && (
+            <button
+              type="button"
+              className={`btn btn-ghost chart-rsi-btn ${showKeyLevels ? "t-ctrl-on" : ""}`}
+              aria-pressed={showKeyLevels}
+              onClick={() => setShowKeyLevels((v) => !v)}
+            >
+              Key levels
+            </button>
+          )}
+          {zoomCount !== null && (
+            <button
+              type="button"
+              className="btn btn-ghost chart-rsi-btn"
+              onClick={() => setZoomCount(null)}
+            >
+              Reset zoom
+            </button>
+          )}
         </div>
       )}
+      {showKeyLevels && mode === "hist" && pts.length >= 7 && (
+        <p className="muted small" style={{ margin: "0 0 6px" }}>
+          Key levels: Where price has reacted before. Not a prediction.
+        </p>
+      )}
 
-      <div className={`chart-wrap ${loading && !hasData ? "chart-skeleton" : ""}`} ref={wrapRef} aria-busy={loading && !hasData}>
+      <div
+        className={`chart-wrap ${loading && !hasData ? "chart-skeleton" : ""}`}
+        ref={wrapRef}
+        aria-busy={loading && !hasData}
+        onWheel={(e) => {
+          if (!(e.ctrlKey || e.metaKey) || rawPts.length <= 15) return;
+          e.preventDefault();
+          const cur = zoomCount ?? rawPts.length;
+          const next = e.deltaY < 0 ? Math.max(15, Math.round(cur * 0.85)) : Math.min(rawPts.length, Math.round(cur * 1.18));
+          setZoomCount(next >= rawPts.length ? null : next);
+        }}
+      >
         <canvas
           ref={canvasRef}
           className="chart-el"

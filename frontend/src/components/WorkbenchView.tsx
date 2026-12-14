@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { groupOf } from "../data/universe";
+import { groupOf, INDICES } from "../data/universe";
 import { useClock } from "../hooks/useClock";
 import { useNews } from "../hooks/useMarketSocket";
 import {
@@ -17,7 +17,7 @@ import {
 } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, isBuy, sizePosition } from "../lib/quant";
-import type { Analytics, FeedState, PortfolioRow, Row } from "../types/market";
+import type { Analytics, FeedState, PortfolioRow, Quote, Row } from "../types/market";
 import { ScoreRing, StarIcon, Stat, StockAvatar, VerdictChip } from "./BrandPrimitives";
 import { ExternalLink } from "./Button";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
@@ -26,6 +26,8 @@ import { PriceChart, type ChartMode } from "./PriceChart";
 export function WorkbenchView({
   stockRow,
   allRows,
+  watchSet,
+  quotes,
   ana,
   holdingRow,
   starred,
@@ -41,6 +43,8 @@ export function WorkbenchView({
 }: {
   stockRow: Row;
   allRows: Row[];
+  watchSet?: Set<string>;
+  quotes?: Record<string, Quote>;
   ana: Analytics | undefined;
   holdingRow: PortfolioRow | undefined;
   starred: boolean;
@@ -57,7 +61,8 @@ export function WorkbenchView({
   const nowMs = useClock();
   const { stock, quote, signal } = stockRow;
   const { items: newsItems, loading: newsLoading, error: newsError } = useNews(stock.symbol, stock.name);
-  const [pickedSpan, setSpan] = useState<"1d" | "1w" | "1m" | "3m" | null>(null);
+  const [pickedSpan, setSpan] = useState<"1d" | "1w" | "1m" | "3m" | "1y" | null>(null);
+  const [railTab, setRailTab] = useState<"peers" | "indices" | "watchlist">("peers");
   const [showData, setShowData] = useState(false);
   const [histLoading, setHistLoading] = useState(false);
   const [histError, setHistError] = useState<string | null>(null);
@@ -67,7 +72,7 @@ export function WorkbenchView({
 
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
   const ohlcHist = useMemo(() => ana?.ohlcHist ?? [], [ana?.ohlcHist]);
-  const span: "1d" | "1w" | "1m" | "3m" = pickedSpan ?? (hist.length >= 60 ? "3m" : hist.length >= 2 ? "1m" : "1d");
+  const span: "1d" | "1w" | "1m" | "3m" | "1y" = pickedSpan ?? (hist.length >= 60 ? "3m" : hist.length >= 2 ? "1m" : "1d");
 
   useEffect(() => {
     if (hist.length >= 2 && ohlcHist.length >= 2) return;
@@ -99,13 +104,28 @@ export function WorkbenchView({
   const shownHist = useMemo(() => {
     if (span === "1w") return hist.slice(-5);
     if (span === "1m") return hist.slice(-22);
-    return hist.slice(-90);
+    if (span === "3m") return hist.slice(-90);
+    return hist.slice(-250);
   }, [hist, span]);
   const shownOhlcHist = useMemo(() => {
     if (span === "1w") return ohlcHist.slice(-5);
     if (span === "1m") return ohlcHist.slice(-22);
-    return ohlcHist.slice(-90);
+    if (span === "3m") return ohlcHist.slice(-90);
+    return ohlcHist.slice(-250);
   }, [ohlcHist, span]);
+
+  const sectorPeers = useMemo(
+    () =>
+      allRows
+        .filter((r) => r.stock.sector === stock.sector && r.stock.symbol !== stock.symbol)
+        .slice(0, 8),
+    [allRows, stock.sector, stock.symbol],
+  );
+
+  const watchRows = useMemo(
+    () => (watchSet ? allRows.filter((r) => watchSet.has(r.stock.symbol)).slice(0, 10) : []),
+    [allRows, watchSet],
+  );
 
   const live = Boolean(quote);
   const d = dirOf(quote?.changePct ?? 0);
@@ -207,7 +227,7 @@ export function WorkbenchView({
                   role="group"
                   aria-label="Chart range"
                   onKeyDown={(e) => {
-                    const order = (hist.length >= 2 ? ["1d", "1w", "1m", "3m"] : ["1d"]) as Array<"1d" | "1w" | "1m" | "3m">;
+                    const order = (hist.length >= 2 ? ["1d", "1w", "1m", "3m", "1y"] : ["1d"]) as Array<"1d" | "1w" | "1m" | "3m" | "1y">;
                     const curIdx = order.indexOf(span);
                     if (e.key === "ArrowRight" && order.length > 1) {
                       e.preventDefault();
@@ -218,7 +238,7 @@ export function WorkbenchView({
                     }
                   }}
                 >
-                  {(["1d", "1w", "1m", "3m"] as const).map((sp) => {
+                  {(["1d", "1w", "1m", "3m", "1y"] as const).map((sp) => {
                     const disabled = sp !== "1d" && hist.length < 2;
                     const pressed = sp === "1d" ? effective === "live" : effective === "hist" && span === sp;
                     return (
@@ -251,7 +271,7 @@ export function WorkbenchView({
               <PriceChart
                 symbolKey={stock.symbol}
                 stockName={stock.name}
-                rangeLabel={span === "1d" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : "3 months"}
+                rangeLabel={span === "1d" ? "live session" : span === "1w" ? "1 week" : span === "1m" ? "1 month" : span === "3m" ? "3 months" : "1 year"}
                 mode={effective}
                 hist={shownHist}
                 ohlcHist={shownOhlcHist}
@@ -261,6 +281,7 @@ export function WorkbenchView({
                 target={signal?.target ?? null}
                 sma20={ana?.sma20 ?? null}
                 sma50={ana?.sma50 ?? null}
+                atr={ana?.atr ?? null}
                 showData={showData}
                 loading={histLoading}
                 error={effective === "hist" ? histError : null}
@@ -443,6 +464,99 @@ export function WorkbenchView({
             {orderFeedback && (
               <div className="txt-up small" role="status" style={{ marginTop: 8 }}>
                 {orderFeedback}
+              </div>
+            )}
+          </article>
+
+          <article className="panel">
+            <div className="ov-panel-head" style={{ marginBottom: 10 }}>
+              <h2 className="panel-title" style={{ margin: 0 }}>Market Rail</h2>
+              <div className="seg seg-small" role="tablist" aria-label="Chart side rail">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={railTab === "peers"}
+                  className={railTab === "peers" ? "seg-on" : ""}
+                  onClick={() => setRailTab("peers")}
+                >
+                  Peers
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={railTab === "indices"}
+                  className={railTab === "indices" ? "seg-on" : ""}
+                  onClick={() => setRailTab("indices")}
+                >
+                  Indices
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={railTab === "watchlist"}
+                  className={railTab === "watchlist" ? "seg-on" : ""}
+                  onClick={() => setRailTab("watchlist")}
+                >
+                  Watchlist
+                </button>
+              </div>
+            </div>
+            {railTab === "peers" ? (
+              <div className="wb-rail-list">
+                {sectorPeers.length === 0 ? (
+                  <p className="muted small">No sector peers found.</p>
+                ) : (
+                  sectorPeers.map((p) => (
+                    <button
+                      key={p.stock.symbol}
+                      type="button"
+                      className="wb-rail-row"
+                      onClick={() => onSelectStock(p.stock.symbol)}
+                    >
+                      <span className="wb-rail-sym">{tickerOf(p.stock.symbol)}</span>
+                      <span className="wb-rail-px num">{p.price != null ? fmtCurrency(p.price) : "—"}</span>
+                      <span className={`wb-rail-pct num ${dirClass(dirOf(p.pct ?? NaN))}`}>
+                        {p.pct != null ? fmtDirPct(p.pct) : "—"}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            ) : railTab === "indices" ? (
+              <div className="wb-rail-list">
+                {INDICES.map((idx) => {
+                  const q = quotes?.[idx.key];
+                  return (
+                    <div key={idx.key} className="wb-rail-row wb-rail-static">
+                      <span className="wb-rail-sym">{idx.label}</span>
+                      <span className="wb-rail-px num">{q ? fmtNum(q.ltp, 2) : "—"}</span>
+                      <span className={`wb-rail-pct num ${dirClass(dirOf(q?.changePct ?? NaN))}`}>
+                        {q ? fmtDirPct(q.changePct) : "—"}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div className="wb-rail-list">
+                {watchRows.length === 0 ? (
+                  <p className="muted small">Star stocks to pin them here.</p>
+                ) : (
+                  watchRows.map((w) => (
+                    <button
+                      key={w.stock.symbol}
+                      type="button"
+                      className="wb-rail-row"
+                      onClick={() => onSelectStock(w.stock.symbol)}
+                    >
+                      <span className="wb-rail-sym">{tickerOf(w.stock.symbol)}</span>
+                      <span className="wb-rail-px num">{w.price != null ? fmtCurrency(w.price) : "—"}</span>
+                      <span className={`wb-rail-pct num ${dirClass(dirOf(w.pct ?? NaN))}`}>
+                        {w.pct != null ? fmtDirPct(w.pct) : "—"}
+                      </span>
+                    </button>
+                  ))
+                )}
               </div>
             )}
           </article>

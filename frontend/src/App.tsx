@@ -1037,6 +1037,8 @@ function SignalDeskApp() {
                   <WorkbenchView
                   stockRow={workbenchRow}
                   allRows={rows}
+                  watchSet={watchSet}
+                  quotes={quotes}
                   ana={analytics[workbenchRow.stock.symbol]}
                   holdingRow={holdingBySym.get(workbenchRow.stock.symbol)}
                   starred={watchSet.has(workbenchRow.stock.symbol)}
