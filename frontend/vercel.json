@@ -5,7 +5,7 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!api/|data/|assets/|stocks/|sectors/|favicon|og-image|apple-touch-icon|sitemap|robots).*)",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ]
