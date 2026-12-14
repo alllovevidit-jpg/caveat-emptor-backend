@@ -125,110 +125,275 @@ export function OverviewWorkspace({
 
   const top8Sectors = useMemo(() => sectors.slice(0, 8), [sectors]);
   const niftyQ = quotes[INDICES[0].key];
+  const niftyHist = useMemo(() => (analytics[INDICES[0].key]?.hist ?? []).slice(-45), [analytics]);
+  const tapeItems = useMemo(() => [...gainers.slice(0, 8), ...losers.slice(0, 8)], [gainers, losers]);
+
+  const niftySvg = useMemo(() => {
+    if (niftyHist.length < 2) return null;
+    const vals = niftyHist.map((p) => p[1]);
+    const min = Math.min(...vals);
+    const max = Math.max(...vals);
+    const span = Math.max(0.01, max - min);
+    const W = 280;
+    const H = 86;
+    const coords = vals.map((v, i) => {
+      const x = (i / (vals.length - 1)) * W;
+      const y = H - 8 - ((v - min) / span) * (H - 16);
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    });
+    const line = `M ${coords.join(" L ")}`;
+    const area = `${line} L ${W},${H} L 0,${H} Z`;
+    return { line, area, isUp: vals[vals.length - 1] >= vals[0] };
+  }, [niftyHist]);
 
   return (
     <div className="ov-wrap">
-      {/* Welcome Hero + Live Terminal Preview */}
-      <section className="ov-hero-banner" aria-label="SignalDesk market welcome">
-        <div className="ov-hero-left">
-          <div className="ov-kicker-line">
-            <span className={`fresh-badge ${!feed.marketOpen ? "fresh-cached" : feed.stale ? "fresh-stale" : feed.delayed ? "fresh-delayed" : "fresh-live"}`}>
-              {!feed.marketOpen ? "NIFTY 500 · MARKET CLOSED" : "LIVE NSE INTELLIGENCE · INDIA"}
-            </span>
-            <span className="muted small num">
-              {quoteTs > 0 ? `As of ${istTimestamp(quoteTs)} IST · ${feed.label || feed.source}` : "NSE Cash"}
-            </span>
+      {/* 1. Full-Bleed Atmospheric Welcome Hero + Layered Floating Terminal Cards */}
+      <section className="sd-hero" aria-label="SignalDesk welcome">
+        <div className="sd-hero-copy">
+          <div className="sd-hero-kicker">
+            <span className={`sd-pulse-dot ${feed.marketOpen ? "sd-dot-live" : "sd-dot-eod"}`} aria-hidden="true" />
+            <span>{feed.marketOpen ? "LIVE NSE INTELLIGENCE · INDIA" : "NSE END-OF-DAY & LIVE TERMINAL · INDIA"}</span>
           </div>
-          <h1 className="ov-hero-title">
-            See the whole NIFTY 500{" "}
-            <em className="ov-hero-accent">before you commit.</em>
+          <h1 className="sd-hero-h1">
+            Most traders react late.
+            <span className="sd-hero-em">Read the whole market first.</span>
           </h1>
-          <p className="ov-hero-sub">
-            Live prices, market breadth, sector heatmaps, multi-span candlestick charts, and rule-based technical
-            signals — with every quote stamped by source and freshness.
+          <p className="sd-hero-lead">
+            SignalDesk brings live NIFTY 500 breadth, a two-level sector heatmap, 250-day candlestick charts, and
+            verifiable technical signals into one calm terminal — with every quote stamped by source and age.
           </p>
-          <div className="ov-hero-actions">
+          <div className="sd-hero-cta">
             <Button variant="primary" size="md" onClick={() => onNavigate("markets")}>
-              Open Markets Today
+              Explore Markets →
             </Button>
-            <Button variant="glass" size="md" onClick={() => onNavigate("heatmap")} style={{ height: 40, padding: "0 18px" }}>
-              Explore Heatmap
-            </Button>
-            <Button variant="ghost" size="md" onClick={() => onNavigate("screener")} style={{ height: 40, padding: "0 14px" }}>
-              Screener →
+            <Button
+              variant="glass"
+              size="md"
+              onClick={() => document.getElementById("live-terminal")?.scrollIntoView({ behavior: "smooth" })}
+              style={{ height: 42, padding: "0 20px" }}
+            >
+              ▶ See Live Terminal
             </Button>
           </div>
-          <div className="ov-hero-strip num">
-            <span>
-              <strong className="pos">▲ {fmtNum(advances)}</strong> Advancers
-            </span>
-            <span>
-              <strong className="neg">▼ {fmtNum(declines)}</strong> Decliners
-            </span>
-            <span>
-              <strong>{fmtNum(live)}/{fmtNum(total)}</strong> Priced
-            </span>
-            <span>
-              {mood}{" "}
-              {avg !== null && <strong className={dirClass(dirOf(avg))}>{fmtDirPct(animAvg)}</strong>}
-            </span>
-            <span>
-              Edge: <strong>{EVIDENCE_LABEL[evidence]}</strong>
-            </span>
+          <div className="sd-hero-trust num">
+            <span>Free &amp; open · No login wall</span>
+            <span>·</span>
+            <span>{fmtNum(live)}/{fmtNum(total)} NIFTY 500 priced</span>
+            <span>·</span>
+            <span>Avg: <strong className={dirClass(dirOf(avg ?? 0))}>{avg !== null ? fmtDirPct(animAvg) : "—"}</strong></span>
+            <span>·</span>
+            <span>Edge: <strong>{EVIDENCE_LABEL[evidence]}</strong></span>
+            <span>·</span>
+            <span>{quoteTs > 0 ? `${istTimestamp(quoteTs)} IST` : "NSE Cash"}</span>
           </div>
         </div>
 
-        <div className="ov-hero-preview" aria-label="Live market snapshot preview">
-          <div className="ov-prev-top">
-            <div>
-              <span className="ov-prev-lbl">NIFTY 50 BENCHMARK</span>
-              <div className="ov-prev-px num">
-                <strong>{niftyQ ? fmtINR(niftyQ.ltp) : "—"}</strong>
-                {niftyQ && (
-                  <span className={dirClass(dirOf(niftyQ.changePct))}>
-                    {fmtDirPct(niftyQ.changePct)}
-                  </span>
+        {/* Layered Floating Terminal Stage */}
+        <div className="sd-hero-stage" aria-label="Live market terminal preview">
+          {/* Floating Top Card: Signal Pulse */}
+          <div className="sd-float-card sd-float-top">
+            <div className="sd-float-head">
+              <span>SIGNAL PULSE</span>
+              <span className="sd-float-live">● {feed.marketOpen ? "live" : "eod"}</span>
+            </div>
+            <div className="sd-float-rows num">
+              {gainers.slice(0, 2).map((g) => (
+                <button key={g.stock.symbol} type="button" className="sd-float-row" onClick={() => onOpenStock(g.stock.symbol)}>
+                  <span className="pos">▲ {tickerOf(g.stock.symbol)}</span>
+                  <span className="pos">{g.pct != null ? fmtDirPct(g.pct) : "—"}</span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Main Layered Card: Nifty 50 Chart + Sector Matrix */}
+          <div className="sd-stage-main">
+            <div className="sd-stage-bar">
+              <div>
+                <span className="sd-stage-lbl">NIFTY 50</span>
+                <div className="sd-stage-px num">
+                  <strong>{niftyQ ? fmtINR(niftyQ.ltp) : "—"}</strong>
+                  {niftyQ && (
+                    <span className={dirClass(dirOf(niftyQ.changePct))}>{fmtDirPct(niftyQ.changePct)}</span>
+                  )}
+                </div>
+              </div>
+              <button type="button" className="ov-prev-link" onClick={() => onNavigate("heatmap")}>
+                Heatmap →
+              </button>
+            </div>
+
+            <div className="sd-stage-split">
+              <div className="sd-stage-chart">
+                {niftySvg ? (
+                  <svg viewBox="0 0 280 86" className="sd-stage-svg" aria-hidden="true">
+                    <defs>
+                      <linearGradient id="sdHeroGrad" x1="0" y1="0" x2="0" y2="1">
+                        <stop offset="0%" stopColor={niftySvg.isUp ? "#3ddc97" : "#ff5d5d"} stopOpacity="0.32" />
+                        <stop offset="100%" stopColor={niftySvg.isUp ? "#3ddc97" : "#ff5d5d"} stopOpacity="0" />
+                      </linearGradient>
+                    </defs>
+                    <path d={niftySvg.area} fill="url(#sdHeroGrad)" />
+                    <path d={niftySvg.line} fill="none" stroke={niftySvg.isUp ? "#3ddc97" : "#ff5d5d"} strokeWidth="2" />
+                  </svg>
+                ) : (
+                  <div className="muted small">Loading index curve…</div>
                 )}
               </div>
+              <div className="sd-stage-mini-hm">
+                {top8Sectors.map((sec) => {
+                  const sd = dirOf(sec.avg ?? 0);
+                  return (
+                    <button
+                      key={sec.name}
+                      type="button"
+                      className={`ov-prev-sec ${sd === "up" ? "ov-prev-up" : sd === "down" ? "ov-prev-dn" : "ov-prev-fl"}`}
+                      onClick={() => onDrillSector(sec.name, "heatmap")}
+                    >
+                      <span className="ov-prev-sec-name">{sec.name}</span>
+                      <span className="ov-prev-sec-pct num">{sec.avg != null ? fmtDirPct(sec.avg) : "—"}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <button type="button" className="ov-prev-link" onClick={() => onNavigate("heatmap")}>
-              Full Heatmap →
-            </button>
           </div>
 
-          <div className="ov-prev-sec-grid" aria-label="Top sectors preview">
-            {top8Sectors.map((sec) => {
-              const sd = dirOf(sec.avg ?? 0);
-              return (
-                <button
-                  key={sec.name}
-                  type="button"
-                  className={`ov-prev-sec ${sd === "up" ? "ov-prev-up" : sd === "down" ? "ov-prev-dn" : "ov-prev-fl"}`}
-                  onClick={() => onDrillSector(sec.name, "heatmap")}
-                >
-                  <span className="ov-prev-sec-name">{sec.name}</span>
-                  <span className="ov-prev-sec-pct num">{sec.avg != null ? fmtDirPct(sec.avg) : "—"}</span>
-                </button>
-              );
-            })}
-          </div>
-
-          <div className="ov-prev-foot num">
-            {gainers[0] && (
-              <button type="button" className="ov-prev-mover" onClick={() => onOpenStock(gainers[0].stock.symbol)}>
-                <span className="pos">▲ {tickerOf(gainers[0].stock.symbol)}</span>
-                <span className="pos">{gainers[0].pct != null ? fmtDirPct(gainers[0].pct) : "—"}</span>
-              </button>
-            )}
-            {losers[0] && (
-              <button type="button" className="ov-prev-mover" onClick={() => onOpenStock(losers[0].stock.symbol)}>
-                <span className="neg">▼ {tickerOf(losers[0].stock.symbol)}</span>
-                <span className="neg">{losers[0].pct != null ? fmtDirPct(losers[0].pct) : "—"}</span>
-              </button>
-            )}
+          {/* Floating Bottom Card: Market Breadth */}
+          <div className="sd-float-card sd-float-bot">
+            <div className="sd-float-head">
+              <span>MARKET BREADTH</span>
+              <span className="num">A/D {adRatio}</span>
+            </div>
+            <div className="sd-float-bar">
+              <div className="sd-fb-up" style={{ width: `${(advances / sum) * 100}%` }} />
+              <div className="sd-fb-dn" style={{ width: `${(declines / sum) * 100}%` }} />
+            </div>
+            <div className="sd-float-foot num">
+              <span className="pos">▲ {fmtNum(advances)} Up</span>
+              <span>{mood}</span>
+              <span className="neg">▼ {fmtNum(declines)} Down</span>
+            </div>
           </div>
         </div>
       </section>
+
+      {/* 2. Live Scrolling Market Tape */}
+      {tapeItems.length > 0 && (
+        <div className="sd-tape-wrap" aria-label="Live NIFTY 500 movers ticker">
+          <div className="sd-tape-track">
+            {[...tapeItems, ...tapeItems].map((item, idx) => (
+              <button
+                key={`${item.stock.symbol}-${idx}`}
+                type="button"
+                className="sd-tape-item num"
+                onClick={() => onOpenStock(item.stock.symbol)}
+              >
+                <strong>{tickerOf(item.stock.symbol)}</strong>
+                <span>{item.price != null ? fmtINR(item.price) : "—"}</span>
+                <span className={dirClass(dirOf(item.pct ?? 0))}>{item.pct != null ? fmtDirPct(item.pct) : "—"}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* 3. Centered Editorial Feature Showcase */}
+      <section className="sd-desk-sec" aria-label="One screen, the whole market">
+        <div className="sd-desk-head">
+          <span className="sd-desk-eyebrow">EVERYTHING A DESK HAS</span>
+          <h2 className="sd-desk-h2">
+            One screen. <em>The whole market.</em>
+          </h2>
+          <p className="sd-desk-sub">
+            The breadth, charts, screener boards, and risk tools a serious research desk works from — transparent,
+            browser-fast, and built on verifiable NSE data.
+          </p>
+        </div>
+
+        <div className="sd-desk-grid">
+          <button type="button" className="sd-desk-card" onClick={() => onNavigate("markets")}>
+            <span className="sd-desk-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M3 3v18h18" />
+                <path d="M7 14l4-4 4 3 5-6" />
+              </svg>
+            </span>
+            <strong>Markets Today</strong>
+            <p>7 benchmark indices with 30-day sparklines, market breadth, near-52W extremes, and unusual volume movers.</p>
+            <span className="sd-desk-cta">Open Markets →</span>
+          </button>
+
+          <button type="button" className="sd-desk-card" onClick={() => onNavigate("heatmap")}>
+            <span className="sd-desk-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <rect x="3" y="3" width="8" height="10" rx="1.5" />
+                <rect x="13" y="3" width="8" height="6" rx="1.5" />
+                <rect x="13" y="11" width="8" height="10" rx="1.5" />
+                <rect x="3" y="15" width="8" height="6" rx="1.5" />
+              </svg>
+            </span>
+            <strong>Sector Heatmap</strong>
+            <p>Two-level squarified treemap of all 500 NIFTY 500 stocks grouped across 20 sectors with live recolouring.</p>
+            <span className="sd-desk-cta">Open Heatmap →</span>
+          </button>
+
+          <button type="button" className="sd-desk-card" onClick={() => onNavigate("screener")}>
+            <span className="sd-desk-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M4 6h16M7 12h10M10 18h4" />
+              </svg>
+            </span>
+            <strong>Stock Screener</strong>
+            <p>Rank Momentum, Volume anomaly, Relative strength, and Sector Rotation with documented formulas and saved views.</p>
+            <span className="sd-desk-cta">Open Screener →</span>
+          </button>
+
+          <button type="button" className="sd-desk-card" onClick={() => onNavigate("workbench")}>
+            <span className="sd-desk-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M7 4v16M7 8h3v6H7zM17 4v16M17 10h3v5h-3z" />
+              </svg>
+            </span>
+            <strong>Chart Intelligence</strong>
+            <p>250-day OHLCV candles, Key Levels, Bollinger Bands, client-side drawing tools, and multi-symbol compare.</p>
+            <span className="sd-desk-cta">Open Workbench →</span>
+          </button>
+
+          <button type="button" className="sd-desk-card" onClick={() => onNavigate("research")}>
+            <span className="sd-desk-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" />
+                <path d="M9 12l2 2 4-4" />
+              </svg>
+            </span>
+            <strong>Signal Evidence</strong>
+            <p>Out-of-sample backtest hit rates, drawdowns, and Sharpe ratios so you can audit every rule before trusting it.</p>
+            <span className="sd-desk-cta">View Evidence →</span>
+          </button>
+
+          <button type="button" className="sd-desk-card" onClick={() => onNavigate("portfolio")}>
+            <span className="sd-desk-icon" aria-hidden="true">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 3v9l6 3" />
+              </svg>
+            </span>
+            <strong>Portfolio Risk &amp; Exposure</strong>
+            <p>Browser-local paper holdings with ATR position sizing, trailing stops, and HHI sector concentration checks.</p>
+            <span className="sd-desk-cta">Open Portfolio →</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 4. Live Terminal Workspace */}
+      <div id="live-terminal" className="sd-term-divider">
+        <span className="section-eyebrow">LIVE TERMINAL</span>
+        <span className="muted small num">
+          {quoteTs > 0 ? `Updated ${istTimestamp(quoteTs)} IST · ${feed.label || feed.source}` : "NSE Cash"}
+        </span>
+      </div>
 
       {/* Compact Index Selector Strip */}
       <section className="ov-index-strip" aria-label="Benchmark indices summary">
@@ -581,47 +746,6 @@ export function OverviewWorkspace({
             </table>
           </div>
         </article>
-      </section>
-      {/* Everything a desk has — Interactive Workspace Grid */}
-      <section className="ov-features-sec" aria-label="SignalDesk workspaces">
-        <div className="ov-features-head">
-          <span className="section-eyebrow">ONE SCREEN · THE WHOLE MARKET</span>
-          <h2 className="ov-features-title">
-            Six research workspaces. <em>Zero noise.</em>
-          </h2>
-        </div>
-        <div className="ov-feature-grid">
-          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("markets")}>
-            <span className="ov-feat-tag">MARKETS TODAY</span>
-            <strong>Indices, Breadth &amp; Unusual Volume</strong>
-            <p className="muted small">Track 7 benchmarks with 30d sparklines, near-52W extremes, and top session movers.</p>
-          </button>
-          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("heatmap")}>
-            <span className="ov-feat-tag">SECTOR HEATMAP</span>
-            <strong>Two-Level Squarified Treemap</strong>
-            <p className="muted small">All 500 stocks sized by traded value or equal weight across 20 industry sectors.</p>
-          </button>
-          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("screener")}>
-            <span className="ov-feat-tag">STOCK SCREENER</span>
-            <strong>Momentum, Volume &amp; Rotation</strong>
-            <p className="muted small">Filter NIFTY 500 by RSI(14), SMA 20/50 trend, relative strength, and sector rotation.</p>
-          </button>
-          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("workbench")}>
-            <span className="ov-feat-tag">CHART WORKBENCH</span>
-            <strong>Candles, Key Levels &amp; Compare</strong>
-            <p className="muted small">250-day OHLCV candles, Bollinger Bands, client-side drawing tools, and symbol compare.</p>
-          </button>
-          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("research")}>
-            <span className="ov-feat-tag">SIGNAL EVIDENCE</span>
-            <strong>Out-of-Sample Backtest Track Record</strong>
-            <p className="muted small">Verify rule-based signal hit rates and drawdowns before trusting any technical setup.</p>
-          </button>
-          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("portfolio")}>
-            <span className="ov-feat-tag">PAPER PORTFOLIO</span>
-            <strong>Risk Sizing &amp; Sector Exposure</strong>
-            <p className="muted small">ATR position sizing, trailing stops, and HHI sector concentration stored locally.</p>
-          </button>
-        </div>
       </section>
     </div>
   );

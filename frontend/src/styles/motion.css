@@ -124,6 +124,54 @@
   .hm-breadth-table tbody tr {
     transition: background-color 120ms var(--ease-out);
   }
+
+  /* Welcome Hero Stage, Tape Marquee & Feature Grid Transitions */
+  .sd-hero-copy {
+    animation: modalEnter 360ms var(--ease-spring) both;
+  }
+
+  .sd-stage-main {
+    animation: modalEnter 420ms var(--ease-spring) 80ms both;
+  }
+
+  .sd-float-top {
+    animation: modalEnter 420ms var(--ease-spring) 140ms both;
+  }
+
+  .sd-float-bot {
+    animation: modalEnter 420ms var(--ease-spring) 200ms both;
+  }
+
+  .sd-tape-track {
+    animation: sdTapeScroll 42s linear infinite;
+  }
+
+  .sd-tape-wrap:hover .sd-tape-track,
+  .sd-tape-wrap:focus-within .sd-tape-track {
+    animation-play-state: paused;
+  }
+
+  .sd-desk-card {
+    transition:
+      transform 260ms var(--ease-spring),
+      border-color 260ms var(--ease-spring),
+      box-shadow 260ms var(--ease-spring);
+  }
+
+  .sd-desk-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-accent);
+    box-shadow: var(--elev-2);
+  }
+}
+
+@keyframes sdTapeScroll {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
 }
 
 @keyframes scrimFade {
@@ -288,9 +336,18 @@
   .cmdk-panel,
   .hm-tooltip,
   .sd-dots span,
+  .sd-hero-copy,
+  .sd-stage-main,
+  .sd-float-top,
+  .sd-float-bot,
+  .sd-tape-track,
   .scroll-progress-bar,
   .brand-mark-pulse {
     animation: none;
+  }
+
+  .sd-tape-wrap {
+    overflow-x: auto;
   }
 
   .btn:hover:not(:disabled),
@@ -298,6 +355,7 @@
   .sc-board-tab:active,
   .seg button:active:not(:disabled),
   .tile-card:hover,
+  .sd-desk-card:hover,
   .mk-index-card:hover,
   .ov-stat-card:hover,
   .mk-mover-card:hover,

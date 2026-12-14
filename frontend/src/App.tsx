@@ -951,16 +951,18 @@ function SignalDeskApp() {
               </div>
             )}
 
-            <AlertBanner
-              flagged={flaggedSell}
-              held={heldSell}
-              onOpen={open}
-              onShow={() => {
-                setTab("sell");
-                setGroup("All");
-                navigateWorkspace("screener");
-              }}
-            />
+            {workspace !== "overview" && (
+              <AlertBanner
+                flagged={flaggedSell}
+                held={heldSell}
+                onOpen={open}
+                onShow={() => {
+                  setTab("sell");
+                  setGroup("All");
+                  navigateWorkspace("screener");
+                }}
+              />
+            )}
 
             {isColdStartWaking && (workspace === "overview" || workspace === "screener" || workspace === "heatmap") && (
               <div className="cold-start-card" role="status" aria-busy="true" style={{ marginBottom: 14 }}>
