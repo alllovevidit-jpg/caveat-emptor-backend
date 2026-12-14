@@ -177,7 +177,7 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
     return { workspace: "workbench", sym: seg ? normalizeRouteSymbol(seg) : null, anchor: h };
   }
   if (clean === "/portfolio") return { workspace: "portfolio", sym: null, anchor: h };
-  if (clean === "/research") return { workspace: "research", sym: null, anchor: h };
+  if (clean === "/research" || clean === "/evidence") return { workspace: "research", sym: null, anchor: h };
   if (clean === "/ipo" && FEATURE_IPO) return { workspace: "ipo", sym: null, anchor: h };
   if (clean === "/news") return { workspace: "news", sym: null, anchor: h };
   if (clean === "/data-health") return { workspace: "health", sym: null, anchor: h };

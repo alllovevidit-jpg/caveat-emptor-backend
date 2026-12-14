@@ -54,16 +54,17 @@ const stocks = data.filter((r) => r[iSym]).map((r) => ({
 const sectors = {};
 for (const s of stocks) (sectors[s.sector] ||= { name: s.industry, slug: s.sector, stocks: [] }).stocks.push(s);
 
-const CSS = `:root{color-scheme:dark light;--bg:#070b12;--fg:#e6edf6;--mut:#8fa0b6;--card:#0f1623;--line:#1d2a3d;--acc:#4da3ff}
-@media(prefers-color-scheme:light){:root{--bg:#f6f8fb;--fg:#0b1220;--mut:#52627a;--card:#fff;--line:#dbe3ee;--acc:#0b63d1}}
-*{box-sizing:border-box}body{margin:0;font:16px/1.65 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
-main{max-width:860px;margin:0 auto;padding:24px 16px 64px}a{color:var(--acc)}nav.bc{font-size:14px;color:var(--mut)}
+const CSS = `:root{color-scheme:dark light;--bg:#070b12;--fg:#eef4fa;--mut:#94a7ba;--card:#0d1724;--line:rgba(255,255,255,.11);--acc:#2dd4ff;--up:#3ddc97;--dn:#ff5d5d}
+@media(prefers-color-scheme:light){:root{--bg:#f6f8fb;--fg:#0b1220;--mut:#52627a;--card:#fff;--line:#dbe3ee;--acc:#0284c7;--up:#15803d;--dn:#b91c1c}}
+*{box-sizing:border-box}body{margin:0;font:16px/1.65 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
+.sd-hd{border-bottom:1px solid var(--line);background:var(--card);padding:12px 16px}.sd-hd-in{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.sd-brand{font-weight:700;color:var(--fg);text-decoration:none;font-size:17px}.sd-brand span{color:var(--acc)}.sd-nav{display:flex;gap:14px;font-size:14px;flex-wrap:wrap}.sd-nav a{color:var(--mut);text-decoration:none}.sd-nav a:hover{color:var(--acc)}
+main{max-width:960px;margin:0 auto;padding:24px 16px 64px}a{color:var(--acc)}nav.bc{font-size:14px;color:var(--mut)}
 h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.2;margin:.6em 0 .3em}h2{margin-top:1.8em;font-size:1.25rem}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:14px 0}
-.cta{display:inline-block;background:var(--acc);color:#fff;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:600}
+.cta{display:inline-block;background:var(--acc);color:#070b12;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700}
 table{width:100%;border-collapse:collapse}td,th{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);font-size:15px}
 .grid{display:flex;flex-wrap:wrap;gap:8px;padding:0;list-style:none}.grid a{display:block;padding:6px 10px;border:1px solid var(--line);border-radius:8px;text-decoration:none;font-size:14px}
-.note{font-size:13px;color:var(--mut)}footer{margin-top:40px}details{margin:8px 0}summary{cursor:pointer;font-weight:600}`;
+.note{font-size:13px;color:var(--mut)}footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line)}details{margin:8px 0}summary{cursor:pointer;font-weight:600}`;
 
 const DISCLAIMER = `${BRAND} is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is investment advice or a recommendation to buy or sell any security. Data may be delayed or incomplete; verify with official exchange sources before making decisions.`;
 
@@ -75,7 +76,7 @@ function layout({ title, desc, path: p, body, jsonld }) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script></head>
-<body><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a> · <a href="/about/">About</a> · <a href="/team/">Team</a> · <a href="/privacy/">Privacy</a></p></footer></main></body></html>`;
+<body><header class="sd-hd"><div class="sd-hd-in"><a class="sd-brand" href="/">Signal<span>Desk</span></a><nav class="sd-nav" aria-label="Primary"><a href="/markets">Markets</a><a href="/top-movers">Top Movers</a><a href="/heatmap">Heatmap</a><a href="/screener">Screener</a><a href="/stocks/">Stocks</a><a href="/sectors/">Sectors</a></nav></div></header><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a> · <a href="/about/">About</a> · <a href="/team/">Team</a> · <a href="/privacy/">Privacy</a></p></footer></main></body></html>`;
 }
 
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: `${SITE}${u}` })) });
@@ -85,8 +86,12 @@ function stockPage(s) {
   const sec = sectors[s.sector];
   const peers = sec.stocks.filter((x) => x.symbol !== s.symbol).slice(0, 12);
   const p = `/stocks/${s.slug}/`;
-  const title = `${s.name} (${s.symbol}) Stock Analysis, Technical Signals & Price Action | ${BRAND}`;
-  const desc = `Track ${s.name} (NSE: ${s.symbol}), a NIFTY 500 ${s.industry} stock. View price action, technical indicators, and market breadth context on ${BRAND}.`;
+  const snap = SNAPSHOT.symbols?.[s.symbol];
+  const snapPx = typeof snap?.close === "number" && snap.close > 0 ? `₹${snap.close.toFixed(2)}` : "";
+  const snapPct = typeof snap?.changePct === "number" ? `${snap.changePct >= 0 ? "+" : ""}${snap.changePct.toFixed(2)}%` : "";
+  const pxTag = snapPx ? ` — ${snapPx} (${snapPct})` : "";
+  const title = `${s.name} (${s.symbol})${pxTag} | ${BRAND}`;
+  const desc = `Track ${s.name} (NSE: ${s.symbol})${snapPx ? ` at ${snapPx} (${snapPct}) as of ${AS_OF_LABEL}` : ""}, a NIFTY 500 ${s.industry} stock on ${BRAND}.`;
   const faqs = [
     [`What is ${s.symbol}?`, `${s.symbol} is the NSE trading symbol of ${s.name}, a constituent of the NIFTY 500 index in the ${s.industry} industry group${s.isin ? `, with ISIN ${s.isin}` : ""}.`],
     [`Which sector is ${s.name} in?`, `${s.name} is classified under ${s.industry}. ${BRAND} lists ${sec.stocks.length} NIFTY 500 stocks in this group.`],

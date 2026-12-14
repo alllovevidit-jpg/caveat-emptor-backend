@@ -34,7 +34,7 @@ function JournalTable({ journal }: { journal: JournalEntry[] }) {
         </span>
       </div>
       {recent.length === 0 ? (
-        <div className="muted small">No trades yet. Every +1 Buy, −1 Sell and position change is recorded here.</div>
+        <div className="muted small">No trades yet. Every paper add, paper reduce, and position change is recorded here.</div>
       ) : (
         <table className="tr-table">
           <thead>
@@ -52,7 +52,7 @@ function JournalTable({ journal }: { journal: JournalEntry[] }) {
                   {new Date(j.t).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", hour12: false })}
                 </td>
                 <td>
-                  {j.side === "buy" ? "Buy" : "Sell"} {fmtNum(j.qty)} {tickerOf(j.symbol)}
+                  {j.side === "buy" ? "Paper add" : "Paper reduce"} {fmtNum(j.qty)} {tickerOf(j.symbol)}
                 </td>
                 <td className="col-num">{fmtCurrency(j.price)}</td>
                 <td className={`col-num ${j.realized === undefined ? "" : dirClass(dirOf(j.realized))}`}>

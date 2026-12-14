@@ -46,6 +46,20 @@ export function AboutSection({
 
   return (
     <div className="trust-workspace">
+      <nav className="ui-tabs" aria-label="Trust and methodology sections" style={{ marginBottom: 4 }}>
+        <button type="button" className="ui-tab" onClick={() => scrollToSection("about")}>
+          About
+        </button>
+        <button type="button" className="ui-tab" onClick={() => scrollToSection("methodology")}>
+          Methodology
+        </button>
+        <button type="button" className="ui-tab" onClick={() => scrollToSection("team")}>
+          Team
+        </button>
+        <button type="button" className="ui-tab" onClick={() => scrollToSection("privacy")}>
+          Privacy &amp; Terms
+        </button>
+      </nav>
       <section className="panel about-panel reveal" id="about" aria-labelledby="about-title">
         <div className="about-split">
           <div className="about-intro">
@@ -396,6 +410,20 @@ export function AboutSection({
             decisions.
           </p>
         </article>
+      </section>
+
+      <section className="panel about-panel reveal" id="methodology" aria-labelledby="methodology-title">
+        <span className="section-eyebrow">QUANTITATIVE METHODOLOGY</span>
+        <h2 id="methodology-title" style={{ marginTop: 4 }}>Top Movers, Screener &amp; Freshness Formulas</h2>
+        <p className="about-lead">
+          Every ranking and technical label on SignalDesk is computed deterministically from verified price and volume series.
+        </p>
+        <ul className="muted small" style={{ margin: "10px 0 0", paddingLeft: 18, lineHeight: 1.7 }}>
+          <li><strong>Momentum score:</strong> Session % change multiplied by 20-session volume ratio (fallback to session % when volume baseline is unavailable).</li>
+          <li><strong>Volume anomaly:</strong> Latest session traded volume divided by trailing 20-day mean volume.</li>
+          <li><strong>Relative strength:</strong> Constituent session % return minus the equal-weighted average % return of its display sector.</li>
+          <li><strong>Freshness state machine:</strong> Live ticks (&le;5s), Near RT (&le;60s), Delayed (15m+ provider delay), Stale, Unknown (estimated timestamps), or Market Closed.</li>
+        </ul>
       </section>
     </div>
   );
