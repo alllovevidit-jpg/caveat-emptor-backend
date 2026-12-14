@@ -131,6 +131,8 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
   workspace: WorkspaceView;
   sym: string | null;
   anchor: string;
+  heatmapIndex?: string | null;
+  heatmapSector?: string | null;
 } {
   const params = new URLSearchParams(search);
   const qSym = params.get("symbol")?.trim();
@@ -140,7 +142,17 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
   const h = hash.replace(/^#/, "").toLowerCase();
 
   if (clean === "/markets") return { workspace: "markets", sym: null, anchor: h };
-  if (clean === "/heatmap" || clean.startsWith("/heatmap/")) return { workspace: "heatmap", sym: null, anchor: h };
+  if (clean === "/heatmap") {
+    return { workspace: "heatmap", sym: null, anchor: h, heatmapIndex: null, heatmapSector: null };
+  }
+  if (clean.startsWith("/heatmap/sector/")) {
+    const seg = decodeURIComponent(clean.slice("/heatmap/sector/".length).split("/")[0] || "");
+    return { workspace: "heatmap", sym: null, anchor: h, heatmapIndex: null, heatmapSector: seg || null };
+  }
+  if (clean.startsWith("/heatmap/")) {
+    const seg = decodeURIComponent(clean.slice("/heatmap/".length).split("/")[0] || "");
+    return { workspace: "heatmap", sym: null, anchor: h, heatmapIndex: seg || null, heatmapSector: null };
+  }
   if (clean === "/screener" || clean.startsWith("/screener/")) return { workspace: "screener", sym: null, anchor: h };
   if (clean === "/charts") return { workspace: "workbench", sym: null, anchor: h };
   if (clean.startsWith("/charts/")) {
@@ -1037,7 +1049,7 @@ function SignalDeskApp() {
                     </h1>
                     <p className="ws-sub">
                       {workspace === "heatmap"
-                        ? "Equal-weighted market breadth and session return map grouped by sector. Click any block for its chart and signals."
+                        ? "Session return and traded-value map grouped by sector. Click any block for its chart and signals."
                         : "Switch between board, list and heatmap. Click any stock for its chart and signals."}
                     </p>
                   </div>
@@ -1052,6 +1064,8 @@ function SignalDeskApp() {
                   </label>
                 </header>
 
+                {workspace !== "heatmap" && (
+                  <>
                 <div className="controls">
                   <div className="tabs" role="tablist" aria-label="Signal filter">
                     <button
@@ -1188,6 +1202,8 @@ function SignalDeskApp() {
                     </button>
                   )}
                 </div>
+                  </>
+                )}
 
                 {custom.length > 0 && (
                   <div className="custom-row">
@@ -1229,7 +1245,15 @@ function SignalDeskApp() {
                   </div>
                 ) : workspace === "heatmap" || view === "heatmap" ? (
                   <Suspense fallback={<div className="panel" role="status" aria-busy="true"><p className="muted">Loading heatmap…</p></div>}>
-                    <StockHeatmap rows={visible} selected={selected} onOpen={open} />
+                    <StockHeatmap
+                      rows={workspace === "heatmap" && !query.trim() ? rows : visible}
+                      analytics={analytics}
+                      feed={feed}
+                      selected={selected}
+                      onOpen={open}
+                      activeSectorSlug={routeInfo.heatmapSector ?? null}
+                      activeIndexSlug={routeInfo.heatmapIndex ?? null}
+                    />
                   </Suspense>
                 ) : view === "list" ? (
                   <StockTable
