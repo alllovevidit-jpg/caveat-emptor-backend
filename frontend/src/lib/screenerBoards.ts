@@ -69,7 +69,7 @@ export function computeScreenerEntries(
     const a = analytics[row.stock.symbol];
     const vol = row.quote?.volume;
     const volRatio =
-      vol != null && a?.avgVol20 != null && a.avgVol20 > 0
+      vol != null && vol > 0 && a?.avgVol20 != null && a.avgVol20 > 0
         ? vol / a.avgVol20
         : null;
     const momentumScore =

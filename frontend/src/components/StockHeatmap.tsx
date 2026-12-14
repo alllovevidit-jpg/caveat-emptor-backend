@@ -670,9 +670,11 @@ export const StockHeatmap = memo(function StockHeatmap({
                     pos52: live.pos52,
                   });
                   const sym = tickerOf(row.stock.symbol);
-                  const showTicker = t.w >= sym.length * 6.5 + 10 && t.h >= 20;
-                  const showMetric = t.w >= 54 && t.h >= 36;
-                  const showBadgeAndPrice = t.w >= 82 && t.h >= 68;
+                  const showTicker = t.w >= 28 && t.h >= 16;
+                  const showMetric = t.w >= 46 && t.h >= 30;
+                  const showBadgeAndPrice = t.w >= 76 && t.h >= 58;
+                  const showCompanyName = t.w >= 112 && t.h >= 84;
+                  const tileFontPx = t.w < 46 ? 9.5 : t.w < 64 ? 10.5 : 12;
                   const metricText =
                     colorMode === "vol"
                       ? live.volRatio != null
@@ -729,7 +731,14 @@ export const StockHeatmap = memo(function StockHeatmap({
                           {sym.slice(0, 2)}
                         </span>
                       )}
-                      {showTicker && <span className="hm-tile-sym">{sym}</span>}
+                      {showTicker && (
+                        <span className="hm-tile-sym" style={{ fontSize: tileFontPx }}>
+                          {sym}
+                        </span>
+                      )}
+                      {showCompanyName && (
+                        <span className="hm-tile-co">{row.stock.name}</span>
+                      )}
                       {showMetric && <span className="hm-tile-pct">{metricText}</span>}
                       {showBadgeAndPrice && row.price != null && (
                         <span className="hm-tile-px">{fmtCurrency(row.price)}</span>

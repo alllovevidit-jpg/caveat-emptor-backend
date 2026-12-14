@@ -200,24 +200,48 @@ export function AboutSection({
         </nav>
       </section>
 
-      <section className="panel team-panel reveal" id="team" aria-labelledby="team-title">
-        <div className="team-header">
-          <span className="section-eyebrow">THE TEAM</span>
-          <h2 id="team-title">The people behind SignalDesk</h2>
-          <p className="team-subhead">
-            The independent team behind SignalDesk&apos;s data engine, research interface and product direction.
-          </p>
+      <section className="panel team-panel team-showcase reveal" id="team" aria-labelledby="team-title">
+        <div className="team-hero-band">
+          <div className="team-hero-copy">
+            <span className="section-eyebrow">THE TEAM · BUILT IN INDIA</span>
+            <h2 id="team-title" className="team-hero-h2">
+              The engineers behind <em>SignalDesk.</em>
+            </h2>
+            <p className="team-subhead">
+              The independent team behind SignalDesk&apos;s data engine, research interface and product direction.
+            </p>
+          </div>
+          <div className="team-stack-ledger num" aria-label="Core engineering stack">
+            <div>
+              <span>Core Engine</span>
+              <strong>FastAPI + WebSocket</strong>
+            </div>
+            <div>
+              <span>Universe</span>
+              <strong>500 NSE Equities</strong>
+            </div>
+            <div>
+              <span>Interface</span>
+              <strong>React 19 + Canvas</strong>
+            </div>
+            <div>
+              <span>Telemetry</span>
+              <strong>Zero Trackers</strong>
+            </div>
+          </div>
         </div>
 
-        <div className="team-grid">
-          <article className="team-card team-card-lead">
+        <div className="team-grid team-dossier-grid">
+          <article className="team-card team-dossier team-card-lead">
+            <div className="team-dossier-kicker num">
+              <span>01 · ARCHITECTURE &amp; SYSTEMS</span>
+              <span className="team-pill team-pill-primary">Owner</span>
+            </div>
+
             <div className="team-card-head">
               <OwnerCrest initials="VP" variant="primary" />
               <div className="team-identity">
-                <div className="team-name-row">
-                  <h3 className="team-name">Vidit Pandey</h3>
-                  <span className="team-pill team-pill-primary">Owner</span>
-                </div>
+                <h3 className="team-name">Vidit Pandey</h3>
                 <p className="team-subtitle team-subtitle-primary">Lead Architect &amp; Systems Engineer</p>
               </div>
             </div>
@@ -227,13 +251,28 @@ export function AboutSection({
               pipeline, and the quantitative signal engine. He also leads the interface and the deployment infrastructure.
             </p>
 
+            <dl className="team-ownership">
+              <div>
+                <dt>Backend &amp; Streaming</dt>
+                <dd>FastAPI, SQLite WAL, WebSocket sync &amp; circuit breakers</dd>
+              </div>
+              <div>
+                <dt>Data &amp; Quant</dt>
+                <dd>NSE EOD pipeline, freshness state machine &amp; signal engine</dd>
+              </div>
+              <div>
+                <dt>Terminal &amp; Infra</dt>
+                <dd>Canvas OHLCV charts, treemap UI &amp; Vercel edge deployment</dd>
+              </div>
+            </dl>
+
             <div className="team-tags" aria-label="Vidit Pandey areas">
               <span className="team-tag">System architecture</span>
               <span className="team-tag">Live data engine</span>
               <span className="team-tag">Quant &amp; interface</span>
             </div>
 
-            <div className="team-actions" style={{ marginTop: "auto", paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+            <div className="team-actions team-dossier-foot">
               <a className="btn btn-primary btn-md" href="mailto:alllovevidit@gmail.com">
                 Email Vidit
               </a>
@@ -247,14 +286,16 @@ export function AboutSection({
             </div>
           </article>
 
-          <article className="team-card team-card-co">
+          <article className="team-card team-dossier team-card-co">
+            <div className="team-dossier-kicker num">
+              <span>02 · ANALYTICS &amp; PRODUCT QA</span>
+              <span className="team-pill team-pill-secondary">Co-owner</span>
+            </div>
+
             <div className="team-card-head">
               <OwnerCrest initials="VT" variant="secondary" />
               <div className="team-identity">
-                <div className="team-name-row">
-                  <h3 className="team-name">Vedant Shekhar Tripathi</h3>
-                  <span className="team-pill team-pill-secondary">Co-owner</span>
-                </div>
+                <h3 className="team-name">Vedant Shekhar Tripathi</h3>
                 <p className="team-subtitle team-subtitle-secondary">Co-architect · Analytics, risk &amp; product</p>
               </div>
             </div>
@@ -264,13 +305,28 @@ export function AboutSection({
               leads research accuracy, accessibility standards and user feedback.
             </p>
 
+            <dl className="team-ownership">
+              <div>
+                <dt>Data Model</dt>
+                <dd>NIFTY 500 sector taxonomy, constituent validation &amp; metadata</dd>
+              </div>
+              <div>
+                <dt>Backtest &amp; Risk</dt>
+                <dd>Walk-forward cost model, ATR sizing &amp; paper portfolio QA</dd>
+              </div>
+              <div>
+                <dt>Product &amp; A11y</dt>
+                <dd>WCAG AA contrast audits, keyboard navigation &amp; user feedback</dd>
+              </div>
+            </dl>
+
             <div className="team-tags" aria-label="Vedant Shekhar Tripathi areas">
               <span className="team-tag">Data model</span>
               <span className="team-tag">Backtesting &amp; risk</span>
               <span className="team-tag">Product &amp; QA</span>
             </div>
 
-            <div className="team-actions" style={{ marginTop: "auto", paddingTop: 12, borderTop: "1px solid var(--border)" }}>
+            <div className="team-actions team-dossier-foot">
               <a className="btn btn-primary btn-md" href="mailto:vedantshekhartripathi@gmail.com">
                 Email Vedant
               </a>

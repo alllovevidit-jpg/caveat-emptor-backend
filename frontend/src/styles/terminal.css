@@ -2397,3 +2397,145 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Flagship Team Showcase & Heatmap Tile Company Name */
+.hm-tile-co {
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.15;
+  opacity: 0.88;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.team-showcase {
+  background:
+    radial-gradient(ellipse 65% 50% at 88% 8%, rgba(45, 212, 255, 0.07), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 12% 92%, rgba(61, 220, 151, 0.05), transparent 65%),
+    var(--surface-1);
+}
+
+.team-hero-band {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: end;
+  padding-bottom: 24px;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.team-hero-h2 {
+  margin: 6px 0 8px;
+  font-family: var(--font-editorial);
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  color: var(--text-strong);
+}
+
+.team-hero-h2 em {
+  font-style: italic;
+  color: var(--accent);
+}
+
+.team-stack-ledger {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.team-stack-ledger > div {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.team-stack-ledger span {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.team-stack-ledger strong {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.team-dossier-grid {
+  gap: 20px;
+}
+
+.team-dossier {
+  padding: 28px;
+  gap: 16px;
+}
+
+.team-dossier-kicker {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.team-ownership {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: rgba(7, 11, 18, 0.72);
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.team-ownership > div {
+  display: grid;
+  grid-template-columns: 132px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-size: 12.5px;
+}
+
+.team-ownership dt {
+  font-weight: 700;
+  color: var(--text-strong);
+}
+
+.team-ownership dd {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.team-dossier-foot {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+}
+
+@media (max-width: 900px) {
+  .team-hero-band {
+    grid-template-columns: 1fr;
+  }
+
+  .team-ownership > div {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}

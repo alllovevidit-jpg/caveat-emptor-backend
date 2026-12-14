@@ -22,7 +22,7 @@ export function computeTopMovers(
     const ana = analytics[r.stock.symbol];
     const vol = r.quote.volume ?? 0;
     const avgVol = ana?.avgVol20 ?? null;
-    const volRatio = avgVol && avgVol > 0 ? vol / avgVol : null;
+    const volRatio = vol > 0 && avgVol != null && avgVol > 0 ? vol / avgVol : null;
     const momentumScore = volRatio !== null ? r.pct * volRatio : r.pct;
     const hi52 = ana?.hi52 ?? r.quote.y52h ?? null;
     const lo52 = ana?.lo52 ?? r.quote.y52l ?? null;

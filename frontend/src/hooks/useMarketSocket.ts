@@ -337,7 +337,7 @@ export function useMarketSocket(customKeys: string[]) {
     // Overlay today's delayed intraday quotes from /api/quotes when live backend providers are blocked
     const fetchEdgeQuotes = async () => {
       try {
-        const resp = await fetch("/api/quotes");
+        const resp = await fetch("/api/quotes/");
         if (!resp.ok) return;
         const payload = (await resp.json()) as {
           count?: number;
@@ -345,7 +345,15 @@ export function useMarketSocket(customKeys: string[]) {
           quotes?: Record<string, Quote>;
         };
         if (!alive || !payload?.quotes || !payload.count) return;
-        setQuotes((prev) => ({ ...prev, ...payload.quotes }));
+        setQuotes((prev) => {
+          const next = { ...prev };
+          for (const [k, q] of Object.entries(payload.quotes!)) {
+            if (!q) continue;
+            const prevVol = prev[k]?.volume ?? 0;
+            next[k] = q.volume > 0 ? q : { ...q, volume: prevVol };
+          }
+          return next;
+        });
         const ts = Number(payload.updatedAt ?? 0);
         setFeed((prev) => {
           if (prev.source === "fyers" || prev.source === "nse") return prev;
