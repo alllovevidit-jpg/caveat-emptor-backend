@@ -11,7 +11,7 @@ const DIST = path.join(ROOT, "dist");
 const CSV = path.resolve(ROOT, "../backend/app/nifty500_universe.csv");
 const META_JSON = path.join(ROOT, "public/data/meta.json");
 const SNAPSHOT_JSON = path.join(ROOT, "public/data/snapshot.json");
-const SITE = (process.env.SITE_URL || "https://market-mind-backend-nine.vercel.app").replace(/\/$/, "");
+const SITE = (process.env.SITE_URL || "https://signaldesk-nse.vercel.app").replace(/\/$/, "");
 const BRAND = "SignalDesk";
 
 let EOD_META = { asOf: "", asOfTimeIst: "15:30 IST", symbolCount: 0 };
