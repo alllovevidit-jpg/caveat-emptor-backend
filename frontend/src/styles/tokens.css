@@ -232,21 +232,21 @@
 }
 
 :root {
-  /* Heatmap 7-step monotonic lightness scale */
-  --hm-d3-bg: #450a0a;
-  --hm-d3-fg: #eef4fa;
-  --hm-d2-bg: #68161f;
-  --hm-d2-fg: #eef4fa;
-  --hm-d1-bg: #8c2832;
-  --hm-d1-fg: #eef4fa;
-  --hm-flat-bg: #475569;
-  --hm-flat-fg: #eef4fa;
-  --hm-u1-bg: #147a5e;
-  --hm-u1-fg: #eef4fa;
-  --hm-u2-bg: #24b082;
-  --hm-u2-fg: #070b12;
-  --hm-u3-bg: #3ddc97;
-  --hm-u3-fg: #070b12;
+  /* Heatmap 7-step high-clarity scale (pastel small moves -> saturated strong moves) */
+  --hm-d3-bg: #b91c1c;
+  --hm-d3-fg: #ffffff;
+  --hm-d2-bg: #dc2626;
+  --hm-d2-fg: #ffffff;
+  --hm-d1-bg: #fecdd3;
+  --hm-d1-fg: #450a0a;
+  --hm-flat-bg: #334155;
+  --hm-flat-fg: #f1f5f9;
+  --hm-u1-bg: #bbf7d0;
+  --hm-u1-fg: #052e16;
+  --hm-u2-bg: #16a34a;
+  --hm-u2-fg: #ffffff;
+  --hm-u3-bg: #15803d;
+  --hm-u3-fg: #ffffff;
 }
 
 :root[data-cb="true"] {

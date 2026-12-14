@@ -66,7 +66,7 @@ export function OverviewWorkspace({
   onNavigate: (view: WorkspaceView) => void;
 }) {
   const nowMs = useClock();
-  const [pickedChartSpan, setChartSpan] = useState<"1d" | "1w" | "1m" | "3m" | null>(null);
+  const [pickedChartSpan, setChartSpan] = useState<"1d" | "1w" | "1m" | "3m" | "1y" | null>(null);
   const [showChartData, setShowChartData] = useState(false);
   const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "turnover" | "extremes">("gainers");
 
@@ -74,14 +74,22 @@ export function OverviewWorkspace({
   const idxQuote = quotes[idxMeta.key];
   const idxAna = analytics[idxMeta.key];
   const idxHist = useMemo(() => idxAna?.hist ?? [], [idxAna?.hist]);
-  const chartSpan: "1d" | "1w" | "1m" | "3m" =
+  const idxOhlcHist = useMemo(() => idxAna?.ohlcHist ?? [], [idxAna?.ohlcHist]);
+  const chartSpan: "1d" | "1w" | "1m" | "3m" | "1y" =
     pickedChartSpan ?? (idxHist.length >= 60 ? "3m" : idxHist.length >= 2 ? "1m" : "1d");
   const idxEffective: ChartMode = chartSpan === "1d" || idxHist.length < 2 ? "live" : "hist";
   const shownIdxHist = useMemo(() => {
     if (chartSpan === "1w") return idxHist.slice(-5);
     if (chartSpan === "1m") return idxHist.slice(-22);
-    return idxHist.slice(-90);
+    if (chartSpan === "3m") return idxHist.slice(-90);
+    return idxHist.slice(-250);
   }, [idxHist, chartSpan]);
+  const shownIdxOhlcHist = useMemo(() => {
+    if (chartSpan === "1w") return idxOhlcHist.slice(-5);
+    if (chartSpan === "1m") return idxOhlcHist.slice(-22);
+    if (chartSpan === "3m") return idxOhlcHist.slice(-90);
+    return idxOhlcHist.slice(-250);
+  }, [idxOhlcHist, chartSpan]);
   const idxFreshness = classifyQuoteFreshness(idxQuote, feed, nowMs);
 
   const live = advances + declines + unchanged;
@@ -115,52 +123,112 @@ export function OverviewWorkspace({
 
   const quoteTs = feed.lastQuoteAt || feed.updatedAt;
 
+  const top8Sectors = useMemo(() => sectors.slice(0, 8), [sectors]);
+  const niftyQ = quotes[INDICES[0].key];
+
   return (
     <div className="ov-wrap">
-      {/* Compact Workspace Header */}
-      <header className="ov-header">
-        <div className="ov-header-left">
+      {/* Welcome Hero + Live Terminal Preview */}
+      <section className="ov-hero-banner" aria-label="SignalDesk market welcome">
+        <div className="ov-hero-left">
           <div className="ov-kicker-line">
             <span className={`fresh-badge ${!feed.marketOpen ? "fresh-cached" : feed.stale ? "fresh-stale" : feed.delayed ? "fresh-delayed" : "fresh-live"}`}>
-              {!feed.marketOpen ? "NIFTY 500 · MARKET CLOSED" : "NIFTY 500 · LIVE MARKET READING"}
+              {!feed.marketOpen ? "NIFTY 500 · MARKET CLOSED" : "LIVE NSE INTELLIGENCE · INDIA"}
             </span>
             <span className="muted small num">
-              {quoteTs > 0 ? `As of ${istTimestamp(quoteTs)} IST · Source ${feed.label || feed.source}` : "NSE Cash"}
+              {quoteTs > 0 ? `As of ${istTimestamp(quoteTs)} IST · ${feed.label || feed.source}` : "NSE Cash"}
             </span>
           </div>
-          <h1 className="ov-title">See the whole NIFTY 500 at a glance.</h1>
-          <p className="muted small" style={{ margin: "6px 0 12px", maxWidth: 640 }}>
-            Live prices, breadth and technical signals for 500 stocks. Every number shows where it came from and how fresh it is.
+          <h1 className="ov-hero-title">
+            See the whole NIFTY 500{" "}
+            <em className="ov-hero-accent">before you commit.</em>
+          </h1>
+          <p className="ov-hero-sub">
+            Live prices, market breadth, sector heatmaps, multi-span candlestick charts, and rule-based technical
+            signals — with every quote stamped by source and freshness.
           </p>
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 12, alignItems: "center" }}>
-            <Button variant="primary" size="md" onClick={() => onNavigate("screener")}>
-              Explore the market
+          <div className="ov-hero-actions">
+            <Button variant="primary" size="md" onClick={() => onNavigate("markets")}>
+              Open Markets Today
             </Button>
-            <Button variant="glass" size="md" onClick={() => onNavigate("research")} style={{ height: 40, padding: "0 18px" }}>
-              How signals work
+            <Button variant="glass" size="md" onClick={() => onNavigate("heatmap")} style={{ height: 40, padding: "0 18px" }}>
+              Explore Heatmap
             </Button>
+            <Button variant="ghost" size="md" onClick={() => onNavigate("screener")} style={{ height: 40, padding: "0 14px" }}>
+              Screener →
+            </Button>
+          </div>
+          <div className="ov-hero-strip num">
+            <span>
+              <strong className="pos">▲ {fmtNum(advances)}</strong> Advancers
+            </span>
+            <span>
+              <strong className="neg">▼ {fmtNum(declines)}</strong> Decliners
+            </span>
+            <span>
+              <strong>{fmtNum(live)}/{fmtNum(total)}</strong> Priced
+            </span>
+            <span>
+              {mood}{" "}
+              {avg !== null && <strong className={dirClass(dirOf(avg))}>{fmtDirPct(animAvg)}</strong>}
+            </span>
+            <span>
+              Edge: <strong>{EVIDENCE_LABEL[evidence]}</strong>
+            </span>
           </div>
         </div>
-        <div className="ov-header-stats">
-          <div className="ov-kpi">
-            <span className="ov-kpi-lbl">Market breadth</span>
-            <strong className="ov-kpi-val num">
-              {live > 0 ? `${fmtNum(advances)} of ${fmtNum(live)} stocks are up` : mood}{" "}
-              {avg !== null && <span className={dirClass(dirOf(avg))}>{fmtDirPct(animAvg)}</span>}
-            </strong>
+
+        <div className="ov-hero-preview" aria-label="Live market snapshot preview">
+          <div className="ov-prev-top">
+            <div>
+              <span className="ov-prev-lbl">NIFTY 50 BENCHMARK</span>
+              <div className="ov-prev-px num">
+                <strong>{niftyQ ? fmtINR(niftyQ.ltp) : "—"}</strong>
+                {niftyQ && (
+                  <span className={dirClass(dirOf(niftyQ.changePct))}>
+                    {fmtDirPct(niftyQ.changePct)}
+                  </span>
+                )}
+              </div>
+            </div>
+            <button type="button" className="ov-prev-link" onClick={() => onNavigate("heatmap")}>
+              Full Heatmap →
+            </button>
           </div>
-          <div className="ov-kpi">
-            <span className="ov-kpi-lbl">Universe Priced</span>
-            <strong className="ov-kpi-val num">
-              {fmtNum(live)} / {fmtNum(total)}
-            </strong>
+
+          <div className="ov-prev-sec-grid" aria-label="Top sectors preview">
+            {top8Sectors.map((sec) => {
+              const sd = dirOf(sec.avg ?? 0);
+              return (
+                <button
+                  key={sec.name}
+                  type="button"
+                  className={`ov-prev-sec ${sd === "up" ? "ov-prev-up" : sd === "down" ? "ov-prev-dn" : "ov-prev-fl"}`}
+                  onClick={() => onDrillSector(sec.name, "heatmap")}
+                >
+                  <span className="ov-prev-sec-name">{sec.name}</span>
+                  <span className="ov-prev-sec-pct num">{sec.avg != null ? fmtDirPct(sec.avg) : "—"}</span>
+                </button>
+              );
+            })}
           </div>
-          <div className="ov-kpi">
-            <span className="ov-kpi-lbl">Backtest Signal Edge</span>
-            <strong className="ov-kpi-val num">{EVIDENCE_LABEL[evidence]}</strong>
+
+          <div className="ov-prev-foot num">
+            {gainers[0] && (
+              <button type="button" className="ov-prev-mover" onClick={() => onOpenStock(gainers[0].stock.symbol)}>
+                <span className="pos">▲ {tickerOf(gainers[0].stock.symbol)}</span>
+                <span className="pos">{gainers[0].pct != null ? fmtDirPct(gainers[0].pct) : "—"}</span>
+              </button>
+            )}
+            {losers[0] && (
+              <button type="button" className="ov-prev-mover" onClick={() => onOpenStock(losers[0].stock.symbol)}>
+                <span className="neg">▼ {tickerOf(losers[0].stock.symbol)}</span>
+                <span className="neg">{losers[0].pct != null ? fmtDirPct(losers[0].pct) : "—"}</span>
+              </button>
+            )}
           </div>
         </div>
-      </header>
+      </section>
 
       {/* Compact Index Selector Strip */}
       <section className="ov-index-strip" aria-label="Benchmark indices summary">
@@ -230,7 +298,7 @@ export function OverviewWorkspace({
 
             <div className="ov-chart-tools">
               <div className="seg seg-small" role="group" aria-label="Index chart timeframe">
-                {(["1d", "1w", "1m", "3m"] as const).map((sp) => {
+                {(["1d", "1w", "1m", "3m", "1y"] as const).map((sp) => {
                   const disabled = sp !== "1d" && idxHist.length < 2;
                   const pressed = sp === "1d" ? idxEffective === "live" : idxEffective === "hist" && chartSpan === sp;
                   return (
@@ -263,12 +331,15 @@ export function OverviewWorkspace({
             <PriceChart
               symbolKey={idxMeta.key}
               stockName={idxMeta.label}
-              rangeLabel={chartSpan === "1d" ? "live session" : chartSpan === "1w" ? "1 week" : chartSpan === "1m" ? "1 month" : "3 months"}
+              rangeLabel={chartSpan === "1d" ? "live session" : chartSpan === "1w" ? "1 week" : chartSpan === "1m" ? "1 month" : chartSpan === "3m" ? "3 months" : "1 year"}
               mode={idxEffective}
               hist={shownIdxHist}
+              ohlcHist={shownIdxOhlcHist}
               totalHistCount={idxHist.length}
               stop={null}
+              sma20={idxAna?.sma20 ?? null}
               sma50={idxAna?.sma50 ?? null}
+              atr={idxAna?.atr ?? null}
               showData={showChartData}
               quote={idxQuote}
               marketOpen={feed.marketOpen}
@@ -510,6 +581,47 @@ export function OverviewWorkspace({
             </table>
           </div>
         </article>
+      </section>
+      {/* Everything a desk has — Interactive Workspace Grid */}
+      <section className="ov-features-sec" aria-label="SignalDesk workspaces">
+        <div className="ov-features-head">
+          <span className="section-eyebrow">ONE SCREEN · THE WHOLE MARKET</span>
+          <h2 className="ov-features-title">
+            Six research workspaces. <em>Zero noise.</em>
+          </h2>
+        </div>
+        <div className="ov-feature-grid">
+          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("markets")}>
+            <span className="ov-feat-tag">MARKETS TODAY</span>
+            <strong>Indices, Breadth &amp; Unusual Volume</strong>
+            <p className="muted small">Track 7 benchmarks with 30d sparklines, near-52W extremes, and top session movers.</p>
+          </button>
+          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("heatmap")}>
+            <span className="ov-feat-tag">SECTOR HEATMAP</span>
+            <strong>Two-Level Squarified Treemap</strong>
+            <p className="muted small">All 500 stocks sized by traded value or equal weight across 20 industry sectors.</p>
+          </button>
+          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("screener")}>
+            <span className="ov-feat-tag">STOCK SCREENER</span>
+            <strong>Momentum, Volume &amp; Rotation</strong>
+            <p className="muted small">Filter NIFTY 500 by RSI(14), SMA 20/50 trend, relative strength, and sector rotation.</p>
+          </button>
+          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("workbench")}>
+            <span className="ov-feat-tag">CHART WORKBENCH</span>
+            <strong>Candles, Key Levels &amp; Compare</strong>
+            <p className="muted small">250-day OHLCV candles, Bollinger Bands, client-side drawing tools, and symbol compare.</p>
+          </button>
+          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("research")}>
+            <span className="ov-feat-tag">SIGNAL EVIDENCE</span>
+            <strong>Out-of-Sample Backtest Track Record</strong>
+            <p className="muted small">Verify rule-based signal hit rates and drawdowns before trusting any technical setup.</p>
+          </button>
+          <button type="button" className="panel ov-feat-card" onClick={() => onNavigate("portfolio")}>
+            <span className="ov-feat-tag">PAPER PORTFOLIO</span>
+            <strong>Risk Sizing &amp; Sector Exposure</strong>
+            <p className="muted small">ATR position sizing, trailing stops, and HHI sector concentration stored locally.</p>
+          </button>
+        </div>
       </section>
     </div>
   );

@@ -150,7 +150,7 @@ export const StockHeatmap = memo(function StockHeatmap({
   const [sizeMode, setSizeMode] = useState<HeatmapSizeMode>("value");
   const [colorMode, setColorMode] = useState<HeatmapColorMode>("day");
   const [tableView, setTableView] = useState(false);
-  const [stageSize, setStageSize] = useState({ width: 1120, height: 740 });
+  const [stageSize, setStageSize] = useState({ width: 1120, height: 960 });
   const [layoutEpoch, setLayoutEpoch] = useState(() => Math.floor(Date.now() / 60000));
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
 
@@ -160,7 +160,7 @@ export const StockHeatmap = memo(function StockHeatmap({
     if (!el) return;
     const update = () => {
       const w = Math.max(280, Math.round(el.clientWidth));
-      const h = w < 520 ? 640 : w < 900 ? 680 : 760;
+      const h = w < 520 ? 680 : w < 900 ? 820 : 960;
       setStageSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
     };
     update();
@@ -628,8 +628,9 @@ export const StockHeatmap = memo(function StockHeatmap({
                     volRatio: live.volRatio,
                     pos52: live.pos52,
                   });
-                  const showTicker = t.w >= 28 && t.h >= 18;
-                  const showMetric = t.w >= 56 && t.h >= 34;
+                  const showTicker = t.w >= 26 && t.h >= 18;
+                  const showMetric = t.w >= 50 && t.h >= 34;
+                  const showBadgeAndPrice = t.w >= 72 && t.h >= 64;
                   const sym = tickerOf(row.stock.symbol);
                   const metricText =
                     colorMode === "vol"
@@ -678,8 +679,16 @@ export const StockHeatmap = memo(function StockHeatmap({
                       }
                       onBlur={() => setTooltip((prev) => (prev?.entry.id === live.id ? null : prev))}
                     >
+                      {showBadgeAndPrice && (
+                        <span className="hm-tile-badge" aria-hidden="true">
+                          {sym.slice(0, 2)}
+                        </span>
+                      )}
                       {showTicker && <span className="hm-tile-sym">{sym}</span>}
                       {showMetric && <span className="hm-tile-pct">{metricText}</span>}
+                      {showBadgeAndPrice && row.price != null && (
+                        <span className="hm-tile-px">{fmtCurrency(row.price)}</span>
+                      )}
                     </button>
                   );
                 })}

@@ -304,8 +304,10 @@ export function useMarketSocket(customKeys: string[]) {
             if (eodUniverse.length >= 450) {
               setUniverse((prev) => (prev.length >= 450 ? prev : eodUniverse));
             }
-            // Seed NIFTY50 chart history immediately for Overview
-            void loadSymbolEodHistory("NIFTY50");
+            // Seed all available NSE index histories immediately for Overview & Markets
+            for (const idxKey of ["NIFTY50", "BANKNIFTY", "FINNIFTY", "MIDCPNIFTY", "NIFTYIT", "INDIAVIX"]) {
+              void loadSymbolEodHistory(idxKey);
+            }
           }
         }
       } catch {

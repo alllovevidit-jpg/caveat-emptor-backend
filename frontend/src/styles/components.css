@@ -4129,6 +4129,31 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
+.hm-tile-badge {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(7, 11, 18, 0.24);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-bottom: 1px;
+}
+
+.hm-tile-px {
+  font-family: var(--mono);
+  font-size: 12px;
+  opacity: 0.85;
+  line-height: 1.1;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
 .hm-tooltip {
   position: absolute;
   width: 260px;
