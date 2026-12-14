@@ -129,8 +129,8 @@ export function AboutSection({
 
         <div className="about-sources-strip" aria-label="Data sources and refresh status">
           <span>
-            Prices come from NSE, Yahoo Finance, and Fyers (when configured) and remain the property of their owners. They are
-            shown for personal, informational use and may be delayed or inaccurate.
+            Prices come from NSE&apos;s official end-of-day files and, when available, a delayed live feed. Data may be delayed or
+            inaccurate.
           </span>
           <span className="num">Last data refresh: {lastRefreshIst ? `${lastRefreshIst} IST` : "Waiting for feed"}</span>
         </div>
@@ -347,10 +347,10 @@ export function AboutSection({
           <article className="privacy-card">
             <h3>Third parties</h3>
             <p>
-              The web interface is hosted on Vercel and the market API runs on Render (<code>market-mind-backend-aipk.onrender.com</code>),
-              fetching market quotes from NSE, Yahoo Finance, and Fyers (when configured). The Inter UI font is self-hosted;{" "}
-              <code>index.html</code> currently loads the <code>Sora</code> heading font stylesheet from Google Fonts (
-              <code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>).
+              The web interface is hosted on Vercel and the market API runs on Render (<code>market-mind-backend-aipk.onrender.com</code>).
+              Prices come from NSE&apos;s official end-of-day files and, when available, a delayed live feed. Data may be delayed or
+              inaccurate. The Inter UI font is self-hosted; <code>index.html</code> currently loads the <code>Sora</code> heading
+              font stylesheet from Google Fonts (<code>fonts.googleapis.com</code> and <code>fonts.gstatic.com</code>).
             </p>
           </article>
 

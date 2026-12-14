@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ULTIMATE_INDIAN_MARKET_UNIVERSE } from "../data/universe";
 import { currentIstSessionStartEpoch } from "../lib/format";
 import { clearPriorSessionIntradayHistory, pushChartPoint } from "../lib/chartBus";
 import { fromWire } from "../lib/freshness";
@@ -102,6 +103,53 @@ export function useMarketSocket(customKeys: string[]) {
   useLayoutEffect(() => {
     customRef.current = customKeys;
   }, [customKeys]);
+
+  const loadSymbolEodHistory = useCallback(async (symbolKey: string): Promise<boolean> => {
+    const ticker = symbolKey.replace(/\.(NS|BO)$/i, "").toUpperCase();
+    try {
+      const resp = await fetch(`/data/history/${encodeURIComponent(ticker)}.json`);
+      if (!resp.ok) return false;
+      const payload = (await resp.json()) as { rows?: [string, number, number, number, number, number][] };
+      if (!Array.isArray(payload?.rows) || payload.rows.length === 0) return false;
+      const ohlcHist: [number, number, number, number, number, number][] = [];
+      const hist: [number, number][] = [];
+      for (const r of payload.rows) {
+        if (!Array.isArray(r) || r.length < 6) continue;
+        // 15:30 IST = 10:00 UTC
+        const epoch = Math.floor(Date.parse(`${r[0]}T10:00:00Z`) / 1000);
+        if (!Number.isFinite(epoch) || !(r[4] > 0)) continue;
+        ohlcHist.push([epoch, Number(r[1]), Number(r[2]), Number(r[3]), Number(r[4]), Number(r[5] ?? 0)]);
+        hist.push([epoch, Number(r[4])]);
+      }
+      if (hist.length === 0) return false;
+      setAnalytics((prev) => {
+        const cur = prev[symbolKey];
+        return {
+          ...prev,
+          [symbolKey]: {
+            rsi: cur?.rsi ?? null,
+            sma20: cur?.sma20 ?? null,
+            sma50: cur?.sma50 ?? null,
+            atr: cur?.atr ?? null,
+            beta: cur?.beta ?? null,
+            hi52: cur?.hi52 ?? null,
+            lo52: cur?.lo52 ?? null,
+            ret30: cur?.ret30 ?? null,
+            macdHist: cur?.macdHist ?? null,
+            pctB: cur?.pctB ?? null,
+            vol: cur?.vol ?? null,
+            ret6: cur?.ret6 ?? null,
+            chandelier: cur?.chandelier ?? null,
+            hist: cur?.hist && cur.hist.length >= hist.length ? cur.hist : hist,
+            ohlcHist,
+          },
+        };
+      });
+      return true;
+    } catch {
+      return false;
+    }
+  }, []);
 
   // Phase D3: Fetch static EOD meta + snapshot BEFORE / alongside WebSocket so board/list/heatmap render immediately
   useEffect(() => {
@@ -226,11 +274,35 @@ export function useMarketSocket(customKeys: string[]) {
               ...prev,
               eodMeta: parsedMeta ?? prev.eodMeta,
               source: prev.source === "none" ? "nse_eod" : prev.source,
+              label: prev.source === "none" || prev.label === "Connecting" ? "NSE end-of-day" : prev.label,
               freshness: prev.source === "none" ? "closed" : prev.freshness,
               updatedAt: prev.updatedAt || maxTs,
               lastQuoteAt: prev.lastQuoteAt || maxTs,
               receivedAt: prev.receivedAt || Date.now(),
             }));
+
+            // Populate 500-stock universe from static snapshot when backend WebSocket is offline
+            const bySym = new Map(ULTIMATE_INDIAN_MARKET_UNIVERSE.map((s) => [s.symbol, s]));
+            const eodUniverse: Stock[] = [];
+            for (const [sym, entry] of Object.entries(symMap)) {
+              if (!entry || typeof entry.close !== "number" || entry.close <= 0 || indexKeys.has(sym)) continue;
+              const key = sym.includes(".") ? sym : `${sym}.NS`;
+              const known = bySym.get(key);
+              eodUniverse.push({
+                symbol: key,
+                name: known?.name ?? sym,
+                sector: known?.sector ?? "NIFTY 500",
+                latest_close: entry.close,
+                pct_change: Number(entry.changePct ?? 0),
+                trajectory_outlook: known?.trajectory_outlook ?? "Neutral",
+                sentiment_score: known?.sentiment_score ?? 50,
+              });
+            }
+            if (eodUniverse.length >= 450) {
+              setUniverse((prev) => (prev.length >= 450 ? prev : eodUniverse));
+            }
+            // Seed NIFTY50 chart history immediately for Overview
+            void loadSymbolEodHistory("NIFTY50");
           }
         }
       } catch {
@@ -241,54 +313,7 @@ export function useMarketSocket(customKeys: string[]) {
     return () => {
       alive = false;
     };
-  }, []);
-
-  const loadSymbolEodHistory = useCallback(async (symbolKey: string): Promise<boolean> => {
-    const ticker = symbolKey.replace(/\.(NS|BO)$/i, "").toUpperCase();
-    try {
-      const resp = await fetch(`/data/history/${encodeURIComponent(ticker)}.json`);
-      if (!resp.ok) return false;
-      const payload = (await resp.json()) as { rows?: [string, number, number, number, number, number][] };
-      if (!Array.isArray(payload?.rows) || payload.rows.length === 0) return false;
-      const ohlcHist: [number, number, number, number, number, number][] = [];
-      const hist: [number, number][] = [];
-      for (const r of payload.rows) {
-        if (!Array.isArray(r) || r.length < 6) continue;
-        // 15:30 IST = 10:00 UTC
-        const epoch = Math.floor(Date.parse(`${r[0]}T10:00:00Z`) / 1000);
-        if (!Number.isFinite(epoch) || !(r[4] > 0)) continue;
-        ohlcHist.push([epoch, Number(r[1]), Number(r[2]), Number(r[3]), Number(r[4]), Number(r[5] ?? 0)]);
-        hist.push([epoch, Number(r[4])]);
-      }
-      if (hist.length === 0) return false;
-      setAnalytics((prev) => {
-        const cur = prev[symbolKey];
-        return {
-          ...prev,
-          [symbolKey]: {
-            rsi: cur?.rsi ?? null,
-            sma20: cur?.sma20 ?? null,
-            sma50: cur?.sma50 ?? null,
-            atr: cur?.atr ?? null,
-            beta: cur?.beta ?? null,
-            hi52: cur?.hi52 ?? null,
-            lo52: cur?.lo52 ?? null,
-            ret30: cur?.ret30 ?? null,
-            macdHist: cur?.macdHist ?? null,
-            pctB: cur?.pctB ?? null,
-            vol: cur?.vol ?? null,
-            ret6: cur?.ret6 ?? null,
-            chandelier: cur?.chandelier ?? null,
-            hist: cur?.hist && cur.hist.length >= hist.length ? cur.hist : hist,
-            ohlcHist,
-          },
-        };
-      });
-      return true;
-    } catch {
-      return false;
-    }
-  }, []);
+  }, [loadSymbolEodHistory]);
 
   const ingestWire = useCallback((w: WireTick) => {
     const q = fromWire(w);
