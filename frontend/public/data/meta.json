@@ -2,9 +2,9 @@
   "asOf": "2026-12-14",
   "asOfTimeIst": "15:30 IST",
   "source": "NSE end-of-day files",
-  "generatedAt": "2026-12-14T17:57:27+05:30",
+  "generatedAt": "2026-12-15T16:21:17+05:30",
   "sessions": 250,
-  "symbolCount": 501,
+  "symbolCount": 502,
   "indexCount": 7,
   "fetchedDaysInRun": 0,
   "files": [
@@ -15,6 +15,6 @@
     "history/AARTIIND.json",
     "history/AAVAS.json",
     "history/ABB.json",
-    "... (504 history files)"
+    "... (509 history files)"
   ]
 }
