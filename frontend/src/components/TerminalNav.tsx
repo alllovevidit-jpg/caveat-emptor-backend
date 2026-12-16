@@ -180,7 +180,7 @@ const MARKETS_MEGA_ITEMS: { to: string; title: string; desc: string }[] = [
 ];
 
 const MOBILE_PRIMARY: { id: WorkspaceView; to: string; label: string; icon: NavIconName }[] = [
-  { id: "overview", to: "/", label: "Home", icon: "overview" },
+  { id: "overview", to: "/desk", label: "Overview", icon: "overview" },
   { id: "markets", to: "/markets", label: "Markets", icon: "markets" },
   { id: "heatmap", to: "/heatmap", label: "Heatmap", icon: "heatmap" },
   { id: "movers", to: "/top-movers", label: "Movers", icon: "screener" },
@@ -313,12 +313,7 @@ export function TopCommandBar({
       <div className="t-cmd-row">
         <div className="t-cmd-left">
           <div className="t-top-brand">
-            <BrandLogo
-              onClick={(e) => {
-                e.preventDefault();
-                onNavigate("overview");
-              }}
-            />
+            <BrandLogo />
           </div>
           <nav className="t-top-links" aria-label="Primary sections">
             <div ref={marketsRef} className="t-more-anchor">
@@ -367,7 +362,7 @@ export function TopCommandBar({
               </button>
               {moreOpen && (
                 <div className="t-more-menu" role="menu" aria-label="More sections">
-                  <Link to="/" role="menuitem" onClick={() => setMoreOpen(false)}>
+                  <Link to="/desk" role="menuitem" onClick={() => setMoreOpen(false)}>
                     Overview
                   </Link>
                   <Link to="/research" role="menuitem" onClick={() => setMoreOpen(false)}>

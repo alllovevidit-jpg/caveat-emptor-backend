@@ -1,6 +1,6 @@
-# SignalDesk
+# Caveat Emptor
 
-SignalDesk is a research dashboard for the **NIFTY 500**—500 listed constituents, including eligible special-series instruments such as REITs. It does not cover every security listed on NSE or BSE. The backend refreshes constituent membership at startup and falls back to the checked-in snapshot at [backend/app/nifty500_universe.csv](./backend/app/nifty500_universe.csv) if that request is unavailable.
+Caveat Emptor is a research dashboard for the **NIFTY 500**—500 listed constituents, including eligible special-series instruments such as REITs. It does not cover every security listed on NSE or BSE. The backend refreshes constituent membership at startup and falls back to the checked-in snapshot at [backend/app/nifty500_universe.csv](./backend/app/nifty500_universe.csv) if that request is unavailable.
 
 ## Market-data pipeline & limits
 
@@ -17,6 +17,13 @@ SignalDesk is a research dashboard for the **NIFTY 500**—500 listed constituen
 - **Worker reliability & Render cold starts**: All background loops (`poll`, `flush`, `status`, `extras`, `index_history`, `analytics`, `backtest`, `calendar`) run under `run_supervised` with automatic crash restarts and heartbeat tracking, plus a file lock (`POLLER_LOCK_PATH`) to prevent duplicate polling processes. Universe refresh runs asynchronously after startup so Render cold starts bind immediately; the frontend wakes `/health` and reconnects `/ws/market` automatically on market open, tab focus, or network recovery.
 - **Special NIFTY 500 series**: REITs and special series use exchange-specific provider symbols. Newly listed instruments require at least 20 daily candles for technical indicators; BAGMANE Prime Office REIT uses `BAGMANE.BO` for history/quotes because NSE RR history currently lacks sufficient candles.
 - **No warranty**: No public provider or free hosting setup guarantees zero bad/missing quotes or uninterrupted uptime. Inspect `/health` or `/api/v1/market/status` and per-quote timestamps before relying on any data.
+
+## Routes
+
+- `/` is the animated welcome page (`frontend/src/landing/`, GSAP, lazy-loaded).
+- `/desk` is the dashboard overview. Every other dashboard route (`/markets`, `/heatmap`, `/screener`, ...) is unchanged.
+- Old dashboard deep links that carry a hash, such as `/#heatmap`, still open the dashboard.
+- To use your own photo on the welcome page, see `frontend/src/landing/Person.tsx`.
 
 ## Local development
 

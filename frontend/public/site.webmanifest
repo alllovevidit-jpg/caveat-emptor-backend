@@ -1,6 +1,6 @@
 {
-  "name": "SignalDesk",
-  "short_name": "SignalDesk",
+  "name": "Caveat Emptor",
+  "short_name": "Caveat Emptor",
   "description": "Indian NIFTY 500 market breadth, technical signals and quote provenance.",
   "start_url": "/",
   "display": "standalone",

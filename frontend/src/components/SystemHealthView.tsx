@@ -218,7 +218,7 @@ export function SystemHealthView({
         </div>
       </div>
 
-      <PanelErrorBoundary title="About SignalDesk">
+      <PanelErrorBoundary title="About Caveat Emptor">
         <AboutSection
           lastRefreshIst={feed.receivedAt > 0 ? istTimestamp(feed.receivedAt) : null}
           onNavigate={onNavigate}

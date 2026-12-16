@@ -14,7 +14,7 @@ export function NewsPage() {
         eyebrow="MARKET HEADLINES"
         title="Indian Market"
         accent="News"
-        description="Headlines from Google News. SignalDesk does not edit or endorse them."
+        description="Headlines from Google News. Caveat Emptor does not edit or endorse them."
         actions={
           fetchedAt > 0 ? <Badge>{`Google News RSS · ${istTimestamp(fetchedAt)} IST`}</Badge> : <Badge>Google News RSS</Badge>
         }

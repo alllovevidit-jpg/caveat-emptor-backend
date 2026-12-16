@@ -1,4 +1,4 @@
-# SignalDesk — Redesign Master Plan (Phases P1–P9)
+# Caveat Emptor — Redesign Master Plan (Phases P1–P9)
 
 ## Architecture & Design Principles
 - **Single source of truth (`src/components/ui/` + `src/styles/tokens.css`):** Every page, modal, drawer, and generated SEO page consumes the same tokens and shared UI primitives.
@@ -15,14 +15,14 @@
 - **Create `src/components/WatchlistDrawer.tsx`:** Slide-over watchlist panel triggered from the top bar.
 - **Update `src/components/TerminalNav.tsx` & `src/styles/terminal.css`:**
   - Remove `TerminalSidebar` and `.t-sidebar` layout rules.
-  - Build 32px `.t-ribbon` (scrollable index tape + right Data Health chip) and 64px `.t-topbar` (SignalDesk mark + wordmark, tagline hidden `< 1280px`, max 8 nav items, keyboard-accessible **Markets mega menu**, search `/`, Watchlist button, Theme/Colour-blind settings, Portfolio button).
+  - Build 32px `.t-ribbon` (scrollable index tape + right Data Health chip) and 64px `.t-topbar` (Caveat Emptor mark + wordmark, tagline hidden `< 1280px`, max 8 nav items, keyboard-accessible **Markets mega menu**, search `/`, Watchlist button, Theme/Colour-blind settings, Portfolio button).
   - Build `< 768px` mobile bottom bar (`Home`, `Markets`, `Heatmap`, `Movers`, `More`) with `44px` targets and `aria-current`.
 - **Update `src/App.tsx` & `src/styles/components.css`:** Remove `.t-shell` sidebar grid, adopt `max-width: 1440px` container, wire `WatchlistDrawer`, and migrate existing buttons/selects/inputs across all pages to `src/components/ui/`.
 - **Remove:** `TerminalSidebar` export/usage, `WatchlistRail.tsx` (replaced by `WatchlistDrawer.tsx` + Charts side rail), `"CB Palette"` label.
 
 ### Phase P2 — Welcome Stage (`100svh`) & Home Terminal Blocks (`/`)
 - **Update `src/components/OverviewWorkspace.tsx`:**
-  - **Stage 1 (`100svh`):** Centred `160px` SignalDesk mark (single 700ms line draw on load, `prefers-reduced-motion` safe) + `72px` wordmark + `"Indian market intelligence, without the noise."` + 2 glass buttons (`Open the terminal`, `How it works`) + live status chip + bottom `"Scroll"` chevron cue.
+  - **Stage 1 (`100svh`):** Centred `160px` Caveat Emptor mark (single 700ms line draw on load, `prefers-reduced-motion` safe) + `72px` wordmark + `"Indian market intelligence, without the noise."` + 2 glass buttons (`Open the terminal`, `How it works`) + live status chip + bottom `"Scroll"` chevron cue.
   - **Stage 2 (Home terminal):** Ordered blocks with title, 1-line description, `as of` stamp, source badge, and `View all` link using existing data:
     1. All 7 Index cards (with 30d sparklines, mood word, `Open chart`)
     2. Nifty 50 heatmap preview (same treemap component, no controls, + top 5 gainers / top 5 losers)
@@ -69,7 +69,7 @@
 ### Phase P7 — Copy, Compliance, Trust Pages, Portfolio Page, Evidence Page & SEO
 - **Copy sweep:** Replace all advice-style strings (`Buy Setups` -> `Uptrend setups`, `Sell Alerts` -> `Downtrend setups`, `Sell-signal review` -> `Downtrend readings` inside Screener only, `+1 Buy` / `−1 Sell` -> `Paper: add 1` / `Paper: reduce 1`, `Strong` -> `Technical label: Uptrend`).
 - **Redesign `/portfolio` as a full page** (`PortfolioPage.tsx`), `/research` as `/evidence` (`EvidencePage.tsx`), and `/about`, `/team`, `/privacy`, `/methodology` into one unified **Trust** layout (`AboutSection.tsx`).
-- **Update `frontend/scripts/generate-seo.mjs`:** Share SignalDesk header, footer, and CSS tokens across all generated static stock/sector/route pages, with live figures in titles/meta descriptions.
+- **Update `frontend/scripts/generate-seo.mjs`:** Share Caveat Emptor header, footer, and CSS tokens across all generated static stock/sector/route pages, with live figures in titles/meta descriptions.
 
 ### Phase P8 — QA Harness (`scripts/qa-audit.mjs`) & Consistency Audit (`scripts/consistency-audit.mjs`)
 - Add `scripts/consistency-audit.mjs` (enforcing tokens, no raw native controls, no sidebar leftovers, `>= 12px` text, no advice strings).

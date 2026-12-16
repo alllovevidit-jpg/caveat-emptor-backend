@@ -1,4 +1,4 @@
-# SignalDesk Market-Data Pipeline Diagnosis (Phase D0)
+# Caveat Emptor Market-Data Pipeline Diagnosis (Phase D0)
 
 **Date:** 14 Dec 2026 (`10:55 IST`, NSE market open)  
 **Scope:** Read-only diagnosis of `backend/app/providers.py`, `backend/app/live_main.py`, local `curl` probes, and live Render backend status (`https://market-mind-backend-aipk.onrender.com/api/v1/market/status`). No code changes were made in this phase.

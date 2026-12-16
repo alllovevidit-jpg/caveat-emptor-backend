@@ -1,4 +1,4 @@
-# SignalDesk — Phase P8 Automated QA Report
+# Caveat Emptor — Phase P8 Automated QA Report
 
 Generated: 2026-12-14T16:37:16.436Z
 Total route checks: 24 (1440px, 390px)

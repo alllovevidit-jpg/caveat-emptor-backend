@@ -139,7 +139,7 @@ function normalizeRouteSymbol(raw: string): string {
 }
 
 function routePathFor(next: WorkspaceView, anchor?: string, sym?: string): string {
-  if (next === "overview") return anchor ? `/#${anchor}` : "/";
+  if (next === "overview") return anchor ? `/desk#${anchor}` : "/desk";
   if (next === "markets") return anchor ? `/markets#${anchor}` : "/markets";
   if (next === "movers") return "/top-movers";
   if (next === "heatmap") return anchor ? `/heatmap#${anchor}` : "/heatmap";
@@ -155,7 +155,7 @@ function routePathFor(next: WorkspaceView, anchor?: string, sym?: string): strin
     if (anchor === "privacy") return "/privacy";
     return anchor && anchor !== "about" ? `/about#${anchor}` : "/about";
   }
-  return "/";
+  return "/desk";
 }
 
 function routeStateFromLocation(pathname: string, search: string, hash: string): {
@@ -173,6 +173,7 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
   const clean = pathname.replace(/\/+$/, "").toLowerCase() || "/";
   const h = hash.replace(/^#/, "").toLowerCase();
 
+  if (clean === "/desk") return { workspace: "overview", sym: null, anchor: h };
   if (clean === "/markets") return { workspace: "markets", sym: null, anchor: h };
   if (clean === "/top-movers") return { workspace: "movers", sym: null, anchor: h };
   if (clean === "/heatmap") {
@@ -218,7 +219,7 @@ function routeStateFromLocation(pathname: string, search: string, hash: string):
   return { workspace: "overview", sym: null, anchor: h };
 }
 
-function SignalDeskApp() {
+function CaveatEmptorApp() {
   const location = useLocation();
   const navigate = useNavigate();
   const [custom, setCustom] = usePersistentState<CustomStock[]>(LS_CUSTOM, []);
@@ -487,7 +488,7 @@ function SignalDeskApp() {
 
   const exportBackup = useCallback(() => {
     downloadBackup({
-      app: "signaldesk",
+      app: "caveatemptor",
       version: 1,
       exportedAt: new Date().toISOString(),
       holdings,
@@ -863,7 +864,7 @@ function SignalDeskApp() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = `signaldesk-screener-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `caveat-emptor-screener-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
     URL.revokeObjectURL(url);
   }, [visible, analytics]);
@@ -871,52 +872,52 @@ function SignalDeskApp() {
     const asOf = feed.eodMeta?.asOf ? ` (${feed.eodMeta.asOf})` : "";
     const metaMap: Record<WorkspaceView, { title: string; desc: string }> = {
       overview: {
-        title: `SignalDesk — NIFTY 500 Market Breadth, Signals & Provenance${asOf}`,
+        title: `Caveat Emptor — NIFTY 500 Market Breadth, Signals & Provenance${asOf}`,
         desc: "Live and end-of-day NIFTY 500 breadth, index levels, technical indicators, and source-aware quote freshness.",
       },
       markets: {
-        title: `Indian Markets Today — Indices, Breadth & Movers${asOf} | SignalDesk`,
+        title: `Indian Markets Today — Indices, Breadth & Movers${asOf} | Caveat Emptor`,
         desc: "Indian market overview with NIFTY indices, advancers/decliners breadth, near-52-week counts, and unusual volume movers.",
       },
       movers: {
-        title: `Top Movers — SignalDesk${asOf}`,
+        title: `Top Movers — Caveat Emptor${asOf}`,
         desc: "Session rankings by momentum, day change, volume surge, and 52-week proximity.",
       },
       heatmap: {
-        title: `NIFTY 500 Sector Heatmap${asOf} | SignalDesk`,
+        title: `NIFTY 500 Sector Heatmap${asOf} | Caveat Emptor`,
         desc: "Interactive squarified treemap of NIFTY 500 stocks grouped by sector with Day %, Volume ratio, and 52W position views.",
       },
       screener: {
-        title: `NIFTY 500 Stock Screener — Momentum, Volume & Relative Strength${asOf} | SignalDesk`,
+        title: `NIFTY 500 Stock Screener — Momentum, Volume & Relative Strength${asOf} | Caveat Emptor`,
         desc: "Rank and filter NIFTY 500 stocks by momentum, 20-day volume ratio, relative strength, and sector rotation.",
       },
       workbench: {
-        title: `${tickerOf(workbenchSymbol)} Chart & Technicals${asOf} | SignalDesk`,
-        desc: `OHLC Candlestick chart, volume, SMA 20/50, RSI(14), and technical context for ${tickerOf(workbenchSymbol)} on SignalDesk.`,
+        title: `${tickerOf(workbenchSymbol)} Chart & Technicals${asOf} | Caveat Emptor`,
+        desc: `OHLC Candlestick chart, volume, SMA 20/50, RSI(14), and technical context for ${tickerOf(workbenchSymbol)} on Caveat Emptor.`,
       },
       portfolio: {
-        title: "Paper Portfolio Risk Manager | SignalDesk",
+        title: "Paper Portfolio Risk Manager | Caveat Emptor",
         desc: "Browser-local simulated paper portfolio with trailing stops, risk sizing, and trade journal.",
       },
       research: {
-        title: "Backtest & Signal Track Record | SignalDesk",
+        title: "Backtest & Signal Track Record | Caveat Emptor",
         desc: "Out-of-sample walk-forward signal backtest metrics net of Indian delivery transaction costs.",
       },
       ipo: {
-        title: "IPO Centre | SignalDesk",
+        title: "IPO Centre | Caveat Emptor",
         desc: "Indian primary market IPO schedule and official allotment links.",
       },
       news: {
-        title: "Indian Market News | SignalDesk",
-        desc: "Google News RSS headlines for Indian equities and indices. SignalDesk does not edit or endorse them.",
+        title: "Indian Market News | Caveat Emptor",
+        desc: "Google News RSS headlines for Indian equities and indices. Caveat Emptor does not edit or endorse them.",
       },
       health: {
-        title: "Data Health & Provider Diagnostics | SignalDesk",
+        title: "Data Health & Provider Diagnostics | Caveat Emptor",
         desc: "Live quote provider status, circuit breakers, freshness thresholds, and end-of-day archive telemetry.",
       },
       about: {
-        title: "About, Team, Privacy & Data Health | SignalDesk",
-        desc: "About SignalDesk, team contacts, privacy architecture, data sources, and provider health diagnostics.",
+        title: "About, Team, Privacy & Data Health | Caveat Emptor",
+        desc: "About Caveat Emptor, team contacts, privacy architecture, data sources, and provider health diagnostics.",
       },
     };
     const info = metaMap[workspace];
@@ -1303,7 +1304,7 @@ function SignalDeskApp() {
                 )}
 
                 <p className="signal-disclaimer">
-                  SignalDesk is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is
+                  Caveat Emptor is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is
                   investment advice or a recommendation to buy or sell any security.
                 </p>
 
@@ -1545,7 +1546,7 @@ function SignalDeskApp() {
                     <section className="res-card">
                       <h2>Execution &amp; Cost Model</h2>
                       <p className="muted small" style={{ margin: 0 }}>
-                        Walk-forward evaluation rules enforced by SignalDesk&apos;s analytics engine:
+                        Walk-forward evaluation rules enforced by Caveat Emptor&apos;s analytics engine:
                       </p>
                       <ul className="res-list">
                         <li>
@@ -1737,7 +1738,7 @@ function SignalDeskApp() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <SignalDeskApp />
+      <CaveatEmptorApp />
     </ErrorBoundary>
   );
 }

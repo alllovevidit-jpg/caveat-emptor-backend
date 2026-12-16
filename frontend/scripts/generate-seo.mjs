@@ -11,8 +11,13 @@ const DIST = path.join(ROOT, "dist");
 const CSV = path.resolve(ROOT, "../backend/app/nifty500_universe.csv");
 const META_JSON = path.join(ROOT, "public/data/meta.json");
 const SNAPSHOT_JSON = path.join(ROOT, "public/data/snapshot.json");
-const SITE = (process.env.SITE_URL || "https://signaldesk-nse.vercel.app").replace(/\/$/, "");
-const BRAND = "SignalDesk";
+const VERCEL_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || "";
+const SITE = (
+  process.env.SITE_URL ||
+  process.env.VITE_SITE_URL ||
+  (VERCEL_HOST ? `https://${VERCEL_HOST}` : "https://caveat-emptor.vercel.app")
+).replace(/\/$/, "");
+const BRAND = "Caveat Emptor";
 
 let EOD_META = { asOf: "", asOfTimeIst: "15:30 IST", symbolCount: 0 };
 let SNAPSHOT = { symbols: {} };
@@ -76,7 +81,7 @@ function layout({ title, desc, path: p, body, jsonld }) {
 <meta property="og:type" content="website"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script></head>
-<body><header class="sd-hd"><div class="sd-hd-in"><a class="sd-brand" href="/">Signal<span>Desk</span></a><nav class="sd-nav" aria-label="Primary"><a href="/markets">Markets</a><a href="/top-movers">Top Movers</a><a href="/heatmap">Heatmap</a><a href="/screener">Screener</a><a href="/stocks/">Stocks</a><a href="/sectors/">Sectors</a></nav></div></header><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a> · <a href="/about/">About</a> · <a href="/team/">Team</a> · <a href="/privacy/">Privacy</a></p></footer></main></body></html>`;
+<body><header class="sd-hd"><div class="sd-hd-in"><a class="sd-brand" href="/">Caveat <span>Emptor</span></a><nav class="sd-nav" aria-label="Primary"><a href="/markets">Markets</a><a href="/top-movers">Top Movers</a><a href="/heatmap">Heatmap</a><a href="/screener">Screener</a><a href="/stocks/">Stocks</a><a href="/sectors/">Sectors</a></nav></div></header><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a> · <a href="/about/">About</a> · <a href="/team/">Team</a> · <a href="/privacy/">Privacy</a></p></footer></main></body></html>`;
 }
 
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: `${SITE}${u}` })) });
@@ -224,7 +229,7 @@ function appRoutePages() {
     const p = `/heatmap/sector/${sec.slug}/`;
     write(`heatmap/sector/${sec.slug}`, layout({
       title: `${sec.name} Sector Heatmap (${sec.stocks.length} stocks, ${AS_OF_LABEL}) | ${BRAND}`,
-      desc: `Explore ${sec.stocks.length} NIFTY 500 stocks in ${sec.name} on the SignalDesk sector heatmap (${pricedNote}).`,
+      desc: `Explore ${sec.stocks.length} NIFTY 500 stocks in ${sec.name} on the Caveat Emptor sector heatmap (${pricedNote}).`,
       path: p,
       jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: `${sec.name} Sector Heatmap`, url: `${SITE}${p}`, dateModified: TODAY },
       body: `<nav class="bc"><a href="/">Home</a> › <a href="/heatmap/">Heatmap</a> › ${esc(sec.name)}</nav><h1>${esc(sec.name)} Sector Heatmap</h1><p>${sec.stocks.length} NIFTY 500 stocks in ${esc(sec.name)} (${esc(pricedNote)}).</p><p><a class="cta" href="${p}">Open ${esc(sec.name)} heatmap</a></p>`,

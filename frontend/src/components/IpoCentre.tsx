@@ -125,7 +125,7 @@ export const IpoCentre = memo(function IpoCentre() {
         <div className="panel">
           <h2 className="panel-title">No live IPO feed connected</h2>
           <p className="muted">
-            SignalDesk does not scrape or redistribute unofficial IPO feeds. Use the official NSE, BSE, SEBI, and
+            Caveat Emptor does not scrape or redistribute unofficial IPO feeds. Use the official NSE, BSE, SEBI, and
             registrar links below for verified schedules and allotment status.
           </p>
         </div>
@@ -259,14 +259,14 @@ export const IpoCentre = memo(function IpoCentre() {
               <details>
                 <summary>Why is Grey Market Premium (GMP) hidden by default?</summary>
                 <p>
-                  Grey market quotes are unregulated and unverified. SignalDesk keeps GMP disabled by default so users
+                  Grey market quotes are unregulated and unverified. Caveat Emptor keeps GMP disabled by default so users
                   are not shown unreliable unofficial estimates.
                 </p>
               </details>
               <details>
-                <summary>Does SignalDesk provide IPO ratings or recommendations?</summary>
+                <summary>Does Caveat Emptor provide IPO ratings or recommendations?</summary>
                 <p>
-                  No. SignalDesk is not registered with SEBI as an investment adviser or research analyst and never
+                  No. Caveat Emptor is not registered with SEBI as an investment adviser or research analyst and never
                   publishes subscription recommendations.
                 </p>
               </details>

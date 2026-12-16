@@ -1,5 +1,5 @@
 """
-MarketMind analytics: real technical indicators from real daily candles (Yahoo Finance chart data).
+Caveat Emptor analytics: real technical indicators from real daily candles (Yahoo Finance chart data).
 
 Everything that computes is a pure function (unit-tested, no network).
 HistoryFetcher does the network part: one request per symbol, a few at a time, then cached by the caller.

@@ -21,7 +21,7 @@ const LOCAL_STORAGE_KEYS: ReadonlyArray<{ key: string; purpose: string }> = [
 ];
 
 const REGULATORY_NOTICE =
-  "SignalDesk is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is investment advice or a recommendation to buy or sell any security.";
+  "Caveat Emptor is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is investment advice or a recommendation to buy or sell any security.";
 
 function scrollToSection(anchor: string) {
   if (typeof document === "undefined") return;
@@ -63,10 +63,10 @@ export function AboutSection({
       <section className="panel about-panel reveal" id="about" aria-labelledby="about-title">
         <div className="about-exec-head">
           <div>
-            <span className="section-eyebrow">ABOUT SIGNALDESK</span>
+            <span className="section-eyebrow">ABOUT CAVEAT EMPTOR</span>
             <h2 id="about-title">A research terminal engineered to show its work.</h2>
             <p className="about-lead">
-              SignalDesk is an independent, free market-intelligence terminal for the Indian NIFTY 500. Every price, technical
+              Caveat Emptor is an independent, free market-intelligence terminal for the Indian NIFTY 500. Every price, technical
               indicator, and historical backtest is stamped with its exact upstream source, session timestamp, and statistical caveats.
             </p>
           </div>
@@ -183,7 +183,7 @@ export function AboutSection({
           </a>
           <a
             className="about-inline-link"
-            href="mailto:alllovevidit@gmail.com?subject=SignalDesk%20Data%20Issue"
+            href="mailto:alllovevidit@gmail.com?subject=Caveat%20Emptor%20Data%20Issue"
           >
             Report a data issue
           </a>
@@ -205,10 +205,10 @@ export function AboutSection({
           <div className="team-hero-copy">
             <span className="section-eyebrow">THE TEAM · BUILT IN INDIA</span>
             <h2 id="team-title" className="team-hero-h2">
-              The engineers behind <em>SignalDesk.</em>
+              The engineers behind <em>Caveat Emptor.</em>
             </h2>
             <p className="team-subhead">
-              The independent team behind SignalDesk&apos;s data engine, research interface and product direction.
+              The independent team behind Caveat Emptor&apos;s data engine, research interface and product direction.
             </p>
           </div>
           <div className="team-stack-ledger num" aria-label="Core engineering stack">
@@ -247,7 +247,7 @@ export function AboutSection({
             </div>
 
             <p className="team-bio">
-              Vidit architected and engineered SignalDesk&apos;s end-to-end systems stack: the asynchronous FastAPI ingestion
+              Vidit architected and engineered Caveat Emptor&apos;s end-to-end systems stack: the asynchronous FastAPI ingestion
               runtime, SQLite WAL state persistence, WebSocket sequence-numbered delta synchronization, and the monotonic
               quote-freshness state machine. He also built the HTML5 Canvas 2D OHLCV charting engine, squarified sector
               treemap, and Vercel Edge deployment pipeline.
@@ -310,7 +310,7 @@ export function AboutSection({
             </div>
 
             <p className="team-bio">
-              Vedant co-architected SignalDesk&apos;s NIFTY 500 sector taxonomy, quantitative indicator verification, and
+              Vedant co-architected Caveat Emptor&apos;s NIFTY 500 sector taxonomy, quantitative indicator verification, and
               walk-forward backtesting engine with Indian statutory cost modelling (STT, exchange fees, stamp duty, and SEBI
               charges). He also directs ATR-normalized position sizing, WCAG 2.1 AA accessibility compliance, and
               cross-viewport terminal QA.
@@ -354,7 +354,7 @@ export function AboutSection({
 
         <aside className="team-founders-note" aria-label="Note from the founders">
           <p className="team-founders-quote">
-            Crafted with conviction, precision, and care by the founders of SignalDesk &mdash;{" "}
+            Crafted with conviction, precision, and care by the founders of Caveat Emptor &mdash;{" "}
             <strong>Vidit Pandey</strong> &amp; <strong>Vedant Shekhar Tripathi</strong>.
           </p>
           <p className="team-general-note">
@@ -403,7 +403,7 @@ export function AboutSection({
           <article className="privacy-card">
             <h3>What we do not do</h3>
             <p>
-              SignalDesk uses zero <code>sessionStorage</code>, zero <code>IndexedDB</code>, zero cookies, zero ad-tech scripts, and
+              Caveat Emptor uses zero <code>sessionStorage</code>, zero <code>IndexedDB</code>, zero cookies, zero ad-tech scripts, and
               zero third-party behavioral analytics trackers. No broker or demat credentials are ever collected.
             </p>
           </article>
@@ -462,7 +462,7 @@ export function AboutSection({
         <span className="section-eyebrow">QUANTITATIVE METHODOLOGY</span>
         <h2 id="methodology-title" style={{ marginTop: 4 }}>Top Movers, Screener &amp; Freshness Formulas</h2>
         <p className="about-lead">
-          Every ranking and technical label on SignalDesk is computed deterministically from verified price and volume series.
+          Every ranking and technical label on Caveat Emptor is computed deterministically from verified price and volume series.
         </p>
         <ul className="muted small" style={{ margin: "10px 0 0", paddingLeft: 18, lineHeight: 1.7 }}>
           <li><strong>Momentum score:</strong> Session % change multiplied by 20-session volume ratio (fallback to session % when volume baseline is unavailable).</li>
@@ -513,7 +513,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
               <a href="#team" onClick={(e) => handleNav(e, "about", "team")}>
                 Team
               </a>
-              <a href="mailto:alllovevidit@gmail.com?subject=SignalDesk%20Feedback">Contact</a>
+              <a href="mailto:alllovevidit@gmail.com?subject=Caveat%20Emptor%20Feedback">Contact</a>
             </div>
 
             <div className="foot-col">
@@ -538,7 +538,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
           <p className="foot-disclaimer">{REGULATORY_NOTICE}</p>
           <div className="foot-legal-meta num">
             <span>Last updated 14 Dec 2026</span>
-            <span>© 2026 SignalDesk</span>
+            <span>© 2026 Caveat Emptor</span>
           </div>
         </div>
       </div>

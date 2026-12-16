@@ -1,5 +1,5 @@
 """
-SignalDesk backend: FastAPI + a chain of Indian market-data sources.
+Caveat Emptor backend: FastAPI + a chain of Indian market-data sources.
 
 NIFTY 500 constituent membership is refreshed from the official Nifty Indices CSV
 at startup; the bundled 500-stock snapshot is the fallback.
@@ -1533,7 +1533,7 @@ async def lifespan(_: FastAPI):
     hub.is_poller_leader = lock_handle is not False
     if not hub.is_poller_leader:
         log.error(
-            "Another SignalDesk worker process holds %s; skipping duplicate polling in PID %d. "
+            "Another Caveat Emptor worker process holds %s; skipping duplicate polling in PID %d. "
             "Run uvicorn with a single worker because MarketHub state is in-memory.",
             POLLER_LOCK_PATH,
             os.getpid(),
@@ -1608,7 +1608,7 @@ async def lifespan(_: FastAPI):
                 pass
 
 
-app = FastAPI(title="SignalDesk", lifespan=lifespan)
+app = FastAPI(title="Caveat Emptor", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 

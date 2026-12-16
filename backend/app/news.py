@@ -1,5 +1,5 @@
 """
-MarketMind news: real headlines for a stock from Google News' public RSS feed.
+Caveat Emptor news: real headlines for a stock from Google News' public RSS feed.
 
 No scoring and no summarising: headlines are shown exactly as published, with their source and time, so the
 page never presents an invented "catalyst". Parsing is a pure function (unit-tested, no network).

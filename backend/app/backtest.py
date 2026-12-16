@@ -1,5 +1,5 @@
 """
-MarketMind backtest: does the rule-based signal actually carry information?
+Caveat Emptor backtest: does the rule-based signal actually carry information?
 
 It replays the SAME scoring rules the website uses (trend vs 20/50-day averages, RSI, 30-day momentum,
 day move, 52-week position) on every past trading day of every stock, using only data available on that

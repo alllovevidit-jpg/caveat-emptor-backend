@@ -1,5 +1,5 @@
 """
-MarketMind real-data providers (no simulator, no invented prices).
+Caveat Emptor real-data providers (no simulator, no invented prices).
 
   NseProvider    nseindia.com public JSON (NIFTY 500 constituents + all indices) - 2 requests per cycle,
                  near real time, free, no account. Works best from a home / office connection; NSE blocks

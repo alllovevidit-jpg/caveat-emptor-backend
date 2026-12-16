@@ -1,4 +1,4 @@
-<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="SignalDesk">
+<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Caveat Emptor">
   <defs>
     <linearGradient id="sd-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
       <stop offset="0" stop-color="#12304a"/><stop offset="1" stop-color="#070b12"/>
@@ -9,7 +9,7 @@
   </defs>
   <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)"/>
   <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="#a4c1dd" stroke-opacity=".22" stroke-width="1.5"/>
-  <path d="M46 20 H27 a7 7 0 0 0 0 14 H37 a7 7 0 0 1 0 14 H17" fill="none" stroke="url(#sd-line)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="46" cy="20" r="7.5" fill="#3ddc97" fill-opacity=".18"/>
-  <circle cx="46" cy="20" r="4.2" fill="#3ddc97"/>
+  <path d="M43 21 A15 15 0 1 0 43 43" fill="none" stroke="url(#sd-line)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="43" cy="21" r="7.5" fill="#3ddc97" fill-opacity=".18"/>
+  <circle cx="43" cy="21" r="4.2" fill="#3ddc97"/>
 </svg>

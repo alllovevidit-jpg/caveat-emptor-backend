@@ -981,7 +981,7 @@ export const StockHeatmap = memo(function StockHeatmap({
               <details>
                 <summary>Why is tile area based on traded value instead of market cap?</summary>
                 <p>
-                  SignalDesk uses official NSE end-of-day archive files and public feeds that do not include
+                  Caveat Emptor uses official NSE end-of-day archive files and public feeds that do not include
                   free-float market capitalisation. Traded value (price × volume) uses real observed session
                   activity without inventing cap numbers.
                 </p>

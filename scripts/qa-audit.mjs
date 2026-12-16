@@ -170,7 +170,7 @@ try {
   if (!navCheck.value.mega || !navCheck.value.wl) failures += 1;
 
   const lines = [
-    "# SignalDesk — Phase P8 Automated QA Report",
+    "# Caveat Emptor — Phase P8 Automated QA Report",
     "",
     `Generated: ${new Date().toISOString()}`,
     `Total route checks: ${results.length} (${VIEWPORTS.map((v) => `${v.w}px`).join(", ")})`,

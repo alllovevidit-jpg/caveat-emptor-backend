@@ -1,4 +1,4 @@
-# SignalDesk Performance Results — Phase 1B (`after.md`)
+# Caveat Emptor Performance Results — Phase 1B (`after.md`)
 
 - **Date:** 2026-12-14 (local IST)
 - **Measured URL:** `http://127.0.0.1:5173/#screener` (exact same live dev server + live FastAPI `:8000` backend setup as [baseline.md](./baseline.md))

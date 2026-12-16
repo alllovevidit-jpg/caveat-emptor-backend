@@ -84,7 +84,7 @@ export function MarketPulse({
         <div className="hero-copy">
           <div className="pulse-kicker">
             <span className={`hero-kicker-dot ${!feed.marketOpen ? "dot-closed" : feed.freshness === "stale" ? "dot-stale" : ""}`} />
-            SIGNALDESK · INDIA EQUITIES
+            CAVEAT EMPTOR · INDIA EQUITIES
           </div>
           <h1 className="hero-title">
             Read the market.

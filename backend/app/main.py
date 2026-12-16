@@ -1,5 +1,5 @@
 """
-MarketMind backend: FastAPI + a chain of REAL Indian market-data sources (no simulator).
+Caveat Emptor backend: FastAPI + a chain of REAL Indian market-data sources (no simulator).
 
 Prices, best source first
   1. Fyers API v3 WebSocket   true tick-by-tick, needs FYERS_APP_ID + FYERS_ACCESS_TOKEN
@@ -473,7 +473,7 @@ async def lifespan(_: FastAPI):
                 pass
 
 
-app = FastAPI(title="MarketMind", lifespan=lifespan)
+app = FastAPI(title="Caveat Emptor", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
 
 

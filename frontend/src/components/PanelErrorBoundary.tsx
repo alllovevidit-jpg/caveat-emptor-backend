@@ -18,7 +18,7 @@ export class PanelErrorBoundary extends React.Component<Props, State> {
   }
 
   componentDidCatch(err: Error): void {
-    console.error(`SignalDesk panel error (${this.props.title ?? "panel"}):`, err);
+    console.error(`Caveat Emptor panel error (${this.props.title ?? "panel"}):`, err);
   }
 
   private handleRetry = () => {

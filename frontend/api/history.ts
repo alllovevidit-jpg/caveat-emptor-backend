@@ -28,7 +28,7 @@ export default async function handler(
   try {
     const resp = await fetch(url, {
       signal: ctrl.signal,
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; SignalDesk/1.0)" },
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; CaveatEmptor/1.0)" },
     });
     if (!resp.ok) {
       res.setHeader("Cache-Control", "public, s-maxage=300, stale-while-revalidate=600");

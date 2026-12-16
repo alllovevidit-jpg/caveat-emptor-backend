@@ -1,4 +1,4 @@
-# SignalDesk Performance Baseline — Phase 1A
+# Caveat Emptor Performance Baseline — Phase 1A
 
 - **Date:** 2026-12-14 (local IST)
 - **Measured URL:** `http://127.0.0.1:5173/#screener` (local Vite dev server wired to live FastAPI backend at `http://127.0.0.1:8000`)

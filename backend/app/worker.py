@@ -15,7 +15,7 @@ TICKERS = {
 }
 
 def fetch_and_store_data():
-    print("Starting MarketMind database ingestion...\n")
+    print("Starting Caveat Emptor database ingestion...\n")
     db = SessionLocal()
     
     try:

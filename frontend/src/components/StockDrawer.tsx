@@ -53,7 +53,7 @@ function NewsList({ symbol, name }: { symbol: string; name: string }) {
           </li>
         ))}
       </ul>
-      <p className="muted small">Headlines are shown as published by their sources. SignalDesk does not score or filter news sentiment.</p>
+      <p className="muted small">Headlines are shown as published by their sources. Caveat Emptor does not score or filter news sentiment.</p>
     </section>
   );
 }

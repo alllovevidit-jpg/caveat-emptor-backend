@@ -6,8 +6,11 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 function seoPlugin(siteUrlRaw: string): Plugin {
   const siteUrl = siteUrlRaw.trim().replace(/\/+$/, '')
   return {
-    name: 'signaldesk-seo',
+    name: 'caveat-emptor-seo',
     transformIndexHtml(html) {
+      // __SITE_URL__ is replaced with the real origin (from VITE_SITE_URL or Vercel's
+      // production URL), so renaming the Vercel project or domain needs no code change.
+      html = html.split('__SITE_URL__').join(siteUrl)
       if (!siteUrl) return html
       const canonicalTag = `    <link rel="canonical" href="${siteUrl}/" />\n    <meta property="og:url" content="${siteUrl}/" />\n`
       return html.replace('</head>', `${canonicalTag}  </head>`)
@@ -31,7 +34,7 @@ function seoPlugin(siteUrlRaw: string): Plugin {
 
 function fontPreloadPlugin(): Plugin {
   return {
-    name: 'signaldesk-font-preload',
+    name: 'caveat-emptor-font-preload',
     transformIndexHtml: {
       order: 'post',
       handler(html, ctx) {

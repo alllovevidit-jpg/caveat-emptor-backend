@@ -1,4 +1,5 @@
 import type React from "react";
+import { Link } from "react-router-dom";
 import { avatarHue, tickerOf } from "../lib/format";
 import { verdictClass, verdictColor, verdictLabel, verdictShort } from "../lib/quant";
 import type { Verdict } from "../types/market";
@@ -14,7 +15,7 @@ export function BrandLogo({
 }) {
   const iconPx = size === "footer" ? 24 : 36;
   return (
-    <a className={`brand ${compact ? "brand-compact" : ""} ${size === "footer" ? "brand-footer" : ""}`} href="#market-overview" onClick={onClick}>
+    <Link className={`brand ${compact ? "brand-compact" : ""} ${size === "footer" ? "brand-footer" : ""}`} to="/" onClick={onClick} aria-label="Caveat Emptor welcome page">
       <span className="brand-mark-svg" aria-hidden="true">
         <svg viewBox="0 0 64 64" width={iconPx} height={iconPx} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
@@ -29,20 +30,20 @@ export function BrandLogo({
           </defs>
           <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)" />
           <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="#a4c1dd" strokeOpacity=".22" strokeWidth="1.5" />
-          <path d="M46 20 H27 a7 7 0 0 0 0 14 H37 a7 7 0 0 1 0 14 H17" fill="none" stroke="url(#sd-line)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-          <circle className="sd-node-pulse" cx="46" cy="20" r="7.5" fill="#3ddc97" fillOpacity=".18" />
-          <circle cx="46" cy="20" r="4.2" fill="#3ddc97" />
+          <path d="M43 21 A15 15 0 1 0 43 43" fill="none" stroke="url(#sd-line)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
+          <circle className="sd-node-pulse" cx="43" cy="21" r="7.5" fill="#3ddc97" fillOpacity=".18" />
+          <circle cx="43" cy="21" r="4.2" fill="#3ddc97" />
         </svg>
       </span>
       {!compact && (
         <span className="brand-lockup">
           <span className="brand-name">
-            Signal<span className="brand-name-accent">Desk</span>
+            Caveat <span className="brand-name-accent">Emptor</span>
           </span>
           <span className="brand-sub">Indian market intelligence, without the noise.</span>
         </span>
       )}
-    </a>
+    </Link>
   );
 }
 

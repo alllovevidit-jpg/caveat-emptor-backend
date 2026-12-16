@@ -418,7 +418,7 @@ export function parseUniverse(data: unknown): Stock[] {
 const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
 
 export interface BackupFile {
-  app: "marketmind" | "signaldesk";
+  app: "marketmind" | "signaldesk" | "caveatemptor";
   version: 1;
   exportedAt: string;
   holdings: Holding[];
@@ -434,7 +434,7 @@ export function downloadBackup(b: BackupFile): void {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = `signaldesk-backup-${b.exportedAt.slice(0, 10)}.json`;
+  a.download = `caveat-emptor-backup-${b.exportedAt.slice(0, 10)}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -449,8 +449,8 @@ export function parseBackup(text: string): { ok: true; data: BackupFile } | { ok
     return { ok: false, reason: "That file is not valid JSON." };
   }
   const o = raw as Partial<BackupFile> | null;
-  if (!o || typeof o !== "object" || (o.app !== "marketmind" && o.app !== "signaldesk") || o.version !== 1) {
-    return { ok: false, reason: "That is not a SignalDesk backup file." };
+  if (!o || typeof o !== "object" || (o.app !== "marketmind" && o.app !== "signaldesk" && o.app !== "caveatemptor") || o.version !== 1) {
+    return { ok: false, reason: "That is not a Caveat Emptor backup file." };
   }
   const sym = (s: unknown): s is string => typeof s === "string" && /^[A-Z0-9&-]{1,20}\.NS$/.test(s);
   const holdings = (Array.isArray(o.holdings) ? o.holdings : []).filter(
@@ -470,7 +470,7 @@ export function parseBackup(text: string): { ok: true; data: BackupFile } | { ok
   const riskBudget = isNum(o.riskBudget) && o.riskBudget > 0 ? o.riskBudget : DEFAULT_RISK_BUDGET;
   return {
     ok: true,
-    data: { app: "signaldesk", version: 1, exportedAt: String(o.exportedAt ?? ""), holdings, history, journal: journal.slice(-500), watch, custom, riskBudget },
+    data: { app: "caveatemptor", version: 1, exportedAt: String(o.exportedAt ?? ""), holdings, history, journal: journal.slice(-500), watch, custom, riskBudget },
   };
 }
 

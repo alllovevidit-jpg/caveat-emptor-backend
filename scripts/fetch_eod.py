@@ -30,7 +30,7 @@ DEFAULT_OUT_DIR = ROOT / "frontend" / "public" / "data"
 
 USER_AGENT = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
-    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 SignalDesk-EOD/1.0"
+    "(KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 CaveatEmptor-EOD/1.0"
 )
 MIN_REQUEST_INTERVAL = 0.35  # <= 2.86 req/s (strictly <= 3 req/s)
 MAX_SESSIONS = 250
@@ -151,7 +151,7 @@ def parse_bhavcopy_zip(content: bytes, wanted_symbols: set[str]) -> Dict[str, Li
 
 
 def parse_index_close_csv(text: str, trade_date_iso: str) -> Dict[str, List[Any]]:
-    """Parse ind_close_all_DDMMYYYY.csv into compact OHLCV rows keyed by SignalDesk index ID."""
+    """Parse ind_close_all_DDMMYYYY.csv into compact OHLCV rows keyed by Caveat Emptor index ID."""
     out: Dict[str, List[Any]] = {}
     reader = csv.DictReader(io.StringIO(text))
     for row in reader:
@@ -504,7 +504,7 @@ def run_eod_pipeline(
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Seed/update SignalDesk static EOD data from nsearchives.nseindia.com")
+    parser = argparse.ArgumentParser(description="Seed/update Caveat Emptor static EOD data from nsearchives.nseindia.com")
     parser.add_argument("--days", type=int, default=MAX_SESSIONS, help="Max trading sessions to retain (default 250)")
     parser.add_argument("--full", action="store_true", help="Ignore existing meta.json and rebuild full lookback")
     parser.add_argument("--out-dir", type=Path, default=DEFAULT_OUT_DIR, help="Output directory (default frontend/public/data)")

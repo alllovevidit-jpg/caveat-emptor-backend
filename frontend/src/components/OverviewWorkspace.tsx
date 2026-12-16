@@ -11,6 +11,7 @@ import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "
 import { ExternalLink } from "./Button";
 import { PriceChart, type ChartMode } from "./PriceChart";
 import { Badge, Button, Card, Popover, SectionHeader, Sparkline, StatusPill, Tabs } from "./ui";
+import { DeskHero } from "./DeskHero";
 
 function indexMood(key: string, pct: number, level: number | undefined): { label: string; tone: "up" | "down" | "flat" } {
   if (key === "INDIAVIX") {
@@ -34,8 +35,6 @@ export function OverviewWorkspace({
   advances,
   declines,
   unchanged,
-  avg,
-  total,
   growth,
   sells,
   aboveSma20,
@@ -118,7 +117,6 @@ export function OverviewWorkspace({
   const sum = Math.max(1, live);
   const animAdv = Math.round(useAnimatedNumber(advances));
   const animDec = Math.round(useAnimatedNumber(declines));
-  const animAvg = useAnimatedNumber(avg ?? 0);
 
   const mood =
     live === 0
@@ -250,132 +248,12 @@ export function OverviewWorkspace({
     return ref.slice(-30);
   }, [analytics]);
 
-  const scrollToTerminal = () => {
-    document.getElementById("home-terminal")?.scrollIntoView({ behavior: "smooth" });
-  };
-
   return (
     <div className="ov-wrap">
-      {/* =================================================================
-          STAGE 1 — Full-Screen Welcome Stage (100svh)
-         ================================================================= */}
-      <section className="sd-welcome" aria-label="SignalDesk welcome">
-        <div className="sd-welcome-grid" aria-hidden="true" />
-        <div className="sd-welcome-inner">
-          <div className="sd-welcome-mark" aria-hidden="true">
-            <svg viewBox="0 0 64 64" width="160" height="160" xmlns="http://www.w3.org/2000/svg">
-              <defs>
-                <linearGradient id="sd-w-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#143552" />
-                  <stop offset="0.55" stopColor="#0b1523" />
-                  <stop offset="1" stopColor="#060a11" />
-                </linearGradient>
-                <linearGradient id="sd-w-line" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#2dd4ff" />
-                  <stop offset="0.55" stopColor="#38e0c4" />
-                  <stop offset="1" stopColor="#3ddc97" />
-                </linearGradient>
-                <linearGradient id="sd-w-sheen" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
-                  <stop offset="0" stopColor="#ffffff" stopOpacity="0" />
-                  <stop offset="0.45" stopColor="#ffffff" stopOpacity="0" />
-                  <stop offset="0.5" stopColor="#a4e8ff" stopOpacity="0.18" />
-                  <stop offset="0.55" stopColor="#ffffff" stopOpacity="0" />
-                  <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-                </linearGradient>
-                <clipPath id="sd-w-clip">
-                  <rect x="2" y="2" width="60" height="60" rx="16" />
-                </clipPath>
-              </defs>
-              <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-w-bg)" />
-              <g clipPath="url(#sd-w-clip)">
-                <rect className="sd-welcome-sheen" x="-64" y="-8" width="128" height="80" fill="url(#sd-w-sheen)" />
-              </g>
-              <rect
-                className="sd-welcome-frame"
-                x="2.75"
-                y="2.75"
-                width="58.5"
-                height="58.5"
-                rx="15.25"
-                fill="none"
-                stroke="#7dd3fc"
-                strokeOpacity=".36"
-                strokeWidth="1.4"
-              />
-              {/* Architectural guide track */}
-              <path
-                d="M46 20 H27 a7 7 0 0 0 0 14 H37 a7 7 0 0 1 0 14 H17"
-                fill="none"
-                stroke="#a4c1dd"
-                strokeOpacity=".12"
-                strokeWidth="4.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Soft luminous under-stroke */}
-              <path
-                className="sd-welcome-draw-glow"
-                d="M46 20 H27 a7 7 0 0 0 0 14 H37 a7 7 0 0 1 0 14 H17"
-                fill="none"
-                stroke="url(#sd-w-line)"
-                strokeOpacity=".22"
-                strokeWidth="8.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              {/* Precision primary S trace */}
-              <path
-                className="sd-welcome-draw"
-                d="M46 20 H27 a7 7 0 0 0 0 14 H37 a7 7 0 0 1 0 14 H17"
-                fill="none"
-                stroke="url(#sd-w-line)"
-                strokeWidth="4.6"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-              <circle className="sd-welcome-ping" cx="46" cy="20" r="9.5" fill="none" stroke="#3ddc97" strokeWidth="1.5" />
-              <circle className="sd-welcome-node" cx="46" cy="20" r="7.5" fill="#3ddc97" fillOpacity=".18" />
-              <circle className="sd-welcome-node" cx="46" cy="20" r="4.2" fill="#3ddc97" />
-            </svg>
-          </div>
-
-          <h1 className="sd-welcome-wordmark">
-            Signal<span>Desk</span>
-          </h1>
-          <div className="sd-welcome-rule" aria-hidden="true" />
-          <p className="sd-welcome-tagline">Indian market intelligence, without the noise.</p>
-
-          <div className="sd-welcome-status num" role="status">
-            <span className={`sd-pulse-dot ${feed.marketOpen ? "sd-dot-live" : "sd-dot-eod"}`} aria-hidden="true" />
-            <span>{feed.marketOpen ? "NSE Live" : asOfLabel}</span>
-            <span aria-hidden="true">·</span>
-            <span>{fmtNum(live)}/{fmtNum(total)} NIFTY 500 priced</span>
-            <span aria-hidden="true">·</span>
-            <span className={dirClass(dirOf(avg ?? 0))}>
-              Universe avg {avg !== null ? fmtDirPct(animAvg) : "—"}
-            </span>
-          </div>
-
-          <div className="sd-welcome-actions">
-            <Button variant="glass" size="lg" onClick={scrollToTerminal}>
-              Open the terminal
-            </Button>
-            <Button variant="glass" size="lg" onClick={() => onNavigate("about")}>
-              How it works
-            </Button>
-          </div>
-        </div>
-
-        <button type="button" className="sd-scroll-cue" onClick={scrollToTerminal} aria-label="Scroll to terminal">
-          <span>Scroll</span>
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-            <path d="M6 9l6 6 6-6" />
-          </svg>
-        </button>
-      </section>
+      <DeskHero />
 
       {/* =================================================================
-          STAGE 2 — Ordered Home Terminal
+          Ordered Home Terminal
          ================================================================= */}
       <div id="home-terminal" className="sd-home-terminal">
         {/* Block 1: All 7 Benchmark Index Cards + Active Chart */}
@@ -710,7 +588,7 @@ export function OverviewWorkspace({
             title="Live Signals"
             description="Quantitative rankings computed from price momentum, 20-day volume anomaly, and sector-relative strength."
             asOf={asOfLabel}
-            source="SignalDesk Quant"
+            source="Caveat Emptor Quant"
             action={
               <div className="sd-inline-actions">
                 <div className="sd-pop-wrap">

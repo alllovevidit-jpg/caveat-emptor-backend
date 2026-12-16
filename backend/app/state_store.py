@@ -1,5 +1,5 @@
 """
-Lightweight SQLite WAL state store for SignalDesk ($0/month infrastructure).
+Lightweight SQLite WAL state store for Caveat Emptor ($0/month infrastructure).
 
 Stores:
   - Latest quote snapshots for warm restarts (marked STALE/MARKET_CLOSED on boot until fresh ticks arrive)

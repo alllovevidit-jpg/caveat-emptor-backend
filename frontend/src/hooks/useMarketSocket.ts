@@ -614,7 +614,7 @@ export function useMarketSocket(customKeys: string[]) {
       try {
         ws = new WebSocket(WS_URL);
       } catch (err) {
-        console.error("SignalDesk: WebSocket could not be created", WS_URL, err);
+        console.error("Caveat Emptor: WebSocket could not be created", WS_URL, err);
         setStatus("offline");
         scheduleRetry();
         return;
@@ -659,7 +659,7 @@ export function useMarketSocket(customKeys: string[]) {
               }),
             );
           }
-          else console.error(`SignalDesk: rejected incomplete backend universe (${parsed.length} symbols)`);
+          else console.error(`Caveat Emptor: rejected incomplete backend universe (${parsed.length} symbols)`);
         } else if (msg.type === "snapshot" && isRecord(msg.data)) {
           for (const w of Object.values(msg.data)) {
             if (isRecord(w) && typeof w.s === "string" && typeof w.ltp === "number") {

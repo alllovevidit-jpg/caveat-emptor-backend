@@ -1,4 +1,4 @@
-# SignalDesk — Phase P0 Baseline Audit
+# Caveat Emptor — Phase P0 Baseline Audit
 
 **Date:** 14 Dec 2026  
 **Baseline Commit:** `39432ef` (`main`)  
@@ -19,7 +19,7 @@
 ---
 
 ## 2. Welcome Stage & Home Terminal (`/`)
-1. **No full-screen welcome moment:** `/` opens directly into `.sd-hero` + `.sd-tape-wrap` + `.sd-desk-sec` + `#live-terminal` inside the sidebar shell rather than a calm `100svh` centred welcome stage with a large SignalDesk mark (`~160px`) and scroll cue.
+1. **No full-screen welcome moment:** `/` opens directly into `.sd-hero` + `.sd-tape-wrap` + `.sd-desk-sec` + `#live-terminal` inside the sidebar shell rather than a calm `100svh` centred welcome stage with a large Caveat Emptor mark (`~160px`) and scroll cue.
 2. **Missing Home terminal blocks:**
    - No **Today's biggest news** block (market-wide Google News RSS headlines).
    - No **Commodities & FX** block (`GC=F`, `SI=F`, `CL=F`, `BZ=F`, `NG=F`, `HG=F`, `INR=X`).
@@ -63,4 +63,4 @@ All of these must be replaced with neutral descriptive labels (`Uptrend setups`,
 ## 6. Whole-Site Consistency & Design System Gaps
 - **No `src/components/ui/` shared primitive library:** Inputs, selects, number inputs (e.g. `Risk per trade`), checkboxes, tables, modals, and cards use inconsistent ad-hoc classes or browser defaults across `App.tsx`, `WorkbenchView.tsx`, `PortfolioModal.tsx`, `ScreenerBoards.tsx`, `StockHeatmap.tsx`, and `AboutSection.tsx`.
 - **Portfolio & Evidence:** `/portfolio` currently renders inside `PortfolioModal` styling rather than a full structured page; `/research` (`TrackRecordPanel` + `InsightsSection`) needs unified `PageShell` / `PageHeader` / `DataTable` / `Card` primitives.
-- **Static SEO pages (`generate-seo.mjs`):** Use a separate inline CSS snippet instead of sharing the SignalDesk header, footer, and design tokens.
+- **Static SEO pages (`generate-seo.mjs`):** Use a separate inline CSS snippet instead of sharing the Caveat Emptor header, footer, and design tokens.

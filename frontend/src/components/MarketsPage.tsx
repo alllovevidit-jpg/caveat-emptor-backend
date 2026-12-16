@@ -526,7 +526,7 @@ export function MarketsPage({
         {marketNews.loading ? (
           <p className="muted small">Loading headlines…</p>
         ) : marketNews.unavailable || marketNews.items.length === 0 ? (
-          <p className="muted small">Headlines from Google News load via <code>/api/news</code> on live deployment. SignalDesk does not edit or endorse them.</p>
+          <p className="muted small">Headlines from Google News load via <code>/api/news</code> on live deployment. Caveat Emptor does not edit or endorse them.</p>
         ) : (
           <ul className="news-list">
             {marketNews.items.slice(0, 6).map((n) => (
@@ -579,7 +579,7 @@ export function MarketsPage({
               <strong>Unusual Volume</strong> to spot stocks trading well above their 20-day average turnover.
             </p>
             <p className="muted small" style={{ marginTop: 10 }}>
-              SignalDesk is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is investment
+              Caveat Emptor is not registered with SEBI as an investment adviser or research analyst. Nothing on this site is investment
               advice or a recommendation to buy or sell any security.
             </p>
           </div>
@@ -590,7 +590,7 @@ export function MarketsPage({
           <details className="privacy-details">
             <summary>Why is Sensex sometimes waiting in end-of-day mode?</summary>
             <p className="muted small">
-              SignalDesk&apos;s static end-of-day archive pulls official NSE index close files, which cover NSE indices (Nifty 50,
+              Caveat Emptor&apos;s static end-of-day archive pulls official NSE index close files, which cover NSE indices (Nifty 50,
               Bank Nifty, Fin Nifty, Midcap Select, Nifty IT, India VIX). Sensex is a BSE index and updates when a live feed is connected.
             </p>
           </details>

@@ -29,7 +29,7 @@ export function KeyboardHelpDialog({ onClose }: { onClose: () => void }) {
         <div className="modal-head">
           <div>
             <h2 id="kbd-help-title">Keyboard shortcuts</h2>
-            <div className="muted small">Navigate SignalDesk without a mouse.</div>
+            <div className="muted small">Navigate Caveat Emptor without a mouse.</div>
           </div>
           <button type="button" className="icon-btn" onClick={onClose} aria-label="Close keyboard shortcuts">
             ✕
