@@ -224,7 +224,7 @@ export function MarketsPage({
       <header className="ov-header">
         <div className="ov-header-left">
           <span className="section-eyebrow">MARKETS · {sourceLabel.toUpperCase()}</span>
-          <h1 className="ov-title">Indian Markets Today</h1>
+          <h1 className="ov-title">Indian markets, <em>today.</em></h1>
           <p className="ov-subtitle">
             {fmtNum(pricedCount)} of {fmtNum(total)} NIFTY 500 stocks priced · {asOfStamp} · Source: {sourceLabel}.
           </p>

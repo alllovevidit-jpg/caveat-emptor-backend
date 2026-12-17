@@ -69,7 +69,7 @@ export const IpoCentre = memo(function IpoCentre() {
           <span className="section-eyebrow">PRIMARY MARKETS</span>
           <h1 className="ws-title">IPO Centre</h1>
           <p className="ws-sub">
-            Primary market schedule, lot sizes, and official exchange &amp; registrar allotment links. Informational only.
+            The primary-market schedule, lot sizes and official exchange and registrar allotment links. Informational only.
           </p>
         </div>
         <div className="ipo-head-actions">

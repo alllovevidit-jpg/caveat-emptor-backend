@@ -63,6 +63,7 @@ export function Skydiver({ className = "" }: { className?: string }) {
           <path d="M110 134 L66 172 L36 214" fill="none" stroke="#3552c4" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round" />
           <path d="M104 126 L62 162" fill="none" stroke={suitHi} strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
           <circle cx="34" cy="216" r="17" fill={dark} />
+          <text x="70" y="167" fontFamily="Sora, system-ui, sans-serif" fontWeight="700" fontSize="13" fill="#dff3ff" transform="rotate(-42 70 167)">V</text>
         </g>
       </g>
       <g className="sk-armR">
@@ -70,6 +71,7 @@ export function Skydiver({ className = "" }: { className?: string }) {
           <path d="M190 134 L234 172 L264 214" fill="none" stroke="#3552c4" strokeWidth="28" strokeLinecap="round" strokeLinejoin="round" />
           <path d="M196 126 L238 162" fill="none" stroke={suitHi} strokeOpacity=".45" strokeWidth="4" strokeLinecap="round" />
           <circle cx="266" cy="216" r="17" fill={dark} />
+          <text x="226" y="167" fontFamily="Sora, system-ui, sans-serif" fontWeight="700" fontSize="13" fill="#dff3ff" transform="rotate(42 226 167)">V</text>
         </g>
       </g>
 

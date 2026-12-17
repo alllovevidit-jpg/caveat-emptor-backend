@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Skydiver } from "../landing/Skydiver";
 import { TileGlyph } from "../landing/TileGlyph";
@@ -11,14 +12,33 @@ const QUICK: { to: string; label: string; sub: string; glyph: Glyph }[] = [
   { to: "/portfolio", label: "Portfolio", sub: "Paper risk sizing", glyph: "check" },
 ];
 
+/** "earlier today", "yesterday", "5 days ago": read from this browser only, never sent anywhere. */
+function useLastVisit(): string | null {
+  const [label] = useState<string | null>(() => {
+    try {
+      const t = Number(localStorage.getItem("cx.lastVisit"));
+      if (!t) return null;
+      const days = Math.floor((Date.now() - t) / 86_400_000);
+      return days < 1 ? "earlier today" : days === 1 ? "yesterday" : `${days} days ago`;
+    } catch {
+      return null;
+    }
+  });
+  useEffect(() => {
+    try { localStorage.setItem("cx.lastVisit", String(Date.now())); } catch { /* storage blocked */ }
+  }, []);
+  return label;
+}
+
 /** Opening block of the dashboard: the welcome page's skydiver and feature tiles, working as shortcuts. */
 export function DeskHero() {
+  const lastVisit = useLastVisit();
   return (
     <section className="cx-hero" aria-labelledby="cx-hero-title">
       <div className="cx-hero-copy">
-        <span className="section-eyebrow">Your desk</span>
-        <h1 id="cx-hero-title">Every quote, with its source and its timestamp.</h1>
-        <p>NIFTY 500 breadth, rule-based signals and paper risk in one place. Pick a workspace, or start with the benchmark indices below.</p>
+        <span className="section-eyebrow">{lastVisit ? `Welcome back · last here ${lastVisit}` : "Your desk"}</span>
+        <h1 id="cx-hero-title">The market, <em>with its receipts.</em></h1>
+        <p>NIFTY 500 breadth, rule-based signals and paper risk, composed on one calm surface. Choose an instrument, or begin with the benchmarks below.</p>
         <div className="cx-hero-actions">
           <Link className="btn btn-primary" to="/screener">Open the screener</Link>
           <Link className="btn btn-ghost" to="/">Replay the welcome</Link>

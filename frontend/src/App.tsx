@@ -1129,12 +1129,12 @@ function CaveatEmptorApp() {
                   <div>
                     <span className="section-eyebrow">MARKET</span>
                     <h1 className="ws-title">
-                      {workspace === "heatmap" ? "Sector Heatmap — NIFTY 500" : "Every stock, one view."}
+                      {workspace === "heatmap" ? (<>The NIFTY 500, <em>sector by sector.</em></>) : (<>Every stock, <em>one view.</em></>)}
                     </h1>
                     <p className="ws-sub">
                       {workspace === "heatmap"
-                        ? "Session return and traded-value map grouped by sector. Click any block for its chart and signals."
-                        : "Switch between board, list and heatmap. Click any stock for its chart and signals."}
+                        ? "Session return and traded value, mapped by sector. Select any block for its chart and signals."
+                        : "Move between board, list and heatmap. Select any stock for its chart and signals."}
                     </p>
                   </div>
                   <label className="ws-screener-search" role="search">
@@ -1517,9 +1517,9 @@ function CaveatEmptorApp() {
                 <header className="ws-head">
                   <div>
                     <span className="section-eyebrow">EVIDENCE</span>
-                    <h1 className="ws-title">Do the signals actually work?</h1>
+                    <h1 className="ws-title">Do the signals <em>actually work?</em></h1>
                     <p className="ws-sub">
-                      We test our own technical labels against past prices and show you the result, including when it is unflattering.
+                      We test our own technical labels against past prices and publish the result, even when it is unflattering.
                     </p>
                   </div>
                 </header>

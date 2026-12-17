@@ -1,5 +1,5 @@
-import { BrandLogo, OwnerCrest } from "./BrandPrimitives";
-import { ExternalLink } from "./Button";
+import { BrandLogo } from "./BrandPrimitives";
+import { lazy, Suspense } from "react";
 import type { WorkspaceView } from "../types/market";
 
 export interface NavTarget {
@@ -18,6 +18,7 @@ const LOCAL_STORAGE_KEYS: ReadonlyArray<{ key: string; purpose: string }> = [
   { key: "marketmind.colorblind.v1", purpose: "Colour-blind safe palette toggle" },
   { key: "marketmind.theme.v1", purpose: "Dark or light terminal theme selection" },
   { key: "marketmind.sidebar.collapsed.v1", purpose: "Desktop navigation sidebar collapse state" },
+  { key: "cx.lastVisit", purpose: "When you last opened the desk, used only to greet you on your next visit" },
 ];
 
 const REGULATORY_NOTICE =
@@ -28,6 +29,8 @@ function scrollToSection(anchor: string) {
   const el = document.getElementById(anchor);
   if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
 }
+
+const FoundersStage = lazy(() => import("../landing/FoundersStage"));
 
 export function AboutSection({
   lastRefreshIst,
@@ -64,10 +67,9 @@ export function AboutSection({
         <div className="about-exec-head">
           <div>
             <span className="section-eyebrow">ABOUT CAVEAT EMPTOR</span>
-            <h2 id="about-title">A research terminal engineered to show its work.</h2>
+            <h2 id="about-title">A research desk that <em>shows its work.</em></h2>
             <p className="about-lead">
-              Caveat Emptor is an independent, free market-intelligence terminal for the Indian NIFTY 500. Every price, technical
-              indicator, and historical backtest is stamped with its exact upstream source, session timestamp, and statistical caveats.
+              Caveat Emptor is an independent, free research desk for India's NIFTY 500. Every price, indicator and backtest arrives with its exact source, its session timestamp and its statistical caveats, because a number without its provenance is only an opinion.
             </p>
           </div>
           <dl className="about-telemetry num" aria-label="Platform telemetry">
@@ -98,7 +100,7 @@ export function AboutSection({
               </svg>
               <h3>Honest by design</h3>
               <p>
-                Reports out-of-sample backtest results net of simulated costs and states clearly when signals show no live edge.
+                Backtests are reported out-of-sample and net of simulated costs, and we say so plainly when a signal shows no live edge.
               </p>
             </article>
 
@@ -107,9 +109,9 @@ export function AboutSection({
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7v5l3 2" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <h3>Source-aware data</h3>
+              <h3>Every quote, sourced</h3>
               <p>
-                Stamps every quote as Live, Near RT, Delayed, Last session, or Stale alongside its verified exchange timestamp.
+                Each quote is marked Live, Near RT, Delayed, Last session or Stale, beside its verified exchange timestamp.
               </p>
             </article>
 
@@ -118,7 +120,7 @@ export function AboutSection({
                 <path d="M4 17l5-5 4 3 7-8" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M16 7h4v4" strokeLinecap="round" strokeLinejoin="round" />
               </svg>
-              <h3>Plain-language signals</h3>
+              <h3>Signals in plain language</h3>
               <p>
                 Translates RSI, moving averages, Bollinger %B, 30-day momentum, and 52-week range into clear technical labels.
               </p>
@@ -131,7 +133,7 @@ export function AboutSection({
               </svg>
               <h3>Private by default</h3>
               <p>
-                Stores your watchlist, paper portfolio, trade journal, and preferences strictly in this browser&apos;s storage.
+                Your watchlist, paper portfolio, trade journal and preferences live only in this browser&apos;s storage.
               </p>
             </article>
 
@@ -140,9 +142,9 @@ export function AboutSection({
                 <path d="M12 3l9 16H3L12 3z" strokeLinejoin="round" />
                 <path d="M12 10v4M12 17h.01" strokeLinecap="round" />
               </svg>
-              <h3>Not advice</h3>
+              <h3>Research, never advice</h3>
               <p>
-                Built for research and educational context only, never personalized recommendations or live order execution.
+                Made for research and education only: never personalised recommendations, never live order execution.
               </p>
             </article>
 
@@ -151,10 +153,9 @@ export function AboutSection({
                 <path d="M8 7l-5 5 5 5M16 7l5 5-5 5" strokeLinecap="round" strokeLinejoin="round" />
                 <path d="M14 4l-4 16" strokeLinecap="round" />
               </svg>
-              <h3>Deterministic &amp; transparent</h3>
+              <h3>Transparent by construction</h3>
               <p>
-                Source-attributed NSE end-of-day data, visible freshness states, and published indicator formulas with zero
-                hidden black boxes.
+                Source-attributed NSE end-of-day data, visible freshness states and published indicator formulas. No black boxes.
               </p>
             </article>
           </div>
@@ -200,168 +201,9 @@ export function AboutSection({
         </nav>
       </section>
 
-      <section className="panel team-panel team-showcase reveal" id="team" aria-labelledby="team-title">
-        <div className="team-hero-band">
-          <div className="team-hero-copy">
-            <span className="section-eyebrow">THE TEAM · BUILT IN INDIA</span>
-            <h2 id="team-title" className="team-hero-h2">
-              The engineers behind <em>Caveat Emptor.</em>
-            </h2>
-            <p className="team-subhead">
-              The independent team behind Caveat Emptor&apos;s data engine, research interface and product direction.
-            </p>
-          </div>
-          <div className="team-stack-ledger num" aria-label="Core engineering stack">
-            <div>
-              <span>Core Engine</span>
-              <strong>FastAPI + WebSocket</strong>
-            </div>
-            <div>
-              <span>Universe</span>
-              <strong>500 NSE Equities</strong>
-            </div>
-            <div>
-              <span>Interface</span>
-              <strong>React 19 + Canvas</strong>
-            </div>
-            <div>
-              <span>Telemetry</span>
-              <strong>Zero Trackers</strong>
-            </div>
-          </div>
-        </div>
-
-        <div className="team-grid team-dossier-grid">
-          <article className="team-card team-dossier team-card-lead">
-            <div className="team-dossier-kicker num">
-              <span>01 · ARCHITECTURE &amp; SYSTEMS</span>
-              <span className="team-pill team-pill-primary">Owner</span>
-            </div>
-
-            <div className="team-card-head">
-              <OwnerCrest initials="VP" variant="primary" />
-              <div className="team-identity">
-                <h3 className="team-name">Vidit Pandey</h3>
-                <p className="team-subtitle team-subtitle-primary">Lead Systems Architect &amp; Core Platform Engineer</p>
-              </div>
-            </div>
-
-            <p className="team-bio">
-              Vidit architected and engineered Caveat Emptor&apos;s end-to-end systems stack: the asynchronous FastAPI ingestion
-              runtime, SQLite WAL state persistence, WebSocket sequence-numbered delta synchronization, and the monotonic
-              quote-freshness state machine. He also built the HTML5 Canvas 2D OHLCV charting engine, squarified sector
-              treemap, and Vercel Edge deployment pipeline.
-            </p>
-
-            <dl className="team-ownership">
-              <div>
-                <dt>Streaming &amp; State</dt>
-                <dd>Async FastAPI, SQLite WAL persistence, WebSocket seq-sync &amp; circuit breakers</dd>
-              </div>
-              <div>
-                <dt>Data &amp; Freshness</dt>
-                <dd>NSE EOD bhavcopy pipeline, monotonic freshness FSM &amp; Yahoo Edge proxy</dd>
-              </div>
-              <div>
-                <dt>Canvas &amp; Infra</dt>
-                <dd>HTML5 Canvas 2D OHLCV/MACD engine, treemap renderer &amp; Vercel CI/CD</dd>
-              </div>
-            </dl>
-
-            <div className="team-tags" aria-label="Vidit Pandey areas">
-              <span className="team-tag">Systems Architecture</span>
-              <span className="team-tag">Async Streaming &amp; WAL</span>
-              <span className="team-tag">Canvas 2D Engine</span>
-            </div>
-
-            <div className="team-actions team-dossier-foot">
-              <a className="btn btn-primary btn-md" href="mailto:alllovevidit@gmail.com">
-                Email Vidit
-              </a>
-              <ExternalLink
-                className="btn btn-secondary btn-md"
-                href="https://www.linkedin.com/in/vidit-pandey-095194309/"
-                aria-label="Vidit Pandey LinkedIn profile"
-              >
-                LinkedIn
-              </ExternalLink>
-              <ExternalLink
-                className="btn btn-secondary btn-md"
-                href="https://github.com/alllovevidit-jpg"
-                aria-label="Vidit Pandey GitHub profile"
-              >
-                GitHub
-              </ExternalLink>
-            </div>
-          </article>
-
-          <article className="team-card team-dossier team-card-co">
-            <div className="team-dossier-kicker num">
-              <span>02 · ANALYTICS &amp; PRODUCT QA</span>
-              <span className="team-pill team-pill-secondary">Co-owner</span>
-            </div>
-
-            <div className="team-card-head">
-              <OwnerCrest initials="VT" variant="secondary" />
-              <div className="team-identity">
-                <h3 className="team-name">Vedant Shekhar Tripathi</h3>
-                <p className="team-subtitle team-subtitle-secondary">Co-Architect · Quantitative Analytics, Risk &amp; QA</p>
-              </div>
-            </div>
-
-            <p className="team-bio">
-              Vedant co-architected Caveat Emptor&apos;s NIFTY 500 sector taxonomy, quantitative indicator verification, and
-              walk-forward backtesting engine with Indian statutory cost modelling (STT, exchange fees, stamp duty, and SEBI
-              charges). He also directs ATR-normalized position sizing, WCAG 2.1 AA accessibility compliance, and
-              cross-viewport terminal QA.
-            </p>
-
-            <dl className="team-ownership">
-              <div>
-                <dt>Taxonomy &amp; Data</dt>
-                <dd>NIFTY 500 GICS-aligned sector mapping, constituent validation &amp; EOD QA</dd>
-              </div>
-              <div>
-                <dt>Quant &amp; Backtest</dt>
-                <dd>Walk-forward next-open execution, NSE/STT cost model &amp; ATR risk sizing</dd>
-              </div>
-              <div>
-                <dt>A11y &amp; Terminal QA</dt>
-                <dd>WCAG 2.1 AA contrast audits, keyboard-only flows &amp; mobile viewport QA</dd>
-              </div>
-            </dl>
-
-            <div className="team-tags" aria-label="Vedant Shekhar Tripathi areas">
-              <span className="team-tag">Quantitative Validation</span>
-              <span className="team-tag">Walk-Forward Risk</span>
-              <span className="team-tag">WCAG AA &amp; QA</span>
-            </div>
-
-            <div className="team-actions team-dossier-foot">
-              <a className="btn btn-primary btn-md" href="mailto:vedantshekhartripathi@gmail.com">
-                Email Vedant
-              </a>
-              <ExternalLink
-                className="btn btn-secondary btn-md"
-                href="https://www.linkedin.com/in/vedant-shekhar-tripathi-b808b4358/"
-                aria-label="Vedant Shekhar Tripathi LinkedIn profile"
-              >
-                LinkedIn
-              </ExternalLink>
-            </div>
-          </article>
-        </div>
-
-        <aside className="team-founders-note" aria-label="Note from the founders">
-          <p className="team-founders-quote">
-            Crafted with conviction, precision, and care by the founders of Caveat Emptor &mdash;{" "}
-            <strong>Vidit Pandey</strong> &amp; <strong>Vedant Shekhar Tripathi</strong>.
-          </p>
-          <p className="team-general-note">
-            Prefer a single address for general feedback or data-integrity questions? Use &ldquo;Report a data issue&rdquo; above.
-          </p>
-        </aside>
-      </section>
+      <Suspense fallback={<div className="fs-fallback" aria-hidden="true" />}>
+        <FoundersStage />
+      </Suspense>
 
       <section className="panel privacy-panel reveal" id="privacy" aria-labelledby="privacy-title">
         <div className="privacy-header">
@@ -403,8 +245,7 @@ export function AboutSection({
           <article className="privacy-card">
             <h3>What we do not do</h3>
             <p>
-              Caveat Emptor uses zero <code>sessionStorage</code>, zero <code>IndexedDB</code>, zero cookies, zero ad-tech scripts, and
-              zero third-party behavioral analytics trackers. No broker or demat credentials are ever collected.
+              Caveat Emptor uses zero <code>IndexedDB</code>, zero cookies, zero ad-tech scripts and zero third-party behavioural analytics trackers. The welcome page keeps two short-lived flags in <code>sessionStorage</code> (whether you have seen the intro this session, and a page-transition marker) that disappear when the tab closes. No broker or demat credentials are ever collected.
             </p>
           </article>
 

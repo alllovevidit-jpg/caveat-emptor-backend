@@ -1,0 +1,16 @@
+/* TEAM */
+Co-founder: Vidit Pandey
+Role: Lead Systems Architect & Core Platform Engineer
+GitHub: https://github.com/alllovevidit-jpg
+
+Co-founder: Vedant Shekhar Tripathi
+Role: Co-Architect, Quantitative Analytics, Risk & QA
+
+/* SITE */
+Name: Caveat Emptor
+Purpose: A NIFTY 500 research desk. Every quote carries its source and its timestamp.
+Stack: React, TypeScript, Vite, GSAP, Lenis, FastAPI, SQLite
+Telemetry: none
+
+/* THANKS */
+You, for reading humans.txt. Few people do. Try the Konami code on the site.

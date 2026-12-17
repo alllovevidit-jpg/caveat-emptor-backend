@@ -89,11 +89,10 @@ export function MarketPulse({
           <h1 className="hero-title">
             Read the market.
             <br />
-            <span>See the context.</span>
+            <em>See the context.</em>
           </h1>
           <p className="hero-description">
-            NIFTY 500 breadth, rule-based technical signals, and portfolio risk diagnostics—grounded in the source and IST timestamp
-            shown on every quote.
+            NIFTY 500 breadth, rule-based signals and portfolio risk, grounded in the source and IST timestamp shown on every quote.
           </p>
           <div className="hero-actions">
             <a

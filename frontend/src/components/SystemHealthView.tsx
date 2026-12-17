@@ -87,7 +87,7 @@ export function SystemHealthView({
       <header className="ov-header">
         <div className="ov-header-left">
           <span className="section-eyebrow">SYSTEM · DATA HEALTH &amp; SETTINGS</span>
-          <h1 className="ov-title">Feed Provenance, Diagnostics &amp; Preferences</h1>
+          <h1 className="ov-title">Provenance, diagnostics and <em>preferences.</em></h1>
         </div>
       </header>
 

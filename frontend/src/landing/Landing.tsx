@@ -1,11 +1,13 @@
-import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { Link } from "react-router-dom";
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Skydiver } from "./Skydiver";
-import { TILES } from "./tileData";
+import { TILES, type Glyph } from "./tileData";
 import { TileGlyph } from "./TileGlyph";
+import FoundersStage from "./FoundersStage";
+import { CAPS, CHAPTERS, CTA, DECK, FAQ, FOOT, HERO, INDICES, PROOF, STATEMENT, STEPS } from "./copy";
 import "./landing.css";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -13,28 +15,7 @@ gsap.registerPlugin(ScrollTrigger);
 const REPO_URL = "https://github.com/alllovevidit-jpg/caveat-emptor";
 const INDEX_NAMES = ["Nifty 50", "Bank Nifty", "Sensex", "Fin Nifty", "Midcap Select", "Nifty IT", "India VIX"];
 const INDEX_SHORT = ["N50", "BNF", "SNX", "FIN", "MID", "IT", "VIX"];
-
-const STEPS = [
-  { n: "01", title: "Read the breadth.", body: "See how many of the 500 are advancing, sector by sector, before you open a single chart." },
-  { n: "02", title: "Check the signal.", body: "RSI, 20/50-day SMAs, ATR and more. Rule-based, with backtest evidence next to the call." },
-  { n: "03", title: "Size the risk.", body: "Test position sizing on a paper portfolio that lives in your own browser." },
-];
-
-const CARDS = [
-  { tag: "Breadth", title: "See the whole market at once.", to: "/heatmap", cta: "Open the heatmap", facts: [["Universe", "NIFTY 500"], ["Views", "Sectors, heatmap"], ["Index tiles", "7"]] },
-  { tag: "Signals", title: "Rules you can read.", to: "/screener", cta: "Open the screener", facts: [["Style", "Rule-based"], ["Evidence", "Backtested"], ["Min. history", "20 candles"]] },
-  { tag: "Provenance", title: "Every quote shows its source.", to: "/markets", cta: "Open markets", facts: [["Providers", "Fyers · NSE · Yahoo"], ["Clock", "IST timestamp"], ["Live stream", "Up to 200 symbols"]] },
-  { tag: "Portfolio", title: "Practise with paper money.", to: "/portfolio", cta: "Open portfolio", facts: [["Stored", "In your browser"], ["Sizing", "Risk budget"], ["Money moved", "None"]] },
-  { tag: "Movers", title: "Know what moved, and why.", to: "/top-movers", cta: "Open top movers", facts: [["Scope", "NIFTY 500"], ["Context", "Signal + source"], ["Cost", "Free"]] },
-];
-
-const FAQ = [
-  { q: "Is the data real-time?", a: "Not guaranteed. The backend polls the NIFTY 500 through NSE during market hours, Yahoo Finance is a delayed fallback, and Fyers streaming (when configured) covers up to 200 instruments. Every quote shows its provider and IST timestamp so you can judge freshness yourself." },
-  { q: "Does it cover every listed stock?", a: "No. Caveat Emptor covers the 500 NIFTY 500 constituents, including eligible special-series instruments such as REITs. It does not cover every security on NSE or BSE." },
-  { q: "Why does a stock show a quote but no indicators?", a: "Technical indicators need at least 20 daily candles. A newly listed instrument can have a quote before it has enough history, and Caveat Emptor does not make up the missing analytics." },
-  { q: "What do I see after the market closes?", a: "When quote providers do not return index quotes, the seven index tiles can show their latest Yahoo daily closes. That is a daily close, not an intraday quote." },
-  { q: "Is this investment advice?", a: "No. Caveat Emptor is a research workspace. Signals are rule-based, and the portfolio is a paper portfolio stored in your browser. Please do your own research." },
-];
+const DRIFT: Glyph[] = ["gauge", "cross", "ring", "hist"];
 
 /* ---------- deterministic scenery so the sky is identical on every load ---------- */
 function rng(seed: number) {
@@ -58,9 +39,9 @@ const CLOUDS: Cloud[] = [
 
 function Split({ text }: { text: string }): ReactNode {
   return text.split(" ").map((w, i) => (
-    <span className="ld-mask" key={i}>
-      <span className="ld-mask-in">{w}</span>{" "}
-    </span>
+    <Fragment key={i}>
+      <span className="ld-mask"><span className="ld-mask-in">{w}</span></span>{" "}
+    </Fragment>
   ));
 }
 function Words({ text, accent = false }: { text: string; accent?: boolean }): ReactNode {
@@ -166,6 +147,9 @@ function Phone({ children, className = "" }: { children: ReactNode; className?: 
 function Landing() {
   const root = useRef<HTMLDivElement>(null);
   const lenisRef = useRef<Lenis | null>(null);
+  const portalRef = useRef<HTMLDivElement>(null);
+  const reduceRef = useRef(false);
+  const navigate = useNavigate();
   const [menu, setMenu] = useState(false);
   const [open, setOpen] = useState(0);
 
@@ -175,13 +159,14 @@ function Landing() {
     const q = gsap.utils.selector(el);
     const all = (sel: string) => q(sel) as HTMLElement[];
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    reduceRef.current = reduce;
     if (reduce) {
       el.classList.add("ld-reduce");
       return;
     }
 
     /* ---- Smooth scrolling, driven by GSAP's ticker so pins and scrubs stay in sync ---- */
-    const lenis = new Lenis({ duration: 1.2, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    const lenis = new Lenis({ duration: 1.25, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
@@ -202,7 +187,7 @@ function Landing() {
         .from(all(".ld-word span"), { yPercent: 70, autoAlpha: 0, duration: 1.3, ease: "power4.out" }, "-=0.9")
         .from(all(".ld-actor-pop"), { scale: 0.82, autoAlpha: 0, duration: 1.5, ease: "power3.out" }, "-=1.1")
         .from(all(".ld-tile-pop"), { scale: 0.2, autoAlpha: 0, rotate: -18, duration: 0.9, stagger: { each: 0.07, from: "center" }, ease: "back.out(1.6)" }, "-=1")
-        .from(all(".ld-scroll-cue"), { autoAlpha: 0, y: 14, duration: 0.6 }, "-=0.3");
+        .from(all(".ld-scroll-cue, .ld-skip-intro"), { autoAlpha: 0, y: 14, duration: 0.7, stagger: 0.1 }, "-=0.3");
 
       lenis.stop();
       document.body.style.overflow = "hidden";
@@ -235,15 +220,42 @@ function Landing() {
           .add(() => { intro.play(); }, "-=0.35");
       }
 
-      /* ---- Header hides on scroll down, returns on scroll up ---- */
+      /* ---- Header hides on scroll down, returns on scroll up; a thread tracks progress ---- */
       const hdr = all(".ld-header")[0];
+      const bar = all(".ld-pbar i")[0];
       ScrollTrigger.create({
         start: 0,
         end: "max",
         onUpdate: (self) => {
           gsap.to(hdr, { yPercent: self.direction === 1 && self.scroll() > 160 ? -110 : 0, duration: 0.35, ease: "power2.out", overwrite: true });
+          gsap.set(bar, { scaleX: self.progress });
         },
       });
+
+      /* ---- Chapter rail: always reflects where you are, even through pinned scenes ---- */
+      const railBtns = all(".ld-rail button");
+      const rail = all(".ld-rail")[0];
+      const how = document.getElementById("how");
+      gsap.set(rail, { autoAlpha: 0 });
+      let activeId = "";
+      let railShown = false;
+      const syncRail = () => {
+        let cur = CHAPTERS[0].id;
+        CHAPTERS.forEach((c) => {
+          const t = document.getElementById(c.id);
+          if (t && t.getBoundingClientRect().top <= window.innerHeight * 0.5) cur = c.id;
+        });
+        if (cur !== activeId) {
+          activeId = cur;
+          railBtns.forEach((b) => { b.dataset.active = b.dataset.id === cur ? "1" : "0"; });
+        }
+        const show = !!how && how.getBoundingClientRect().top <= window.innerHeight * 0.85;
+        if (show !== railShown) {
+          railShown = show;
+          gsap.to(rail, { autoAlpha: show ? 1 : 0, duration: 0.5, overwrite: "auto" });
+        }
+      };
+      ScrollTrigger.create({ start: 0, end: "max", onUpdate: syncRail, onRefresh: syncRail });
 
       /* ---- Idle life: tiles bob, the figure floats, limbs sway, clouds drift ---- */
       all(".ld-tile-in").forEach((t) => {
@@ -274,12 +286,10 @@ function Landing() {
       mm = gsap.matchMedia();
 
       /* =====================================================================
-         THE HERO SEQUENCE (scroll-scrubbed, pinned)
-         0  tiles float around the skydiver
-         1  they drift back; the phone rises
-         2  each tile flies into the phone and lights a row on its screen
-         3  the skydiver dives: the pose changes, the sky rushes past
-         4  the clouds close in and the page continues
+         I · ARRIVAL: the hero sequence (scroll-scrubbed, pinned)
+         tiles float -> drift back (far ones further) -> the phone rises ->
+         each tile flies into it -> the skydiver dives -> clouds close in ->
+         an iris opens onto the desk
          ===================================================================== */
       const hero = all(".ld-hero")[0];
       const actor = all(".ld-actor")[0];
@@ -293,30 +303,28 @@ function Landing() {
       const buildHero = (desktop: boolean) => {
         const tl = gsap.timeline({
           defaults: { ease: "none" },
-          scrollTrigger: { trigger: hero, start: "top top", end: "+=580%", pin: true, scrub: 0.9, anticipatePin: 1, invalidateOnRefresh: true },
+          scrollTrigger: { trigger: hero, start: "top top", end: "+=600%", pin: true, scrub: 1.1, anticipatePin: 1, invalidateOnRefresh: true },
         });
         const cx = (e: HTMLElement) => e.offsetLeft + e.offsetWidth / 2;
         const cy = (e: HTMLElement) => e.offsetTop + e.offsetHeight / 2;
         const aX = () => cx(actor);
         const aY = () => cy(actor);
 
-        // 1 · float back
         tl.to(all(".ld-copy"), { autoAlpha: 0, y: -70, duration: 0.9, ease: "power2.in" }, 0)
           .to(all(".ld-ticks"), { yPercent: -140, autoAlpha: 0, duration: 1.3, ease: "power2.in" }, 0)
           .to(all(".ld-scroll-cue"), { autoAlpha: 0, duration: 0.4 }, 0)
           .to(tiles, {
-            scale: 0.6,
-            autoAlpha: 0.75,
+            scale: (i: number) => 0.5 + TILES[i].d * 0.14,
+            autoAlpha: (i: number) => 0.45 + TILES[i].d * 0.3,
             rotate: (i: number) => (i % 2 ? 7 : -7),
-            x: (_i: number, t: HTMLElement) => (cx(t) - aX()) * 0.3,
-            y: (_i: number, t: HTMLElement) => (cy(t) - aY()) * 0.3,
+            x: (i: number, t: HTMLElement) => (cx(t) - aX()) * (0.2 + (1 - TILES[i].d) * 0.6),
+            y: (i: number, t: HTMLElement) => (cy(t) - aY()) * (0.2 + (1 - TILES[i].d) * 0.6),
             duration: 1.8,
             ease: "power2.inOut",
           }, 0.1)
           .to(actor, { scale: 1.06, duration: 2 }, 0)
           .fromTo(all(".ld-cap-2"), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: "power2.out" }, 1.1);
 
-        // 2 · phone rises, tiles fly in
         tl.fromTo(phone, { y: () => window.innerHeight * 0.95, rotate: -9, scale: 0.88 }, { y: 0, rotate: -3, scale: 1, duration: 1.7, ease: "power3.out" }, 1.9)
           .to(actor, desktop
             ? { x: () => window.innerWidth * 0.05, y: () => -window.innerHeight * 0.02, scale: 0.92, duration: 2, ease: "power2.inOut" }
@@ -345,7 +353,6 @@ function Landing() {
         });
         tl.to(all(".ld-cap-2"), { autoAlpha: 0, y: -30, duration: 0.6, ease: "power2.in" }, 6.2);
 
-        // 3 · the dive
         tl.to(phone, { y: () => -window.innerHeight * 0.3, scale: 0.55, rotate: 14, autoAlpha: 0, duration: 1.4, ease: "power2.in" }, 6.7)
           .to(all(".sk-armL"), { rotation: -48, svgOrigin: "110 132", duration: 1.2, ease: "power2.inOut" }, 7)
           .to(all(".sk-armR"), { rotation: 48, svgOrigin: "190 132", duration: 1.2, ease: "power2.inOut" }, 7)
@@ -381,7 +388,6 @@ function Landing() {
         });
         tl.to(actor, { y: "+=" + Math.round(window.innerHeight * 0.1), scale: desktop ? 1.05 : 0.7, duration: 3, ease: "power1.inOut" }, 8.8);
 
-        // 4 · clouds close in, hand over to the page
         tl.to(actor, { autoAlpha: 0, duration: 1, ease: "power2.in" }, 11.2)
           .to(all(".ld-cap-3"), { autoAlpha: 0, y: -30, duration: 0.7, ease: "power2.in" }, 11.1)
           .fromTo(all(".ld-flash"), { clipPath: "circle(0% at 50% 55%)", opacity: 1 }, { clipPath: "circle(150% at 50% 55%)", duration: 1.5, ease: "power2.in" }, 11.2)
@@ -391,19 +397,25 @@ function Landing() {
       mm.add("(min-width: 900px)", () => buildHero(true));
       mm.add("(max-width: 899px)", () => buildHero(false));
 
-      /* ---- Pointer parallax on the figure and tiles; magnetic buttons ---- */
+      /* ---- Pointer: depth parallax, magnetic buttons, a soft light that follows you ---- */
       mm.add("(pointer: fine)", () => {
         const pops = all(".ld-tile-pop");
         const sets = pops.map((p, i) => ({ x: gsap.quickTo(p, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(p, "y", { duration: 0.9, ease: "power3" }), d: TILES[i].d }));
         const ap = all(".ld-actor-pop")[0];
         const ax = gsap.quickTo(ap, "x", { duration: 1, ease: "power3" });
         const ay = gsap.quickTo(ap, "y", { duration: 1, ease: "power3" });
+        const glow = all(".ld-glow")[0];
+        const gx = gsap.quickTo(glow, "x", { duration: 0.8, ease: "power3" });
+        const gy = gsap.quickTo(glow, "y", { duration: 0.8, ease: "power3" });
         const move = (e: PointerEvent) => {
           const nx = e.clientX / window.innerWidth - 0.5;
           const ny = e.clientY / window.innerHeight - 0.5;
           sets.forEach((s) => { s.x(nx * -46 * s.d); s.y(ny * -34 * s.d); });
           ax(nx * 22);
           ay(ny * 14);
+          gx(e.clientX);
+          gy(e.clientY);
+          gsap.to(glow, { opacity: 1, duration: 0.6, overwrite: "auto" });
         };
         window.addEventListener("pointermove", move);
 
@@ -427,10 +439,12 @@ function Landing() {
         };
       });
 
-      /* ---- Pinned three-step sequence ---- */
+      /* =====================================================================
+         II · CLARITY: three steps on a swaying phone
+         ===================================================================== */
       const steps = gsap.timeline({
         defaults: { ease: "power2.inOut" },
-        scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=340%", pin: true, scrub: 0.7, anticipatePin: 1 },
+        scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=340%", pin: true, scrub: 0.9, anticipatePin: 1 },
       });
       gsap.set(all(".ld-step-copy:not(:first-child)"), { autoAlpha: 0, y: 50 });
       gsap.set(all(".ld-scr-wrap:not(:first-child)"), { autoAlpha: 0, scale: 0.94 });
@@ -452,64 +466,63 @@ function Landing() {
         .to(all(".ld-dots b:nth-child(2)"), { opacity: 0.3 }, 2.2)
         .to(all(".ld-dots b:nth-child(3)"), { opacity: 1 }, 2.3)
         .to({}, { duration: 0.3 });
+      all(".ld-drift").forEach((d, i) => {
+        gsap.fromTo(d, { y: 120 + i * 30, autoAlpha: 0 }, { y: -140 - i * 50, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=340%", scrub: 0.6 } });
+      });
 
-      /* ---- Statement ---- */
+      /* ---- Statement: words light up as you read ---- */
       gsap.fromTo(all(".ld-statement .ld-w"), { opacity: 0.12, y: 14 }, {
         opacity: 1, y: 0, stagger: 0.12, ease: "none",
         scrollTrigger: { trigger: ".ld-statement", start: "top 72%", end: "bottom 58%", scrub: true },
       });
 
-      /* ---- Horizontal cards (desktop): scroll-linked tilt per card + velocity skew ---- */
+      /* =====================================================================
+         III · CRAFT: a deck of cards that stack, each one laid over the last
+         ===================================================================== */
       mm.add("(min-width: 900px)", () => {
-        const track = all(".ld-track")[0];
-        const dist = () => Math.max(0, track.scrollWidth - window.innerWidth + 120);
-        const h = gsap.to(track, {
-          x: () => -dist(),
-          ease: "none",
-          scrollTrigger: { trigger: ".ld-cards", start: "top top", end: () => `+=${dist()}`, pin: true, scrub: 0.7, invalidateOnRefresh: true, anticipatePin: 1 },
+        const cards = all(".ld-dcard");
+        const n = cards.length;
+        const label = all(".ld-deck-count b")[0];
+        gsap.set(cards.slice(1), { yPercent: 118, rotate: 3.5 });
+        gsap.set(cards.slice(1).map((c) => c.querySelector(".ld-dcard-glyph")), { scale: 0.7, autoAlpha: 0, rotate: -10 });
+        const tl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: ".ld-deck", start: "top top", end: `+=${n * 85}%`, pin: true, scrub: 0.9, anticipatePin: 1 },
         });
-        gsap.to(all(".ld-cards-bar i"), { scaleX: 1, ease: "none", scrollTrigger: { trigger: ".ld-cards", start: "top top", end: () => `+=${dist()}`, scrub: true, invalidateOnRefresh: true } });
-        all(".ld-card").forEach((card) => {
-          gsap.fromTo(card, { rotateY: 22, scale: 0.9, opacity: 0.45 }, {
-            rotateY: 0, scale: 1, opacity: 1, ease: "none",
-            scrollTrigger: { trigger: card, containerAnimation: h, start: "left 98%", end: "left 58%", scrub: true },
-          });
-          gsap.fromTo(card.querySelector(".ld-card-glow"), { xPercent: -30 }, {
-            xPercent: 30, ease: "none",
-            scrollTrigger: { trigger: card, containerAnimation: h, start: "left 100%", end: "right 0%", scrub: true },
-          });
+        cards.forEach((c, i) => {
+          if (!i) return;
+          tl.to(c, { yPercent: 0, rotate: 0, duration: 1, ease: "power2.out" }, i - 1)
+            .to(cards[i - 1], { scale: 0.93, yPercent: -5, duration: 1, ease: "power2.out" }, i - 1)
+            .to(cards[i - 1].querySelector(".ld-dcard-shade"), { opacity: 0.55, duration: 1, ease: "power2.out" }, i - 1)
+            .to(c.querySelector(".ld-dcard-glyph"), { scale: 1, autoAlpha: 1, rotate: 0, duration: 0.7, ease: "back.out(1.6)" }, i - 0.45);
         });
-        const skew = gsap.quickTo(track, "skewX", { duration: 0.5, ease: "power3" });
-        const st = ScrollTrigger.create({
-          trigger: ".ld-cards", start: "top top", end: () => `+=${dist()}`,
-          onUpdate: (self) => { skew(gsap.utils.clamp(-5, 5, self.getVelocity() / -450)); },
-          onLeave: () => skew(0), onLeaveBack: () => skew(0),
+        tl.eventCallback("onUpdate", () => {
+          const idx = Math.min(n - 1, Math.round(tl.time()));
+          if (label) label.textContent = String(idx + 1).padStart(2, "0");
         });
-        return () => st.kill();
+        tl.to({}, { duration: 0.35 }, n - 1);
       });
 
-      /* ---- Counters ---- */
-      all("[data-count]").forEach((n) => {
-        const target = Number(n.dataset.count);
+      /* ---- IV · PROOF: counters ---- */
+      all("[data-count]").forEach((node) => {
+        const target = Number(node.dataset.count);
         const o = { v: 0 };
-        gsap.to(o, { v: target, duration: 1.8, ease: "power2.out", scrollTrigger: { trigger: n, start: "top 85%", once: true }, onUpdate: () => { n.textContent = String(Math.round(o.v)); } });
+        gsap.to(o, { v: target, duration: 1.8, ease: "power2.out", scrollTrigger: { trigger: node, start: "top 85%", once: true }, onUpdate: () => { node.textContent = String(Math.round(o.v)); } });
       });
       gsap.from(all(".ld-num"), { y: 60, autoAlpha: 0, stagger: 0.15, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".ld-nums", start: "top 80%" } });
-
-      /* ---- Squircles pop in, then float ---- */
       gsap.from(all(".ld-squircle"), { scale: 0.3, rotate: -14, autoAlpha: 0, stagger: 0.09, duration: 0.8, ease: "back.out(1.7)", scrollTrigger: { trigger: ".ld-legends", start: "top 75%" } });
-      all(".ld-squircle").forEach((s) => gsap.to(s, { y: "random(-7,7)", rotation: "random(-4,4)", duration: "random(2,3.4)", ease: "sine.inOut", yoyo: true, repeat: -1 }));
+      all(".ld-squircle").forEach((sq) => gsap.to(sq, { y: "random(-7,7)", rotation: "random(-4,4)", duration: "random(2,3.4)", ease: "sine.inOut", yoyo: true, repeat: -1 }));
       gsap.from(all(".ld-legend-note"), { y: 30, autoAlpha: 0, duration: 0.8, scrollTrigger: { trigger: ".ld-legend-note", start: "top 90%" } });
 
       /* ---- Masked headline reveals + generic reveals ---- */
       all(".ld-split").forEach((h) => {
-        gsap.from(h.querySelectorAll(".ld-mask-in"), { yPercent: 118, duration: 1, stagger: 0.06, ease: "power4.out", scrollTrigger: { trigger: h, start: "top 86%" } });
+        gsap.from(h.querySelectorAll(".ld-mask-in"), { yPercent: 118, duration: 1.05, stagger: 0.07, ease: "power4.out", scrollTrigger: { trigger: h, start: "top 86%" } });
       });
       all(".ld-reveal").forEach((r) => {
         gsap.from(r, { y: 50, autoAlpha: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: r, start: "top 90%" } });
       });
 
-      /* ---- Closing CTA: phones fan out, tiles rain up ---- */
+      /* ---- VII · BEGIN: phones fan out, tiles rise ---- */
       gsap.fromTo(all(".ld-fan .ld-phone"), { y: 160, rotate: 0, x: 0, autoAlpha: 0.2 }, {
         y: (i: number) => Math.abs(i - 2) * 26, rotate: (i: number) => (i - 2) * 7, x: (i: number) => (i - 2) * 6, autoAlpha: 1, ease: "none", stagger: 0.03,
         scrollTrigger: { trigger: ".ld-cta", start: "top 80%", end: "center 55%", scrub: true },
@@ -518,8 +531,9 @@ function Landing() {
         gsap.fromTo(r, { y: 120, autoAlpha: 0 }, { y: -160 - i * 30, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: ".ld-cta", start: "top 90%", end: "bottom 30%", scrub: 0.8 } });
       });
 
-      /* ---- Footer wordmark ---- */
+      /* ---- Footer: wordmark rises, then the end credits ---- */
       gsap.from(all(".ld-foot-word"), { yPercent: 40, autoAlpha: 0, ease: "none", scrollTrigger: { trigger: ".ld-footer", start: "top 90%", end: "bottom bottom", scrub: true } });
+      gsap.from(all(".ld-credits > *"), { y: 22, autoAlpha: 0, stagger: 0.25, duration: 1, ease: "power3.out", scrollTrigger: { trigger: ".ld-credits", start: "top 96%" } });
     }, el);
 
     return () => {
@@ -534,11 +548,35 @@ function Landing() {
 
   const go = (id: string) => {
     setMenu(false);
-    const target = document.getElementById(id);
-    if (!target) return;
-    if (lenisRef.current) lenisRef.current.scrollTo(target, { duration: 1.6 });
-    else target.scrollIntoView({ behavior: "auto" });
+    const target = id === "top" ? 0 : document.getElementById(id);
+    if (target === null) return;
+    if (lenisRef.current) lenisRef.current.scrollTo(target, { duration: 1.8 });
+    else if (target === 0) window.scrollTo(0, 0);
+    else (target as HTMLElement).scrollIntoView({ behavior: "auto" });
   };
+
+  /** Enter the desk: an iris opens from the click, then the dashboard reveals itself from the other side. */
+  const enter = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    const portal = portalRef.current;
+    if (!portal || reduceRef.current) return;
+    e.preventDefault();
+    const x = e.clientX || window.innerWidth / 2;
+    const y = e.clientY || window.innerHeight / 2;
+    const r = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
+    lenisRef.current?.stop();
+    gsap.fromTo(portal, { clipPath: `circle(0px at ${x}px ${y}px)`, autoAlpha: 1 }, {
+      clipPath: `circle(${Math.ceil(r)}px at ${x}px ${y}px)`,
+      duration: 0.85,
+      ease: "power3.in",
+      onComplete: () => {
+        try { sessionStorage.setItem("cx.portal", "1"); } catch { /* storage blocked */ }
+        navigate("/desk");
+      },
+    });
+  };
+
+  const skipIntro = () => go("how");
 
   const tickerRow = (offset: number) => (
     <div className="ld-tick-row" aria-hidden={offset === 1 ? "true" : undefined}>
@@ -557,29 +595,40 @@ function Landing() {
   return (
     <div className="ld" ref={root}>
       <a className="ld-skip" href="#ld-main">Skip to main content</a>
+      <div className="ld-pbar" aria-hidden="true"><i /></div>
+      <div className="ld-glow" aria-hidden="true" />
+      <div className="ld-portal" ref={portalRef} aria-hidden="true" />
 
       <div className="ld-load" role="status" aria-label="Loading">
         <span className="ld-load-brand"><Logo /> Caveat Emptor</span>
         <span className="ld-load-n">0%</span>
       </div>
 
+      <nav className="ld-rail" aria-label="Chapters">
+        {CHAPTERS.map((c, i) => (
+          <button key={c.id} data-id={c.id} data-active={i === 0 ? "1" : "0"} onClick={() => go(c.id)} aria-label={`${c.n}. ${c.label}`}>
+            <span>{c.label}</span><i>{c.n}</i>
+          </button>
+        ))}
+      </nav>
+
       <header className="ld-header">
         <Link to="/" className="ld-brand" aria-label="Caveat Emptor home"><Logo /><span>Caveat Emptor</span></Link>
         <nav className={`ld-nav ${menu ? "is-open" : ""}`} aria-label="Primary">
-          <button onClick={() => go("how")}>How it works</button>
-          <button onClick={() => go("inside")}>Inside the desk</button>
-          <button onClick={() => go("indices")}>Indices</button>
-          <button onClick={() => go("faq")}>FAQ</button>
+          <button onClick={() => go("how")}>How it reads</button>
+          <button onClick={() => go("inside")}>Craft</button>
+          <button onClick={() => go("founders")}>Founders</button>
+          <button onClick={() => go("faq")}>Questions</button>
         </nav>
         <div className="ld-head-r">
-          <small>Visuals are illustrative only</small>
-          <Link className="ld-btn ld-btn-sm" to="/desk">Open the desk</Link>
+          <small>{HERO.note}</small>
+          <Link className="ld-btn ld-btn-sm" to="/desk" onClick={enter}>Enter the desk</Link>
           <button className="ld-burger" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>{menu ? "Close" : "Menu"}</button>
         </div>
       </header>
 
       <main id="ld-main">
-        {/* ---------------- Hero: tiles → phone → dive ---------------- */}
+        {/* ---------------- I · Arrival ---------------- */}
         <section className="ld-hero" id="top">
           <div className="ld-sky" aria-hidden="true">
             <div className="ld-sky-base" />
@@ -604,24 +653,24 @@ function Landing() {
           <div className="ld-word" aria-hidden="true"><span>Caveat Emptor</span></div>
 
           <div className="ld-copy">
-            <span className="ld-chip">Caveat emptor: let the buyer beware.</span>
-            <h1>Every NIFTY 500 quote. Its source. Its timestamp.</h1>
-            <p>Caveat Emptor is a research desk for Indian retail investors: market breadth, rule-based signals and paper portfolio risk, with nothing hidden.</p>
+            <span className="ld-chip">{HERO.chip}</span>
+            <h1>{HERO.title[0]} <span className="ld-serif">{HERO.title[1]}</span></h1>
+            <p>{HERO.sub}</p>
             <div className="ld-cta-row">
-              <Link className="ld-btn" to="/desk">Open Caveat Emptor</Link>
-              <small>Visuals are illustrative only</small>
+              <Link className="ld-btn" to="/desk" onClick={enter}>{HERO.cta}</Link>
+              <small>{HERO.note}</small>
             </div>
           </div>
 
           <div className="ld-cap ld-cap-2">
-            <span className="ld-eyebrow">One screen</span>
-            <h2>Every tool lands on your desk.</h2>
-            <p>Breadth, signals, provenance and paper risk, collected in one place.</p>
+            <span className="ld-eyebrow">{CAPS.two.eyebrow}</span>
+            <h2>{CAPS.two.title[0]} <span className="ld-serif">{CAPS.two.title[1]}</span></h2>
+            <p>{CAPS.two.body}</p>
           </div>
           <div className="ld-cap ld-cap-3">
-            <span className="ld-eyebrow">Now</span>
-            <h2>Dive in.</h2>
-            <Link className="ld-btn" to="/desk">Open the desk</Link>
+            <span className="ld-eyebrow">{CAPS.three.eyebrow}</span>
+            <h2><span className="ld-serif">{CAPS.three.title}</span></h2>
+            <Link className="ld-btn" to="/desk" onClick={enter}>{CAPS.three.cta}</Link>
           </div>
 
           <div className="ld-actor">
@@ -638,7 +687,7 @@ function Landing() {
                 style={{ "--tx": t.x, "--ty": t.y, "--tw": t.w, "--mx": t.mx, "--my": t.my, "--mw": t.mw, "--d": t.d } as CSSProperties}
               >
                 <div className="ld-tile-pop">
-                  <div className="ld-tile-in">
+                  <div className="ld-tile-in" data-depth={t.d < 0.7 ? "far" : "near"}>
                     <b>{t.label}</b>
                     <div className="ld-glyph"><TileGlyph kind={t.glyph} /></div>
                     <small>{t.sub}</small>
@@ -650,18 +699,24 @@ function Landing() {
 
           <div className="ld-hphone"><Phone><ScreenDesk /></Phone></div>
           <div className="ld-scroll-cue" aria-hidden="true"><span>Scroll</span><i /></div>
+          <button className="ld-skip-intro" onClick={skipIntro}>Skip intro <i aria-hidden="true">↓</i></button>
           <div className="ld-flash" aria-hidden="true" />
-          <div className="ld-welcome" aria-hidden="true"><span>Welcome to the</span><strong>desk.</strong></div>
+          <div className="ld-welcome" aria-hidden="true"><span>{CAPS.welcome[0]}</span><strong>{CAPS.welcome[1]}</strong></div>
         </section>
 
-        {/* ---------------- Pinned steps ---------------- */}
+        {/* ---------------- II · Clarity ---------------- */}
         <section className="ld-steps" id="how">
           <div className="ld-steps-glow" aria-hidden="true" />
+          <div className="ld-drifts" aria-hidden="true">
+            {DRIFT.map((g, i) => (
+              <span className="ld-drift" key={g} style={{ left: `${[58, 90, 66, 84][i]}%`, top: `${[62, 22, 20, 70][i]}%` }}><TileGlyph kind={g} /></span>
+            ))}
+          </div>
           <div className="ld-steps-in">
             <div className="ld-steps-l">
-              <p className="ld-eyebrow">This is where it gets clear.</p>
+              <p className="ld-eyebrow">{STEPS.eyebrow}</p>
               <div className="ld-step-stack">
-                {STEPS.map((s) => (
+                {STEPS.items.map((s) => (
                   <div className="ld-step-copy" key={s.n}>
                     <span className="ld-step-n">Step {s.n}</span>
                     <h2>{s.title}</h2>
@@ -671,7 +726,7 @@ function Landing() {
               </div>
               <div className="ld-progress" aria-hidden="true"><i /></div>
               <div className="ld-dots" aria-hidden="true"><b /><b /><b /></div>
-              <Link className="ld-btn" to="/desk">Start with the overview</Link>
+              <Link className="ld-btn" to="/desk" onClick={enter}>{STEPS.cta}</Link>
             </div>
             <div className="ld-steps-r">
               <div className="ld-steps-phone">
@@ -688,46 +743,56 @@ function Landing() {
 
         {/* ---------------- Statement ---------------- */}
         <section className="ld-statement">
-          <h2><Words text="Most dashboards show you a price." /></h2>
-          <h2><Words text="Caveat Emptor shows where it came from, and when." accent /></h2>
-          <p className="ld-fine">*Source and timestamp are shown on every quote. Delayed data is labelled as delayed.</p>
+          <h2><Words text={STATEMENT.a} /></h2>
+          <h2><Words text="Caveat Emptor shows you" /><Words text="where it came from, and when." accent /></h2>
+          <p className="ld-fine">{STATEMENT.note}</p>
         </section>
 
-        {/* ---------------- Horizontal cards ---------------- */}
-        <section className="ld-cards" id="inside">
-          <div className="ld-cards-head">
-            <p className="ld-eyebrow">Inside the desk</p>
-            <h2 className="ld-split"><Split text="Everything a research session needs, in one place." /></h2>
+        {/* ---------------- III · Craft: the deck ---------------- */}
+        <section className="ld-deck" id="inside">
+          <div className="ld-deck-in">
+            <div className="ld-deck-head">
+              <div>
+                <p className="ld-eyebrow">{DECK.eyebrow}</p>
+                <h2 className="ld-split"><Split text={DECK.title[0]} /> <span className="ld-serif"><Split text={DECK.title[1]} /></span></h2>
+              </div>
+              <p className="ld-deck-count" aria-hidden="true"><b>01</b> / {String(DECK.cards.length).padStart(2, "0")}</p>
+            </div>
+            <div className="ld-deck-stack">
+              {DECK.cards.map((c, i) => (
+                <article className="ld-dcard" key={c.tag} style={{ zIndex: i + 1 }}>
+                  <span className="ld-dcard-shade" aria-hidden="true" />
+                  <div className="ld-dcard-vis">
+                    <span className="ld-dcard-ring" aria-hidden="true" />
+                    <span className="ld-dcard-glyph"><TileGlyph kind={c.glyph as Glyph} /></span>
+                    <span className="ld-dcard-idx">0{i + 1}</span>
+                  </div>
+                  <div className="ld-dcard-body">
+                    <span className="ld-pill">{c.tag}</span>
+                    <h3>{c.title}</h3>
+                    <p>{c.blurb}</p>
+                    <dl>
+                      {c.facts.map(([k, v]) => (<div key={k}><dt>{k}</dt><dd>{v}</dd></div>))}
+                    </dl>
+                    <Link className="ld-btn ld-btn-ghost" to={c.to}>{c.cta}</Link>
+                  </div>
+                </article>
+              ))}
+            </div>
           </div>
-          <div className="ld-track">
-            {CARDS.map((c, i) => (
-              <article className="ld-card" key={c.tag}>
-                <div className="ld-card-glow" aria-hidden="true" />
-                <div className="ld-card-top"><span className="ld-pill">{c.tag}</span><span className="ld-idx">0{i + 1}</span></div>
-                <h3>{c.title}</h3>
-                <dl>
-                  {c.facts.map(([k, v]) => (
-                    <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
-                  ))}
-                </dl>
-                <Link className="ld-btn ld-btn-ghost" to={c.to}>{c.cta}</Link>
-              </article>
-            ))}
-          </div>
-          <div className="ld-cards-bar" aria-hidden="true"><i /></div>
         </section>
 
-        {/* ---------------- Numbers ---------------- */}
-        <section className="ld-nums">
-          <div className="ld-num"><small>Constituents covered</small><strong data-count="500">0</strong></div>
-          <div className="ld-num"><small>Index tiles</small><strong data-count="7">0</strong></div>
-          <div className="ld-num"><small>Quote providers</small><strong data-count="3">0</strong></div>
-          <p className="ld-fine ld-nums-note">Figures describe the current NIFTY 500 setup in the project README.</p>
+        {/* ---------------- IV · Proof ---------------- */}
+        <section className="ld-nums" id="proof">
+          <p className="ld-eyebrow ld-nums-eyebrow">{PROOF.eyebrow}</p>
+          {PROOF.items.map(([label, n]) => (
+            <div className="ld-num" key={label}><small>{label}</small><strong data-count={n}>0</strong></div>
+          ))}
+          <p className="ld-fine ld-nums-note">{PROOF.note}</p>
         </section>
 
-        {/* ---------------- Index legends ---------------- */}
         <section className="ld-legends" id="indices">
-          <p className="ld-eyebrow">Indices on the desk</p>
+          <p className="ld-eyebrow">{INDICES.eyebrow}</p>
           <ul>
             {INDEX_NAMES.map((n, i) => (
               <li key={n}>
@@ -736,18 +801,21 @@ function Landing() {
               </li>
             ))}
           </ul>
-          <h4 className="ld-legend-note">We want every Indian retail investor to see the market as it is, with the receipts attached.</h4>
-          <Link className="ld-btn ld-btn-ghost" to="/markets">Explore the markets</Link>
+          <h4 className="ld-legend-note">{INDICES.note}</h4>
+          <Link className="ld-btn ld-btn-ghost" to="/markets">{INDICES.cta}</Link>
         </section>
 
-        {/* ---------------- FAQ ---------------- */}
+        {/* ---------------- V · The founders ---------------- */}
+        <FoundersStage bleed />
+
+        {/* ---------------- VI · Questions ---------------- */}
         <section className="ld-faq" id="faq">
           <div className="ld-faq-head">
-            <h2 className="ld-split"><Split text="Most asked questions." /></h2>
-            <small className="ld-reveal">Showing {FAQ.length} questions</small>
+            <h2 className="ld-split"><Split text={FAQ.title} /></h2>
+            <small className="ld-reveal">{FAQ.items.length} questions, answered without spin.</small>
           </div>
           <div className="ld-faq-list">
-            {FAQ.map((f, i) => (
+            {FAQ.items.map((f, i) => (
               <div className={`ld-qa ld-reveal ${open === i ? "is-open" : ""}`} key={f.q}>
                 <button aria-expanded={open === i} aria-controls={`ld-a-${i}`} onClick={() => setOpen(open === i ? -1 : i)}>
                   <span>{f.q}</span><i aria-hidden="true" />
@@ -756,11 +824,11 @@ function Landing() {
               </div>
             ))}
           </div>
-          <Link className="ld-btn ld-btn-ghost" to="/research">View the research notes</Link>
+          <Link className="ld-btn ld-btn-ghost" to="/research">{FAQ.cta}</Link>
         </section>
 
-        {/* ---------------- Closing CTA ---------------- */}
-        <section className="ld-cta">
+        {/* ---------------- VII · Begin ---------------- */}
+        <section className="ld-cta" id="begin">
           <div className="ld-rises" aria-hidden="true">
             {TILES.slice(0, 6).map((t, i) => (
               <div className="ld-rise" key={t.id} style={{ left: `${8 + i * 16}%` }}>
@@ -768,8 +836,8 @@ function Landing() {
               </div>
             ))}
           </div>
-          <h2 className="ld-split"><Split text="Open the whole NIFTY 500 with a tap." /></h2>
-          <Link className="ld-btn ld-reveal" to="/desk">Open Caveat Emptor</Link>
+          <h2 className="ld-split"><Split text={CTA.title[0]} /> <span className="ld-serif"><Split text={CTA.title[1]} /></span></h2>
+          <Link className="ld-btn ld-reveal" to="/desk" onClick={enter}>{CTA.cta}</Link>
           <div className="ld-fan" aria-hidden="true">
             <Phone><ScreenBreadth /></Phone>
             <Phone><ScreenSignal /></Phone>
@@ -793,13 +861,17 @@ function Landing() {
           </div>
           <div>
             <h5>Project</h5>
+            <Link to="/about#team">The founders</Link>
             <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
           </div>
         </div>
-        <p className="ld-fine ld-disclaimer">
-          Caveat Emptor is a research workspace, not investment advice. Signals are rule-based and market data can be delayed or unavailable; check each quote&rsquo;s source and timestamp before relying on it. Visuals on this page are illustrative only.
-        </p>
-        <p className="ld-fine">Built by Vidit Pandey and Vedant Shekhar Tripathi.</p>
+        <p className="ld-fine ld-disclaimer">{FOOT.disclaimer}</p>
+        <p className="ld-fine">{FOOT.built}</p>
+        <div className="ld-credits">
+          <p>{FOOT.credits[0]}</p>
+          <p className="ld-serif">{FOOT.credits[1]}</p>
+          <small>{FOOT.sign}</small>
+        </div>
         <div className="ld-foot-word" aria-hidden="true">Caveat Emptor</div>
       </footer>
     </div>
