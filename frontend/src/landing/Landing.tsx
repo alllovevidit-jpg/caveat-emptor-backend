@@ -172,13 +172,19 @@ function Landing() {
       return;
     }
 
-    /* ---- Smooth scrolling, driven by GSAP's ticker so pins and scrubs stay in sync ---- */
-    const lenis = new Lenis({ duration: 0.95, wheelMultiplier: 1.0, smoothWheel: true, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    const isDesktopFine = window.matchMedia("(min-width: 900px) and (pointer: fine)").matches;
+
+    /* ---- Smooth scrolling only on desktop fine-pointer; mobile uses native 120Hz touch scroll ---- */
+    const lenis = isDesktopFine
+      ? new Lenis({ duration: 0.95, wheelMultiplier: 1.0, smoothWheel: true, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) })
+      : null;
     lenisRef.current = lenis;
-    lenis.on("scroll", ScrollTrigger.update);
-    const tick = (time: number) => lenis.raf(time * 1000);
-    gsap.ticker.add(tick);
-    gsap.ticker.lagSmoothing(0);
+    const tick = (time: number) => lenis?.raf(time * 1000);
+    if (lenis) {
+      lenis.on("scroll", ScrollTrigger.update);
+      gsap.ticker.add(tick);
+      gsap.ticker.lagSmoothing(0);
+    }
 
     let mm: gsap.MatchMedia | undefined;
     const ctx = gsap.context(() => {
@@ -196,14 +202,14 @@ function Landing() {
         .from(all(".ld-tile-pop"), { scale: 0.2, autoAlpha: 0, rotate: -18, duration: 0.9, stagger: { each: 0.07, from: "center" }, ease: "back.out(1.6)" }, "-=1")
         .from(all(".ld-scroll-cue, .ld-skip-intro"), { autoAlpha: 0, y: 14, duration: 0.7, stagger: 0.1 }, "-=0.3");
 
-      lenis.stop();
-      document.body.style.overflow = "hidden";
+      lenis?.stop();
+      if (lenis) document.body.style.overflow = "hidden";
       const start = () => {
         document.body.style.overflow = "";
-        lenis.start();
+        lenis?.start();
         ScrollTrigger.refresh();
       };
-      if (seen) {
+      if (seen || !isDesktopFine) {
         gsap.set(all(".ld-load"), { display: "none" });
         start();
         intro.play();
@@ -264,19 +270,21 @@ function Landing() {
       };
       ScrollTrigger.create({ start: 0, end: "max", onUpdate: syncRail, onRefresh: syncRail });
 
-      /* ---- Idle life: tiles bob, the figure floats, limbs sway, clouds drift ---- */
-      all(".ld-tile-in").forEach((t) => {
-        gsap.to(t, { y: "random(-16,16)", x: "random(-7,7)", rotation: "random(-4,4)", duration: "random(2.4,4.2)", ease: "sine.inOut", yoyo: true, repeat: -1, delay: "random(0,2)" });
-      });
-      gsap.to(all(".ld-actor-in"), { y: -14, rotation: 1.4, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1 });
-      gsap.to(all(".sk-sway-armL"), { rotation: 6, svgOrigin: "110 132", duration: 2.1, ease: "sine.inOut", yoyo: true, repeat: -1 });
-      gsap.to(all(".sk-sway-armR"), { rotation: -6, svgOrigin: "190 132", duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
-      gsap.to(all(".sk-sway-legL"), { rotation: 3, svgOrigin: "128 240", duration: 2.6, ease: "sine.inOut", yoyo: true, repeat: -1 });
-      gsap.to(all(".sk-sway-legR"), { rotation: -3, svgOrigin: "172 240", duration: 2.9, ease: "sine.inOut", yoyo: true, repeat: -1 });
-      all(".ld-cloud").forEach((c) => {
-        gsap.to(c, { x: "random(-30,30)", duration: "random(7,12)", ease: "sine.inOut", yoyo: true, repeat: -1 });
-      });
-      gsap.to(all(".ld-star"), { opacity: "random(0.15,0.9)", duration: "random(1.2,3.2)", ease: "sine.inOut", yoyo: true, repeat: -1, stagger: { each: 0.05, from: "random" } });
+      /* ---- Idle life (desktop only so mobile touch scroll stays 60fps & battery-friendly) ---- */
+      if (isDesktopFine) {
+        all(".ld-tile-in").forEach((t) => {
+          gsap.to(t, { y: "random(-16,16)", x: "random(-7,7)", rotation: "random(-4,4)", duration: "random(2.4,4.2)", ease: "sine.inOut", yoyo: true, repeat: -1, delay: "random(0,2)" });
+        });
+        gsap.to(all(".ld-actor-in"), { y: -14, rotation: 1.4, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1 });
+        gsap.to(all(".sk-sway-armL"), { rotation: 6, svgOrigin: "110 132", duration: 2.1, ease: "sine.inOut", yoyo: true, repeat: -1 });
+        gsap.to(all(".sk-sway-armR"), { rotation: -6, svgOrigin: "190 132", duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
+        gsap.to(all(".sk-sway-legL"), { rotation: 3, svgOrigin: "128 240", duration: 2.6, ease: "sine.inOut", yoyo: true, repeat: -1 });
+        gsap.to(all(".sk-sway-legR"), { rotation: -3, svgOrigin: "172 240", duration: 2.9, ease: "sine.inOut", yoyo: true, repeat: -1 });
+        all(".ld-cloud").forEach((c) => {
+          gsap.to(c, { x: "random(-30,30)", duration: "random(7,12)", ease: "sine.inOut", yoyo: true, repeat: -1 });
+        });
+        gsap.to(all(".ld-star"), { opacity: "random(0.15,0.9)", duration: "random(1.2,3.2)", ease: "sine.inOut", yoyo: true, repeat: -1, stagger: { each: 0.05, from: "random" } });
+      }
 
       /* ---- Ticker rows: opposite directions, faster while scrolling ---- */
       const tweens = all(".ld-tick-track").map((r, i) =>
@@ -400,8 +408,9 @@ function Landing() {
           .fromTo(all(".ld-welcome"), { autoAlpha: 0, y: 36, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out" }, 12.2)
           .to({}, { duration: 0.3 }, 13.4);
       };
-      mm.add("(min-width: 900px)", () => buildHero(true));
-      mm.add("(max-width: 899px)", () => buildHero(false));
+      if (isDesktopFine) {
+        mm.add("(min-width: 900px)", () => buildHero(true));
+      }
 
       /* ---- Pointer: depth parallax, magnetic buttons, centered spotlight + precision cursor ring ---- */
       mm.add("(pointer: fine)", () => {
@@ -494,34 +503,36 @@ function Landing() {
       });
 
       /* =====================================================================
-         II · CLARITY: three steps on a swaying phone
+         II · CLARITY: three steps on a swaying phone (desktop pinned only)
          ===================================================================== */
-      const steps = gsap.timeline({
-        defaults: { ease: "power2.inOut" },
-        scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=280%", pin: true, scrub: 0.55, anticipatePin: 1 },
-      });
-      gsap.set(all(".ld-step-copy:not(:first-child)"), { autoAlpha: 0, y: 50 });
-      gsap.set(all(".ld-scr-wrap:not(:first-child)"), { autoAlpha: 0, scale: 0.94 });
-      steps
-        .to(all(".ld-step-copy")[0], { autoAlpha: 0, y: -50 }, 1)
-        .to(all(".ld-scr-wrap")[0], { autoAlpha: 0, scale: 1.04 }, 1)
-        .to(all(".ld-step-copy")[1], { autoAlpha: 1, y: 0 }, 1.1)
-        .to(all(".ld-scr-wrap")[1], { autoAlpha: 1, scale: 1 }, 1.1)
-        .to(all(".ld-step-copy")[1], { autoAlpha: 0, y: -50 }, 2.2)
-        .to(all(".ld-scr-wrap")[1], { autoAlpha: 0, scale: 1.04 }, 2.2)
-        .to(all(".ld-step-copy")[2], { autoAlpha: 1, y: 0 }, 2.3)
-        .to(all(".ld-scr-wrap")[2], { autoAlpha: 1, scale: 1 }, 2.3)
-        .to(all(".ld-steps-phone"), { rotationY: -16, rotate: -4, duration: 1.6 }, 0)
-        .to(all(".ld-steps-phone"), { rotationY: 14, rotate: 3, duration: 1.7 }, 1.6)
-        .to(all(".ld-steps-glow"), { scale: 1.5, opacity: 0.9, duration: 3.3, ease: "none" }, 0)
-        .to(all(".ld-progress i"), { scaleX: 1, duration: 3.3, ease: "none" }, 0)
-        .to(all(".ld-dots b:nth-child(1)"), { opacity: 0.3 }, 1)
-        .to(all(".ld-dots b:nth-child(2)"), { opacity: 1 }, 1.1)
-        .to(all(".ld-dots b:nth-child(2)"), { opacity: 0.3 }, 2.2)
-        .to(all(".ld-dots b:nth-child(3)"), { opacity: 1 }, 2.3)
-        .to({}, { duration: 0.3 });
-      all(".ld-drift").forEach((d, i) => {
-        gsap.fromTo(d, { y: 120 + i * 30, autoAlpha: 0 }, { y: -140 - i * 50, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=340%", scrub: 0.6 } });
+      mm.add("(min-width: 900px) and (pointer: fine)", () => {
+        const steps = gsap.timeline({
+          defaults: { ease: "power2.inOut" },
+          scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=280%", pin: true, scrub: 0.55, anticipatePin: 1 },
+        });
+        gsap.set(all(".ld-step-copy:not(:first-child)"), { autoAlpha: 0, y: 50 });
+        gsap.set(all(".ld-scr-wrap:not(:first-child)"), { autoAlpha: 0, scale: 0.94 });
+        steps
+          .to(all(".ld-step-copy")[0], { autoAlpha: 0, y: -50 }, 1)
+          .to(all(".ld-scr-wrap")[0], { autoAlpha: 0, scale: 1.04 }, 1)
+          .to(all(".ld-step-copy")[1], { autoAlpha: 1, y: 0 }, 1.1)
+          .to(all(".ld-scr-wrap")[1], { autoAlpha: 1, scale: 1 }, 1.1)
+          .to(all(".ld-step-copy")[1], { autoAlpha: 0, y: -50 }, 2.2)
+          .to(all(".ld-scr-wrap")[1], { autoAlpha: 0, scale: 1.04 }, 2.2)
+          .to(all(".ld-step-copy")[2], { autoAlpha: 1, y: 0 }, 2.3)
+          .to(all(".ld-scr-wrap")[2], { autoAlpha: 1, scale: 1 }, 2.3)
+          .to(all(".ld-steps-phone"), { rotationY: -16, rotate: -4, duration: 1.6 }, 0)
+          .to(all(".ld-steps-phone"), { rotationY: 14, rotate: 3, duration: 1.7 }, 1.6)
+          .to(all(".ld-steps-glow"), { scale: 1.5, opacity: 0.9, duration: 3.3, ease: "none" }, 0)
+          .to(all(".ld-progress i"), { scaleX: 1, duration: 3.3, ease: "none" }, 0)
+          .to(all(".ld-dots b:nth-child(1)"), { opacity: 0.3 }, 1)
+          .to(all(".ld-dots b:nth-child(2)"), { opacity: 1 }, 1.1)
+          .to(all(".ld-dots b:nth-child(2)"), { opacity: 0.3 }, 2.2)
+          .to(all(".ld-dots b:nth-child(3)"), { opacity: 1 }, 2.3)
+          .to({}, { duration: 0.3 });
+        all(".ld-drift").forEach((d, i) => {
+          gsap.fromTo(d, { y: 120 + i * 30, autoAlpha: 0 }, { y: -140 - i * 50, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=280%", scrub: 0.6 } });
+        });
       });
 
       /* ---- Statement: words light up as you read ---- */
@@ -593,8 +604,10 @@ function Landing() {
     return () => {
       mm?.revert();
       ctx.revert();
-      gsap.ticker.remove(tick);
-      lenis.destroy();
+      if (lenis) {
+        gsap.ticker.remove(tick);
+        lenis.destroy();
+      }
       lenisRef.current = null;
       document.body.style.overflow = "";
     };

@@ -2948,6 +2948,20 @@
     gap: 8px;
   }
 
+  .hm-tile-sym {
+    font-size: 9.5px;
+  }
+
+  .hm-tile-pct,
+  .hm-tile-px {
+    font-size: 9px;
+  }
+
+  .tile-head,
+  .tile-open {
+    min-width: 0;
+  }
+
   .tile-mid {
     flex-wrap: wrap;
     align-items: center;
