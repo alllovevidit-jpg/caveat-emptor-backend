@@ -11,14 +11,28 @@ const INDEX_YAHOO_MAP: Record<string, string> = {
   INDIAVIX: "^INDIAVIX",
 };
 
+const SAFE_SYMBOL_RE = /^[A-Z0-9^._&-]{1,24}$/;
+
 export default async function handler(
-  req: { query?: { symbol?: string | string[] } },
+  req: { method?: string; query?: { symbol?: string | string[] } },
   res: {
     setHeader: (name: string, value: string) => void;
     status: (code: number) => { json: (body: unknown) => void };
   },
 ) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+
+  if (req.method && req.method !== "GET" && req.method !== "HEAD") {
+    res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+
   const raw = typeof req.query?.symbol === "string" ? req.query.symbol.trim().toUpperCase() : "SENSEX";
+  if (!SAFE_SYMBOL_RE.test(raw)) {
+    res.status(400).json({ error: "Invalid symbol" });
+    return;
+  }
   const clean = raw.replace(/\.(NS|BO)$/i, "");
   const yahooSym = INDEX_YAHOO_MAP[clean] ?? (raw.includes(".") || raw.startsWith("^") ? raw : `${clean}.NS`);
   const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(yahooSym)}?interval=1d&range=1y`;

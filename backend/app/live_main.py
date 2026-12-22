@@ -49,6 +49,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
 try:  # works as a package (uvicorn app.live_main:app) and as a plain script folder
     from .analytics import HistoryFetcher
@@ -1608,8 +1609,38 @@ async def lifespan(_: FastAPI):
                 pass
 
 
-app = FastAPI(title="Caveat Emptor", lifespan=lifespan)
-app.add_middleware(CORSMiddleware, allow_origins=CORS_ORIGINS, allow_methods=["*"], allow_headers=["*"])
+_HIDE_DOCS = bool(API_KEY) or os.getenv("ENVIRONMENT", "").lower() == "production"
+app = FastAPI(
+    title="Caveat Emptor",
+    lifespan=lifespan,
+    docs_url=None if _HIDE_DOCS else "/docs",
+    redoc_url=None if _HIDE_DOCS else "/redoc",
+    openapi_url=None if _HIDE_DOCS else "/openapi.json",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["GET", "OPTIONS"],
+    allow_headers=["X-API-Key", "Content-Type", "Accept"],
+)
+
+
+@app.middleware("http")
+async def security_headers_middleware(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    response = await call_next(request)
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+    response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+    if request.url.path.startswith("/diagnostics") or request.url.path.startswith("/api/v1/health"):
+        response.headers.setdefault("Cache-Control", "no-store")
+    return response
+
+
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(_request: Request, exc: Exception) -> JSONResponse:
+    log.error("Unhandled exception: %s", exc)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
 def _pipeline_health_payload() -> Dict[str, Any]:
@@ -1688,7 +1719,8 @@ def _pipeline_health_payload() -> Dict[str, Any]:
 
 
 @app.get("/health")
-async def health(response: Response) -> Dict[str, Any]:
+async def health(request: Request, response: Response) -> Dict[str, Any]:
+    limiter.check(_client_id(request), "health", 180)
     payload = _pipeline_health_payload()
     if payload["pipeline_status"] == "unhealthy":
         response.status_code = 503
@@ -1696,14 +1728,16 @@ async def health(response: Response) -> Dict[str, Any]:
 
 
 @app.get("/api/v1/market/status")
-async def market_status() -> Dict[str, Any]:
+async def market_status(request: Request) -> Dict[str, Any]:
     """Detailed market-data pipeline status and freshness diagnostics."""
+    limiter.check(_client_id(request), "status", 180)
     return _pipeline_health_payload()
 
 
 @app.get("/api/v1/health/data")
-async def data_health() -> Dict[str, Any]:
+async def data_health(request: Request) -> Dict[str, Any]:
     """Per-provider health metrics: state (ok|degraded|blocked), last success, error code, request counts, coverage."""
+    limiter.check(_client_id(request), "health_data", 120)
     fyers_state = (
         "blocked"
         if hub.fyers_token_rejected
@@ -1904,12 +1938,24 @@ async def market_socket(ws: WebSocket) -> None:
             await ws.send_text(json.dumps({"type": "snapshot", "seq": hub.seq, "data": hub.latest}, separators=(",", ":")))
         if hub.analytics:
             await ws.send_text(json.dumps({"type": "analytics", "data": hub.analytics}, separators=(",", ":")))
+        ws_msg_times: List[float] = []
         while True:
             raw = await ws.receive_text()
+            if len(raw) > 16_384:
+                await ws.close(code=1009)
+                return
+            now_ws = time.time()
+            ws_msg_times = [t for t in ws_msg_times if now_ws - t < 10.0]
+            if len(ws_msg_times) >= 40:
+                await ws.close(code=1008)
+                return
+            ws_msg_times.append(now_ws)
             missed_pongs = 0
             try:
                 msg = json.loads(raw)
             except json.JSONDecodeError:
+                continue
+            if not isinstance(msg, dict):
                 continue
             action = msg.get("action")
             if action == "pong":
@@ -1921,7 +1967,7 @@ async def market_socket(ws: WebSocket) -> None:
                 hub.refresh_quote_freshness()
                 req_syms = msg.get("symbols")
                 if isinstance(req_syms, list) and req_syms:
-                    wanted = {str(s).upper() for s in req_syms}
+                    wanted = {str(s).upper()[:24] for s in req_syms[:600] if isinstance(s, str) and len(s) <= 24}
                     snap = {k: v for k, v in hub.latest.items() if k in wanted}
                 else:
                     snap = hub.latest

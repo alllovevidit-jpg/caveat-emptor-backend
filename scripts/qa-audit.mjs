@@ -148,7 +148,7 @@ try {
 
   // Interactive smoke checks at 1440px
   await cdp.send("Emulation.setDeviceMetricsOverride", { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-  await cdp.send("Page.navigate", { url: `${BASE_URL}/` });
+  await cdp.send("Page.navigate", { url: `${BASE_URL}/markets` });
   await new Promise((r) => setTimeout(r, 900));
   await cdp.send("Runtime.evaluate", {
     expression: `Array.from(document.querySelectorAll(".t-top-links button")).find((b) => b.textContent?.includes("Markets"))?.click()`,

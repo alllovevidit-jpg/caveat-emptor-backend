@@ -35,7 +35,7 @@
 .ld-load-n { font-family: "Sora", sans-serif; font-weight: 700; font-size: clamp(64px, 14vw, 180px); line-height: 0.85; letter-spacing: -0.05em; font-variant-numeric: tabular-nums; }
 
 /* ---------- Header ---------- */
-.ld-header { position: fixed; z-index: 100; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px var(--ld-pad); background: linear-gradient(to bottom, rgba(7, 11, 18, 0.85), rgba(7, 11, 18, 0)); backdrop-filter: blur(6px); }
+.ld-header { position: fixed; z-index: 100; top: 0; left: 0; right: 0; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 16px var(--ld-pad); background: linear-gradient(to bottom, rgba(7, 11, 18, 0.96), rgba(7, 11, 18, 0.72) 70%, rgba(7, 11, 18, 0)); }
 .ld-brand { display: inline-flex; align-items: center; gap: 10px; font-family: "Sora", sans-serif; font-weight: 700; font-size: 18px; letter-spacing: -0.02em; }
 .ld-nav { display: flex; gap: 6px; padding: 6px; border-radius: 999px; background: rgba(13, 22, 35, 0.7); border: 1px solid var(--ld-line); }
 .ld-nav button { padding: 8px 16px; border-radius: 999px; font-size: 14px; color: var(--ld-muted); transition: color 0.2s, background 0.2s; }
@@ -323,12 +323,12 @@ html.lenis-stopped { overflow: hidden; }
 .ld-rail { position: fixed; right: 22px; top: 50%; translate: 0 -50%; z-index: 120; display: flex; flex-direction: column; gap: 12px; align-items: flex-end; }
 .ld-rail button { display: flex; align-items: center; gap: 10px; color: rgba(148, 167, 186, 0.75); font-size: 11px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; }
 .ld-rail button span { opacity: 0; transform: translateX(8px); transition: opacity 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); white-space: nowrap; }
-.ld-rail button i { font-style: italic; font-family: "Source Serif 4 Variable", Georgia, serif; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 1px solid var(--ld-line); background: rgba(7, 11, 18, 0.6); backdrop-filter: blur(8px); transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+.ld-rail button i { font-style: italic; font-family: "Source Serif 4 Variable", Georgia, serif; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; border: 1px solid var(--ld-line); background: rgba(7, 11, 18, 0.9); transition: background 0.3s, color 0.3s, box-shadow 0.3s, transform 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
 .ld-rail button:hover i { transform: scale(1.12); }
 .ld-rail button[data-active="1"] i { background: linear-gradient(135deg, #2dd4ff, #7be3ff); color: #04141c; border-color: transparent; box-shadow: 0 0 0 5px rgba(45, 212, 255, 0.14); }
 .ld-rail button[data-active="1"] span, .ld-rail:hover span { opacity: 1; transform: none; color: var(--ld-ink); }
 
-.ld-skip-intro { position: absolute; z-index: 7; right: var(--ld-pad); bottom: 3.2vh; padding: 10px 18px; border-radius: 99px; border: 1px solid var(--ld-line); background: rgba(13, 22, 35, 0.6); backdrop-filter: blur(10px); color: var(--ld-muted); font-size: 13px; font-weight: 500; transition: color 0.2s, border-color 0.2s, background 0.2s; }
+.ld-skip-intro { position: absolute; z-index: 7; right: var(--ld-pad); bottom: 3.2vh; padding: 10px 18px; border-radius: 99px; border: 1px solid var(--ld-line); background: rgba(13, 22, 35, 0.92); color: var(--ld-muted); font-size: 13px; font-weight: 500; transition: color 0.2s, border-color 0.2s, background 0.2s; }
 .ld-skip-intro i { font-style: normal; margin-left: 6px; display: inline-block; transition: transform 0.3s; }
 .ld-skip-intro:hover { color: var(--ld-ink); border-color: rgba(45, 212, 255, 0.5); background: rgba(45, 212, 255, 0.08); }
 .ld-skip-intro:hover i { transform: translateY(3px); }

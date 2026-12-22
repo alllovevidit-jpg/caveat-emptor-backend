@@ -183,20 +183,34 @@ async function fetchOne(key: string): Promise<NormalizedQuote | null> {
   }
 }
 
+const SAFE_SYMBOL_RE = /^[A-Z0-9^._=&-]{1,24}$/;
+
 export default async function handler(
-  req: { query?: { symbols?: string | string[]; group?: string | string[] } },
+  req: { method?: string; query?: { symbols?: string | string[]; group?: string | string[] } },
   res: {
     setHeader: (name: string, value: string) => void;
     status: (code: number) => { json: (body: unknown) => void };
   },
 ) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+
+  if (req.method && req.method !== "GET" && req.method !== "HEAD") {
+    res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
+
   const group = typeof req.query?.group === "string" ? req.query.group.trim().toLowerCase() : "";
   const raw = req.query?.symbols;
   const requested =
     group === "commodities"
       ? COMMODITY_SYMBOLS
       : typeof raw === "string" && raw.trim()
-        ? raw.split(",").map((s) => s.trim()).filter(Boolean).slice(0, 40)
+        ? raw
+            .split(",")
+            .map((s) => s.trim().toUpperCase())
+            .filter((s) => SAFE_SYMBOL_RE.test(s))
+            .slice(0, 40)
         : DEFAULT_SYMBOLS;
 
   const settled = await Promise.allSettled(requested.map((sym) => fetchOne(sym)));

@@ -39,7 +39,7 @@ function parseRssItems(xml: string, limit = 18): NewsEntry[] {
     const url = decodeXml(rawLink);
     const parsedTs = rawPub ? Math.floor(Date.parse(rawPub) / 1000) : 0;
     const publishedAt = Number.isFinite(parsedTs) && parsedTs > 0 ? parsedTs : Math.floor(Date.now() / 1000);
-    if (title && url.startsWith("http")) {
+    if (title && /^https?:\/\//i.test(url)) {
       items.push({ title, source: source || "Google News", publishedAt, url });
     }
     if (items.length >= limit) break;
@@ -48,12 +48,19 @@ function parseRssItems(xml: string, limit = 18): NewsEntry[] {
 }
 
 export default async function handler(
-  _req: unknown,
+  req: { method?: string },
   res: {
     setHeader: (name: string, value: string) => void;
     status: (code: number) => { json: (body: unknown) => void };
   },
 ) {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("Referrer-Policy", "no-referrer");
+
+  if (req.method && req.method !== "GET" && req.method !== "HEAD") {
+    res.status(405).json({ error: "Method not allowed" });
+    return;
+  }
   const rssUrl =
     "https://news.google.com/rss/search?q=NSE+OR+Nifty+OR+Sensex+India+stock+market&hl=en-IN&gl=IN&ceid=IN:en";
   const ctrl = new AbortController();
