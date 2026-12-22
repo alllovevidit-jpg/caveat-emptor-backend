@@ -133,6 +133,10 @@ function ScreenDesk() {
     <div className="ld-scr ld-scr-desk">
       <div className="ld-scr-h"><b>Your desk</b><i className="ld-count">0/{TILES.length}</i></div>
       <div className="ld-meter"><u /></div>
+      <div className="ld-verdict" style={{ padding: "6px 10px" }}>
+        <small>NIFTY 500 · NSE EOD + Live</small>
+        <strong>500 equities · 0 trackers</strong>
+      </div>
       {TILES.map((t) => (
         <div className="ld-row" key={t.id}>
           <i aria-hidden="true">✓</i>
@@ -351,8 +355,8 @@ function Landing() {
       const phone = all(".ld-hphone")[0];
       const tiles = all(".ld-tile");
       const rows = all(".ld-row");
-      gsap.set(rows, { opacity: 0.2, x: 12 });
-      gsap.set(rows.map((r) => r.querySelector("i")), { scale: 0 });
+      gsap.set(rows, { opacity: 0.68, x: 4 });
+      gsap.set(rows.map((r) => r.querySelector("i")), { scale: 0.45 });
       const arrival = TILES.map((_, i) => 3 + i * 0.26 + 0.7);
 
       const buildHero = (desktop: boolean) => {
@@ -697,6 +701,7 @@ function Landing() {
       ease: "power2.in",
       onComplete: () => {
         try { sessionStorage.setItem("cx.portal", "1"); } catch { /* storage blocked */ }
+        window.scrollTo(0, 0);
         navigate("/desk");
       },
     });

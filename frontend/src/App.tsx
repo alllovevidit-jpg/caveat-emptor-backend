@@ -320,10 +320,11 @@ function CaveatEmptorApp() {
   }, []);
 
   const pendingAnchorRef = useRef<string | null>(null);
-  const prevPathRef = useRef<string>(location.pathname);
+  const prevPathRef = useRef<string | null>(null);
 
   useEffect(() => {
     const anchor = routeInfo.anchor || pendingAnchorRef.current;
+    const isInitialMount = prevPathRef.current === null;
     const pathChanged = prevPathRef.current !== location.pathname;
     prevPathRef.current = location.pathname;
 
@@ -343,8 +344,9 @@ function CaveatEmptorApp() {
       return () => window.cancelAnimationFrame(raf);
     }
 
-    if (pathChanged) {
-      window.scrollTo({ top: 0, behavior: "auto" });
+    if (pathChanged || isInitialMount) {
+      window.scrollTo({ top: 0, left: 0, behavior: "auto" });
+      document.documentElement.scrollTop = 0;
       let tries = 0;
       let raf = 0;
       const focusHeading = () => {
