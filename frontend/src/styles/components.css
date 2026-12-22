@@ -1368,8 +1368,9 @@
 }
 
 .tile-card:hover {
-  transform: translateY(-1px);
-  border-color: rgba(148, 163, 184, 0.34);
+  transform: translateY(-2px);
+  border-color: rgba(45, 212, 255, 0.45);
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14);
 }
 
 .tile-active {
