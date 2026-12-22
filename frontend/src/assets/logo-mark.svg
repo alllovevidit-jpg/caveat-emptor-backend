@@ -1,15 +1,19 @@
 <svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Caveat Emptor">
   <defs>
-    <linearGradient id="sd-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#12304a"/><stop offset="1" stop-color="#070b12"/>
+    <linearGradient id="ce-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#121c2c"/>
+      <stop offset="1" stop-color="#070b12"/>
     </linearGradient>
-    <linearGradient id="sd-line" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
-      <stop offset="0" stop-color="#2dd4ff"/><stop offset="1" stop-color="#3ddc97"/>
+    <linearGradient id="ce-plat" x1="14" y1="14" x2="42" y2="50" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#f4f5f7"/>
+      <stop offset="1" stop-color="#94a3b8"/>
+    </linearGradient>
+    <linearGradient id="ce-line" x1="28" y1="46" x2="50" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2dd4ff"/>
+      <stop offset="1" stop-color="#e3c567"/>
     </linearGradient>
   </defs>
-  <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)"/>
-  <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="#a4c1dd" stroke-opacity=".22" stroke-width="1.5"/>
-  <path d="M43 21 A15 15 0 1 0 43 43" fill="none" stroke="url(#sd-line)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="43" cy="21" r="7.5" fill="#3ddc97" fill-opacity=".18"/>
-  <circle cx="43" cy="21" r="4.2" fill="#3ddc97"/>
+  <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ce-bg)" stroke="rgba(255,255,255,0.16)" stroke-width="1.25"/>
+  <path d="M36 17 H22 L15 24 V40 L22 47 H36" fill="none" stroke="url(#ce-plat)" stroke-width="3.6" stroke-linecap="square" stroke-linejoin="miter"/>
+  <path d="M32 32 H49 M37 23 H49 M37 41 H49" fill="none" stroke="url(#ce-line)" stroke-width="3.6" stroke-linecap="square"/>
 </svg>

@@ -67,7 +67,22 @@ export function installEasterEggs() {
     }
   });
 
-  // 3. The desk waits for you
+  // 3. 5-click on the brand mark anywhere on the site
+  let brandClicks = 0;
+  let brandTimer = 0;
+  document.addEventListener("click", (e) => {
+    const target = e.target as HTMLElement | null;
+    if (!target?.closest(".brand, .ld-brand")) return;
+    brandClicks += 1;
+    window.clearTimeout(brandTimer);
+    brandTimer = window.setTimeout(() => { brandClicks = 0; }, 1600);
+    if (brandClicks >= 5) {
+      brandClicks = 0;
+      triggerFounderMode();
+    }
+  });
+
+  // 4. The desk waits for you
   let original = "";
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {

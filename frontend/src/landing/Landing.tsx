@@ -6,13 +6,11 @@ import Lenis from "lenis";
 import { Skydiver } from "./Skydiver";
 import { TILES, type Glyph } from "./tileData";
 import { TileGlyph } from "./TileGlyph";
-import FoundersStage from "./FoundersStage";
 import { CAPS, CHAPTERS, CTA, DECK, FAQ, FOOT, HERO, INDICES, PROOF, STATEMENT, STEPS } from "./copy";
 import "./landing.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const REPO_URL = "https://github.com/alllovevidit-jpg/caveat-emptor";
 const INDEX_NAMES = ["Nifty 50", "Bank Nifty", "Sensex", "Fin Nifty", "Midcap Select", "Nifty IT", "India VIX"];
 const INDEX_SHORT = ["N50", "BNF", "SNX", "FIN", "MID", "IT", "VIX"];
 const DRIFT: Glyph[] = ["gauge", "cross", "ring", "hist"];
@@ -52,16 +50,25 @@ function Words({ text, accent = false }: { text: string; accent?: boolean }): Re
 
 function Logo() {
   return (
-    <svg viewBox="0 0 64 64" width="30" height="30" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
       <defs>
-        <linearGradient id="ld-l" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
+        <linearGradient id="ld-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#121c2c" />
+          <stop offset="1" stopColor="#070b12" />
+        </linearGradient>
+        <linearGradient id="ld-plat" x1="14" y1="14" x2="42" y2="50" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#f4f5f7" />
+          <stop offset="1" stopColor="#94a3b8" />
+        </linearGradient>
+        <linearGradient id="ld-l" x1="28" y1="46" x2="50" y2="18" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#2dd4ff" />
-          <stop offset="1" stopColor="#3ddc97" />
+          <stop offset="1" stopColor="#e3c567" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="60" height="60" rx="16" fill="#0b1624" stroke="#a4c1dd" strokeOpacity=".25" strokeWidth="1.5" />
-      <path d="M43 21 A15 15 0 1 0 43 43" fill="none" stroke="url(#ld-l)" strokeWidth="5" strokeLinecap="round" />
-      <circle cx="43" cy="21" r="4.2" fill="#3ddc97" />
+      <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ld-bg)" stroke="rgba(255,255,255,0.16)" strokeWidth="1.25" />
+      {/* Architectural C-caliper + ascending precision bars */}
+      <path d="M36 17 H22 L15 24 V40 L22 47 H36" fill="none" stroke="url(#ld-plat)" strokeWidth="3.6" strokeLinecap="square" strokeLinejoin="miter" />
+      <path d="M32 32 H49 M37 23 H49 M37 41 H49" fill="none" stroke="url(#ld-l)" strokeWidth="3.6" strokeLinecap="square" />
     </svg>
   );
 }
@@ -166,7 +173,7 @@ function Landing() {
     }
 
     /* ---- Smooth scrolling, driven by GSAP's ticker so pins and scrubs stay in sync ---- */
-    const lenis = new Lenis({ duration: 1.25, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
+    const lenis = new Lenis({ duration: 0.95, wheelMultiplier: 1.0, smoothWheel: true, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) });
     lenisRef.current = lenis;
     lenis.on("scroll", ScrollTrigger.update);
     const tick = (time: number) => lenis.raf(time * 1000);
@@ -209,14 +216,14 @@ function Landing() {
         })
           .to(counter, {
             v: 100,
-            duration: 1.4,
-            ease: "power2.inOut",
+            duration: 0.45,
+            ease: "power2.out",
             onUpdate: () => {
               const n = all(".ld-load-n")[0];
               if (n) n.textContent = `${Math.round(counter.v)}%`;
             },
           })
-          .to(all(".ld-load"), { yPercent: -100, duration: 0.9, ease: "power4.inOut" })
+          .to(all(".ld-load"), { yPercent: -100, duration: 0.5, ease: "power4.inOut" })
           .add(() => { intro.play(); }, "-=0.35");
       }
 
@@ -303,7 +310,7 @@ function Landing() {
       const buildHero = (desktop: boolean) => {
         const tl = gsap.timeline({
           defaults: { ease: "none" },
-          scrollTrigger: { trigger: hero, start: "top top", end: "+=600%", pin: true, scrub: 1.1, anticipatePin: 1, invalidateOnRefresh: true },
+          scrollTrigger: { trigger: hero, start: "top top", end: "+=440%", pin: true, scrub: 0.45, anticipatePin: 1, invalidateOnRefresh: true },
         });
         const cx = (e: HTMLElement) => e.offsetLeft + e.offsetWidth / 2;
         const cy = (e: HTMLElement) => e.offsetTop + e.offsetHeight / 2;
@@ -364,7 +371,6 @@ function Landing() {
           .to(all(".ld-word"), { yPercent: -70, autoAlpha: 0, duration: 1.8, ease: "power2.in" }, 6.9)
           .to(all(".ld-haze"), { opacity: 1, duration: 3 }, 7.2)
           .to(all(".ld-vig"), { opacity: 0.45, duration: 2 }, 7.2)
-          .to(all(".ld-sky-base"), { filter: "hue-rotate(-12deg) brightness(1.25)", duration: 3 }, 7.2)
           .fromTo(all(".ld-cap-3"), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: "power2.out" }, 7.8);
 
         all(".ld-cloud").forEach((c) => {
@@ -397,44 +403,92 @@ function Landing() {
       mm.add("(min-width: 900px)", () => buildHero(true));
       mm.add("(max-width: 899px)", () => buildHero(false));
 
-      /* ---- Pointer: depth parallax, magnetic buttons, a soft light that follows you ---- */
+      /* ---- Pointer: depth parallax, magnetic buttons, centered spotlight + precision cursor ring ---- */
       mm.add("(pointer: fine)", () => {
         const pops = all(".ld-tile-pop");
-        const sets = pops.map((p, i) => ({ x: gsap.quickTo(p, "x", { duration: 0.9, ease: "power3" }), y: gsap.quickTo(p, "y", { duration: 0.9, ease: "power3" }), d: TILES[i].d }));
+        const sets = pops.map((p, i) => ({ x: gsap.quickTo(p, "x", { duration: 0.75, ease: "power3" }), y: gsap.quickTo(p, "y", { duration: 0.75, ease: "power3" }), d: TILES[i].d }));
         const ap = all(".ld-actor-pop")[0];
-        const ax = gsap.quickTo(ap, "x", { duration: 1, ease: "power3" });
-        const ay = gsap.quickTo(ap, "y", { duration: 1, ease: "power3" });
+        const ax = gsap.quickTo(ap, "x", { duration: 0.85, ease: "power3" });
+        const ay = gsap.quickTo(ap, "y", { duration: 0.85, ease: "power3" });
         const glow = all(".ld-glow")[0];
-        const gx = gsap.quickTo(glow, "x", { duration: 0.8, ease: "power3" });
-        const gy = gsap.quickTo(glow, "y", { duration: 0.8, ease: "power3" });
+        const ring = all(".ld-cursor-ring")[0];
+        if (glow) gsap.set(glow, { xPercent: -50, yPercent: -50 });
+        if (ring) gsap.set(ring, { xPercent: -50, yPercent: -50 });
+        const gx = glow ? gsap.quickTo(glow, "x", { duration: 0.55, ease: "power3" }) : null;
+        const gy = glow ? gsap.quickTo(glow, "y", { duration: 0.55, ease: "power3" }) : null;
+        const rx = ring ? gsap.quickTo(ring, "x", { duration: 0.22, ease: "power3" }) : null;
+        const ry = ring ? gsap.quickTo(ring, "y", { duration: 0.22, ease: "power3" }) : null;
+        let glowShown = false;
         const move = (e: PointerEvent) => {
           const nx = e.clientX / window.innerWidth - 0.5;
           const ny = e.clientY / window.innerHeight - 0.5;
-          sets.forEach((s) => { s.x(nx * -46 * s.d); s.y(ny * -34 * s.d); });
-          ax(nx * 22);
-          ay(ny * 14);
-          gx(e.clientX);
-          gy(e.clientY);
-          gsap.to(glow, { opacity: 1, duration: 0.6, overwrite: "auto" });
+          sets.forEach((s) => { s.x(nx * -38 * s.d); s.y(ny * -28 * s.d); });
+          ax(nx * 20);
+          ay(ny * 12);
+          gx?.(e.clientX);
+          gy?.(e.clientY);
+          rx?.(e.clientX);
+          ry?.(e.clientY);
+          if (!glowShown) {
+            glowShown = true;
+            if (glow) gsap.to(glow, { opacity: 0.85, duration: 0.4, overwrite: "auto" });
+            if (ring) gsap.to(ring, { opacity: 1, duration: 0.25, overwrite: "auto" });
+          }
         };
-        window.addEventListener("pointermove", move);
+        const leave = () => {
+          glowShown = false;
+          if (glow) gsap.to(glow, { opacity: 0, duration: 0.4, overwrite: "auto" });
+          if (ring) gsap.to(ring, { opacity: 0, duration: 0.25, overwrite: "auto" });
+        };
+        window.addEventListener("pointermove", move, { passive: true });
+        document.addEventListener("pointerleave", leave);
 
         const cleanups: Array<() => void> = [];
         all(".ld-btn").forEach((b) => {
-          const mx = gsap.quickTo(b, "x", { duration: 0.5, ease: "power3" });
-          const my = gsap.quickTo(b, "y", { duration: 0.5, ease: "power3" });
+          const mx = gsap.quickTo(b, "x", { duration: 0.38, ease: "power3" });
+          const my = gsap.quickTo(b, "y", { duration: 0.38, ease: "power3" });
           const onMove = (e: PointerEvent) => {
             const r = b.getBoundingClientRect();
-            mx((e.clientX - (r.left + r.width / 2)) * 0.28);
-            my((e.clientY - (r.top + r.height / 2)) * 0.4);
+            mx((e.clientX - (r.left + r.width / 2)) * 0.22);
+            my((e.clientY - (r.top + r.height / 2)) * 0.32);
           };
-          const onLeave = () => { mx(0); my(0); };
+          const onEnter = () => { if (ring) ring.classList.add("is-hover"); };
+          const onLeave = () => {
+            mx(0);
+            my(0);
+            if (ring) ring.classList.remove("is-hover");
+          };
           b.addEventListener("pointermove", onMove);
+          b.addEventListener("pointerenter", onEnter);
           b.addEventListener("pointerleave", onLeave);
-          cleanups.push(() => { b.removeEventListener("pointermove", onMove); b.removeEventListener("pointerleave", onLeave); });
+          cleanups.push(() => {
+            b.removeEventListener("pointermove", onMove);
+            b.removeEventListener("pointerenter", onEnter);
+            b.removeEventListener("pointerleave", onLeave);
+          });
+        });
+        all(".ld-tile-in, .ld-nav button, .ld-qa button, .ld-skip-intro, .ld-hero-pillars > div, .ld-dcard").forEach((elItem) => {
+          const onEnter = () => { if (ring) ring.classList.add("is-hover"); };
+          const onMoveItem = (e: PointerEvent) => {
+            const r = (elItem as HTMLElement).getBoundingClientRect();
+            const sx = (((e.clientX - r.left) / Math.max(1, r.width)) * 100).toFixed(1);
+            const sy = (((e.clientY - r.top) / Math.max(1, r.height)) * 100).toFixed(1);
+            (elItem as HTMLElement).style.setProperty("--sx", `${sx}%`);
+            (elItem as HTMLElement).style.setProperty("--sy", `${sy}%`);
+          };
+          const onLeave = () => { if (ring) ring.classList.remove("is-hover"); };
+          elItem.addEventListener("pointerenter", onEnter);
+          elItem.addEventListener("pointermove", onMoveItem as EventListener, { passive: true });
+          elItem.addEventListener("pointerleave", onLeave);
+          cleanups.push(() => {
+            elItem.removeEventListener("pointerenter", onEnter);
+            elItem.removeEventListener("pointermove", onMoveItem as EventListener);
+            elItem.removeEventListener("pointerleave", onLeave);
+          });
         });
         return () => {
           window.removeEventListener("pointermove", move);
+          document.removeEventListener("pointerleave", leave);
           cleanups.forEach((c) => c());
         };
       });
@@ -444,7 +498,7 @@ function Landing() {
          ===================================================================== */
       const steps = gsap.timeline({
         defaults: { ease: "power2.inOut" },
-        scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=340%", pin: true, scrub: 0.9, anticipatePin: 1 },
+        scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=280%", pin: true, scrub: 0.55, anticipatePin: 1 },
       });
       gsap.set(all(".ld-step-copy:not(:first-child)"), { autoAlpha: 0, y: 50 });
       gsap.set(all(".ld-scr-wrap:not(:first-child)"), { autoAlpha: 0, scale: 0.94 });
@@ -597,6 +651,7 @@ function Landing() {
       <a className="ld-skip" href="#ld-main">Skip to main content</a>
       <div className="ld-pbar" aria-hidden="true"><i /></div>
       <div className="ld-glow" aria-hidden="true" />
+      <div className="ld-cursor-ring" aria-hidden="true" />
       <div className="ld-portal" ref={portalRef} aria-hidden="true" />
 
       <div className="ld-load" role="status" aria-label="Loading">
@@ -617,7 +672,7 @@ function Landing() {
         <nav className={`ld-nav ${menu ? "is-open" : ""}`} aria-label="Primary">
           <button onClick={() => go("how")}>How it reads</button>
           <button onClick={() => go("inside")}>Craft</button>
-          <button onClick={() => go("founders")}>Founders</button>
+          <button onClick={() => go("proof")}>Proof</button>
           <button onClick={() => go("faq")}>Questions</button>
         </nav>
         <div className="ld-head-r">
@@ -658,7 +713,26 @@ function Landing() {
             <p>{HERO.sub}</p>
             <div className="ld-cta-row">
               <Link className="ld-btn" to="/desk" onClick={enter}>{HERO.cta}</Link>
-              <small>{HERO.note}</small>
+              <button type="button" className="ld-btn ld-btn-ghost ld-btn-sm" onClick={() => go("how")}>
+                See how it reads
+              </button>
+            </div>
+            <div className="ld-hero-pillars" aria-label="Core capabilities">
+              <div>
+                <strong className="num">500</strong>
+                <span>NIFTY Equities</span>
+                <small>Live breadth &amp; heatmap</small>
+              </div>
+              <div>
+                <strong className="num">1Y</strong>
+                <span>OHLCV + Signals</span>
+                <small>RSI, SMA, ATR &amp; MACD</small>
+              </div>
+              <div>
+                <strong className="num">0</strong>
+                <span>Trackers · Free</span>
+                <small>Browser-local paper risk</small>
+              </div>
             </div>
           </div>
 
@@ -805,10 +879,7 @@ function Landing() {
           <Link className="ld-btn ld-btn-ghost" to="/markets">{INDICES.cta}</Link>
         </section>
 
-        {/* ---------------- V · The founders ---------------- */}
-        <FoundersStage bleed />
-
-        {/* ---------------- VI · Questions ---------------- */}
+        {/* ---------------- V · Questions ---------------- */}
         <section className="ld-faq" id="faq">
           <div className="ld-faq-head">
             <h2 className="ld-split"><Split text={FAQ.title} /></h2>
@@ -862,7 +933,7 @@ function Landing() {
           <div>
             <h5>Project</h5>
             <Link to="/about#team">The founders</Link>
-            <a href={REPO_URL} target="_blank" rel="noreferrer">GitHub</a>
+            <Link to="/privacy">Privacy &amp; Terms</Link>
           </div>
         </div>
         <p className="ld-fine ld-disclaimer">{FOOT.disclaimer}</p>

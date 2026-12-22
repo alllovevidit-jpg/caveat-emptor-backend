@@ -19,20 +19,22 @@ export function BrandLogo({
       <span className="brand-mark-svg" aria-hidden="true">
         <svg viewBox="0 0 64 64" width={iconPx} height={iconPx} xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
-            <linearGradient id="sd-bg" x1="8" y1="4" x2="56" y2="60" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#12304a" />
+            <linearGradient id="ce-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#121c2c" />
               <stop offset="1" stopColor="#070b12" />
             </linearGradient>
-            <linearGradient id="sd-line" x1="14" y1="48" x2="50" y2="16" gradientUnits="userSpaceOnUse">
+            <linearGradient id="ce-plat" x1="14" y1="14" x2="42" y2="50" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#f4f5f7" />
+              <stop offset="1" stopColor="#94a3b8" />
+            </linearGradient>
+            <linearGradient id="ce-line" x1="28" y1="46" x2="50" y2="18" gradientUnits="userSpaceOnUse">
               <stop offset="0" stopColor="#2dd4ff" />
-              <stop offset="1" stopColor="#3ddc97" />
+              <stop offset="1" stopColor="#e3c567" />
             </linearGradient>
           </defs>
-          <rect x="2" y="2" width="60" height="60" rx="16" fill="url(#sd-bg)" />
-          <rect x="2.75" y="2.75" width="58.5" height="58.5" rx="15.25" fill="none" stroke="#a4c1dd" strokeOpacity=".22" strokeWidth="1.5" />
-          <path d="M43 21 A15 15 0 1 0 43 43" fill="none" stroke="url(#sd-line)" strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" />
-          <circle className="sd-node-pulse" cx="43" cy="21" r="7.5" fill="#3ddc97" fillOpacity=".18" />
-          <circle cx="43" cy="21" r="4.2" fill="#3ddc97" />
+          <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ce-bg)" stroke="rgba(255,255,255,0.16)" strokeWidth="1.25" />
+          <path d="M36 17 H22 L15 24 V40 L22 47 H36" fill="none" stroke="url(#ce-plat)" strokeWidth="3.6" strokeLinecap="square" strokeLinejoin="miter" />
+          <path d="M32 32 H49 M37 23 H49 M37 41 H49" fill="none" stroke="url(#ce-line)" strokeWidth="3.6" strokeLinecap="square" />
         </svg>
       </span>
       {!compact && (
@@ -189,35 +191,54 @@ export function OwnerCrest({ initials, variant = "primary" }: { initials: "VP" |
   return (
     <span className={`owner-crest owner-crest-${variant}`} aria-hidden="true">
       {initials === "VP" ? (
-        <svg viewBox="0 0 96 96" width="72" height="72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <svg viewBox="0 0 96 96" width="76" height="76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
           <defs>
-            <linearGradient id="vp-g" x1="0" y1="0" x2="96" y2="96" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#2dd4ff" />
-              <stop offset="1" stopColor="#7c5cff" />
-            </linearGradient>
-          </defs>
-          <circle cx="48" cy="48" r="44" fill="#0d1724" />
-          <circle cx="48" cy="48" r="44" fill="none" stroke="url(#vp-g)" strokeWidth="3" strokeLinecap="round" strokeDasharray="230 46" transform="rotate(-70 48 48)" />
-          <circle cx="48" cy="48" r="36" fill="none" stroke="#a4c1dd" strokeOpacity=".15" />
-          <circle cx="82" cy="26" r="4" fill="#7c5cff" />
-          <text x="48" y="58" textAnchor="middle" fontFamily="Sora, Inter Variable, system-ui, sans-serif" fontWeight="700" fontSize="30" letterSpacing="-1" fill="#eef4fa">
-            VP
-          </text>
-        </svg>
-      ) : (
-        <svg viewBox="0 0 96 96" width="72" height="72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-          <defs>
-            <linearGradient id="vt-g" x1="8" y1="4" x2="88" y2="92" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor="#3ddc97" />
+            <radialGradient id="vp-bg" cx="40%" cy="30%" r="70%">
+              <stop offset="0" stopColor="#1b3454" />
+              <stop offset="0.65" stopColor="#0a1220" />
+              <stop offset="1" stopColor="#05080f" />
+            </radialGradient>
+            <linearGradient id="vp-gold" x1="12" y1="8" x2="84" y2="88" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#f7e7a6" />
+              <stop offset="0.48" stopColor="#e3c567" />
               <stop offset="1" stopColor="#2dd4ff" />
             </linearGradient>
           </defs>
-          <path d="M48 4 L88 26 V70 L48 92 L8 70 V26 Z" fill="#0d1724" stroke="url(#vt-g)" strokeWidth="3" strokeLinejoin="round" />
-          <path d="M48 14 L79 31 V65 L48 82 L17 65 V31 Z" fill="none" stroke="#a4c1dd" strokeOpacity=".14" />
-          <path d="M48 4 V14 M88 26 L79 31 M88 70 L79 65 M48 92 V82 M8 70 L17 65 M8 26 L17 31" stroke="url(#vt-g)" strokeWidth="2" strokeLinecap="round" />
-          <text x="48" y="58" textAnchor="middle" fontFamily="Sora, Inter Variable, system-ui, sans-serif" fontWeight="700" fontSize="30" letterSpacing="-1" fill="#eef4fa">
-            VT
-          </text>
+          {/* Outer compass ring + cardinal ticks */}
+          <circle cx="48" cy="48" r="44" fill="url(#vp-bg)" stroke="url(#vp-gold)" strokeWidth="1.6" strokeOpacity=".55" />
+          <circle cx="48" cy="48" r="39" fill="none" stroke="url(#vp-gold)" strokeWidth="1" strokeDasharray="2 5" strokeOpacity=".4" />
+          {/* Inner architectural shield */}
+          <path d="M48 14 L77 25 V47 C77 65 63 76 48 83 C33 76 19 65 19 47 V25 Z" fill="#0c1626" fillOpacity=".9" stroke="url(#vp-gold)" strokeWidth="2" strokeLinejoin="round" />
+          <polygon points="48,7 52,11 48,15 44,11" fill="#e3c567" />
+          {/* Sculptural interlocked VP monogram */}
+          <path d="M28 35 L37.5 60 L47 35" fill="none" stroke="url(#vp-gold)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M52 60 V35 H62.5 a8 8 0 0 1 0 16 H52" fill="none" stroke="url(#vp-gold)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <line x1="33" y1="68" x2="63" y2="68" stroke="#2dd4ff" strokeWidth="1.4" strokeOpacity=".55" strokeLinecap="round" />
+        </svg>
+      ) : (
+        <svg viewBox="0 0 96 96" width="76" height="76" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <defs>
+            <radialGradient id="vt-bg" cx="40%" cy="30%" r="70%">
+              <stop offset="0" stopColor="#143242" />
+              <stop offset="0.65" stopColor="#0a131e" />
+              <stop offset="1" stopColor="#05080f" />
+            </radialGradient>
+            <linearGradient id="vt-gold" x1="10" y1="8" x2="86" y2="88" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#f7e7a6" />
+              <stop offset="0.48" stopColor="#e3c567" />
+              <stop offset="1" stopColor="#3ddc97" />
+            </linearGradient>
+          </defs>
+          {/* Chamfered octagonal outer frame */}
+          <path d="M30 4 H66 L92 30 V66 L66 92 H30 L4 66 V30 Z" fill="url(#vt-bg)" stroke="url(#vt-gold)" strokeWidth="1.8" strokeLinejoin="round" />
+          <path d="M33 11 H63 L85 33 V63 L63 85 H33 L11 63 V33 Z" fill="none" stroke="url(#vt-gold)" strokeWidth="1" strokeOpacity=".35" strokeLinejoin="round" />
+          {/* Inner diamond prism */}
+          <polygon points="48,14 78,48 48,82 18,48" fill="#0b1724" fillOpacity=".78" stroke="url(#vt-gold)" strokeWidth="1.6" strokeLinejoin="round" />
+          <polygon points="48,8 51.5,11.5 48,15 44.5,11.5" fill="#e3c567" />
+          {/* Sculptural VT monogram */}
+          <path d="M27 36 L36.5 60 L46 36" fill="none" stroke="url(#vt-gold)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M51 36 H69 M60 36 V60" fill="none" stroke="url(#vt-gold)" strokeWidth="4" strokeLinecap="round" strokeLinejoin="round" />
+          <circle cx="48" cy="70" r="2.2" fill="#3ddc97" />
         </svg>
       )}
     </span>

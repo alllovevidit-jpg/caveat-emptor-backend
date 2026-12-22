@@ -2351,7 +2351,7 @@
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
-  color: var(--accent);
+  color: var(--gold);
   margin-bottom: 8px;
 }
 
@@ -2594,9 +2594,9 @@
 }
 
 .team-pill-primary {
-  color: var(--accent);
-  background: var(--accent-soft);
-  border: 1px solid var(--border-accent);
+  color: var(--gold);
+  background: color-mix(in srgb, var(--gold) 14%, transparent);
+  border: 1px solid var(--border-gold);
 }
 
 .team-pill-secondary {

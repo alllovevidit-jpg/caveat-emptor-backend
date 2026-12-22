@@ -1,18 +1,18 @@
 :root {
   color-scheme: dark;
 
-  /* Calm Bloomberg Terminal Palette */
-  --bg: #080d14;
-  --surface-1: #0d1623;
-  --surface-2: #121f31;
-  --surface-3: #182940;
+  /* Private-Wealth Obsidian & Champagne Gold Terminal Palette */
+  --bg: #06090f;
+  --surface-1: #0c121c;
+  --surface-2: #121a28;
+  --surface-3: #172234;
   --line: rgba(164, 193, 221, 0.12);
   --line-strong: rgba(164, 193, 221, 0.21);
 
   /* Text Hierarchy (WCAG AA measured >= 4.5:1 on --bg, --surface-1, --surface-2) */
-  --ink: #eef4fa;
-  --muted: #94a7ba;
-  --faint: #8497ab;
+  --ink: #f4f5f7;
+  --muted: #94a3b8;
+  --faint: #8596ab;
   --tertiary: var(--faint);
 
   /* Compatibility aliases for existing component selectors */
@@ -22,17 +22,20 @@
   --surface-hover: var(--surface-3);
   --border: var(--line);
   --border-strong: var(--line-strong);
-  --border-accent: rgba(45, 212, 255, 0.36);
+  --border-accent: rgba(45, 212, 255, 0.38);
+  --border-gold: rgba(227, 197, 103, 0.34);
 
   --text: var(--ink);
   --text-strong: var(--ink);
   --text-soft: #cbd5e1;
   --subtle: var(--tertiary);
 
-  /* Cyan Accent & Semantic Market Colors */
+  /* Cyan, Champagne Gold & Semantic Market Colors */
   --accent: #2dd4ff;
   --accent-ink: #04141c;
   --accent-strong: #2dd4ff;
+  --gold: #e3c567;
+  --gold-soft: #f7e7a6;
   --accent-indigo: #7c5cff;
   --info: #7c5cff;
   --accent-soft: rgba(45, 212, 255, 0.12);
@@ -162,6 +165,9 @@
 
   --accent: #0369a1;
   --accent-strong: #0284c7;
+  --gold: #a16207;
+  --gold-soft: #fef3c7;
+  --border-gold: rgba(161, 98, 7, 0.32);
   --accent-indigo: #4f46e5;
   --accent-soft: rgba(3, 105, 161, 0.1);
 

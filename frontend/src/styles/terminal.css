@@ -2819,9 +2819,29 @@
     min-width: 0;
   }
 
+  .chart-stage,
   .wb-chart-card .chart-stage {
-    min-height: 300px;
-    height: 320px;
+    min-height: 260px;
+    height: clamp(260px, 44svh, 340px);
+  }
+
+  .t-workspace {
+    padding-inline: 12px;
+  }
+
+  .tm-table th,
+  .tm-table td,
+  .sd-movers-table th,
+  .sd-movers-table td {
+    padding: 8px 6px;
+    font-size: clamp(11.5px, 3.2vw, 13px);
+  }
+
+  .tm-table .col-num,
+  .sd-movers-table .col-num,
+  .lrow-price {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums lining-nums;
   }
 
   .wb-trade-btns {

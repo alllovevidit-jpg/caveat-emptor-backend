@@ -3,7 +3,7 @@
  * Facts (numbers, providers, limits) match the README; only the phrasing is editorial.
  */
 export const HERO = {
-  chip: "Caveat emptor. Let the buyer see.",
+  chip: "Caveat emptor. Let the buyer beware.",
   title: ["The market,", "with its receipts."],
   sub: "Caveat Emptor is a research desk for the thinking Indian investor. NIFTY 500 breadth, rule-based signals and paper risk, composed with provenance on every number.",
   cta: "Enter the desk",
@@ -21,9 +21,8 @@ export const CHAPTERS = [
   { id: "how", n: "II", label: "Clarity" },
   { id: "inside", n: "III", label: "Craft" },
   { id: "proof", n: "IV", label: "Proof" },
-  { id: "founders", n: "V", label: "Founders" },
-  { id: "faq", n: "VI", label: "Questions" },
-  { id: "begin", n: "VII", label: "Begin" },
+  { id: "faq", n: "V", label: "Questions" },
+  { id: "begin", n: "VI", label: "Begin" },
 ];
 
 export const STEPS = {
