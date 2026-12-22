@@ -14,7 +14,7 @@ export function PortalReveal() {
     const off = window.setTimeout(() => {
       setShow(false);
       try { sessionStorage.removeItem("cx.portal"); } catch { /* storage blocked */ }
-    }, 1100);
+    }, 500);
     return () => { window.clearTimeout(on); window.clearTimeout(off); };
   }, [pathname]);
 

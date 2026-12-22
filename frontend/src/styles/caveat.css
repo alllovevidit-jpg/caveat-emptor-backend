@@ -289,7 +289,7 @@ body::before {
 @media (prefers-reduced-motion: reduce) { .cx-rain { animation-duration: 0.01s !important; opacity: 0; } }
 
 /* ---------- Portal: the welcome page's iris, closing behind you as the desk opens ---------- */
-.cx-portal-reveal { position: fixed; inset: 0; z-index: 9000; pointer-events: none; background: radial-gradient(circle at 50% 55%, #0d2036 0%, #070b12 58%); animation: cx-iris-out 1s cubic-bezier(0.7, 0, 0.2, 1) both; }
+.cx-portal-reveal { position: fixed; inset: 0; z-index: 9000; pointer-events: none; background: radial-gradient(circle at 50% 55%, #0d2036 0%, #070b12 58%); animation: cx-iris-out 0.45s cubic-bezier(0.7, 0, 0.2, 1) both; }
 @keyframes cx-iris-out { from { clip-path: circle(150% at 50% 55%); } to { clip-path: circle(0% at 50% 55%); } }
 @media (prefers-reduced-motion: reduce) { .cx-portal-reveal { display: none; } }
 

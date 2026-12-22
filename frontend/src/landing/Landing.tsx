@@ -231,15 +231,15 @@ function Landing() {
         })
           .to(counter, {
             v: 100,
-            duration: 0.45,
+            duration: 0.25,
             ease: "power2.out",
             onUpdate: () => {
               const n = all(".ld-load-n")[0];
               if (n) n.textContent = `${Math.round(counter.v)}%`;
             },
           })
-          .to(all(".ld-load"), { yPercent: -100, duration: 0.5, ease: "power4.inOut" })
-          .add(() => { intro.play(); }, "-=0.35");
+          .to(all(".ld-load"), { yPercent: -100, duration: 0.32, ease: "power4.inOut" })
+          .add(() => { intro.play(); }, "-=0.25");
       }
 
       /* ---- Header hides on scroll down, returns on scroll up; a thread tracks progress ---- */
@@ -646,7 +646,22 @@ function Landing() {
       gsap.from(all(".ld-credits > *"), { y: 22, autoAlpha: 0, stagger: 0.25, duration: 1, ease: "power3.out", scrollTrigger: { trigger: ".ld-credits", start: "top 96%" } });
     }, el);
 
+    const prefetchDesk = () => {
+      void import("../components/OverviewWorkspace");
+      void fetch("/data/meta.json").catch(() => undefined);
+      void fetch("/data/snapshot.json").catch(() => undefined);
+    };
+    const idleWin = window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number };
+    const idleId = typeof idleWin.requestIdleCallback === "function"
+      ? idleWin.requestIdleCallback(prefetchDesk, { timeout: 1500 })
+      : window.setTimeout(prefetchDesk, 800);
+
     return () => {
+      if (typeof idleWin.requestIdleCallback === "function" && typeof (window as unknown as { cancelIdleCallback?: (id: number) => void }).cancelIdleCallback === "function") {
+        (window as unknown as { cancelIdleCallback: (id: number) => void }).cancelIdleCallback(idleId);
+      } else {
+        window.clearTimeout(idleId);
+      }
       mm?.revert();
       ctx.revert();
       if (lenis) {
@@ -679,8 +694,8 @@ function Landing() {
     lenisRef.current?.stop();
     gsap.fromTo(portal, { clipPath: `circle(0px at ${x}px ${y}px)`, autoAlpha: 1 }, {
       clipPath: `circle(${Math.ceil(r)}px at ${x}px ${y}px)`,
-      duration: 0.85,
-      ease: "power3.in",
+      duration: 0.32,
+      ease: "power2.in",
       onComplete: () => {
         try { sessionStorage.setItem("cx.portal", "1"); } catch { /* storage blocked */ }
         navigate("/desk");
