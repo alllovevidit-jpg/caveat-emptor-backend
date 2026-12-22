@@ -28,6 +28,14 @@ export function Skydiver({ className = "" }: { className?: string }) {
           <stop offset="0" stopColor="#4d70f5" />
           <stop offset="1" stopColor="#243a92" />
         </linearGradient>
+        <linearGradient id="sk-am-cyan" x1="134" y1="199" x2="150" y2="176" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#2dd4ff" />
+          <stop offset="1" stopColor="#f4f5f7" />
+        </linearGradient>
+        <linearGradient id="sk-am-gold" x1="148" y1="199" x2="167" y2="176" gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor="#e3c567" />
+          <stop offset="1" stopColor="#f7e7a6" />
+        </linearGradient>
       </defs>
 
       {/* legs (behind torso). Pivot at the hips. */}
@@ -53,9 +61,14 @@ export function Skydiver({ className = "" }: { className?: string }) {
       <path d="M122 118 L129 236 M178 118 L171 236" stroke={dark} strokeOpacity=".5" strokeWidth="7" strokeLinecap="round" />
       <rect x="112" y="226" width="76" height="13" rx="6" fill={dark} />
       <rect x="142" y="228" width="16" height="9" rx="3" fill="#2dd4ff" fillOpacity=".85" />
-      {/* the brand mark on the chest */}
-      <path d="M156 181 A11 11 0 1 0 156 197" fill="none" stroke="#2dd4ff" strokeWidth="4.5" strokeLinecap="round" />
-      <circle cx="156" cy="181" r="3.6" fill="#3ddc97" />
+      {/* bespoke interlocking AM mission-patch crest on the chest */}
+      <g>
+        <rect x="128" y="167" width="44" height="42" rx="11" fill="#091222" fillOpacity=".92" stroke="#e3c567" strokeOpacity=".55" strokeWidth="1.4" />
+        <path d="M134 198 L143.5 176.5 L150 192" fill="none" stroke="url(#sk-am-cyan)" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M138.5 191.5 H147.5" fill="none" stroke="#2dd4ff" strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M148 198 L152.5 177.5 L158.5 189.5 L164.5 177.5 L166.5 198" fill="none" stroke="url(#sk-am-gold)" strokeWidth="3.1" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="143.5" cy="176.5" r="2.3" fill="#3ddc97" />
+      </g>
 
       {/* arms. Pivot at the shoulders. */}
       <g className="sk-armL">
