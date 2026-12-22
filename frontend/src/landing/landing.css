@@ -472,20 +472,56 @@ html.lenis-stopped { overflow: hidden; }
 }
 @media (max-width: 899px) {
   .ld::after { display: none; }
-  .ld-hero { height: auto; min-height: 0; padding: 86px var(--ld-pad) 36px; display: flex; flex-direction: column; gap: 22px; overflow: visible; }
-  .ld-ticks, .ld-word, .ld-actor, .ld-hphone, .ld-cap, .ld-cloud, .ld-streak, .ld-skip-intro, .ld-scroll-cue { display: none; }
-  .ld-copy { position: relative; top: auto; left: auto; right: auto; max-width: none; width: 100%; gap: 12px; }
-  .ld-copy h1 { font-size: clamp(28px, 8vw, 38px); }
-  .ld-copy p { font-size: 14px; line-height: 1.5; max-width: none; }
-  .ld-hero-pillars { gap: 8px; margin-top: 4px; }
-  .ld-hero-pillars > div { padding: 10px; border-radius: 14px; }
-  .ld-hero-pillars strong { font-size: 16px; }
-  .ld-hero-pillars small { display: block; font-size: 10px; }
-  .ld-tiles { position: relative; inset: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; pointer-events: auto; }
-  .ld-tile { position: relative; left: auto; top: auto; width: 100%; --s: 100%; }
-  .ld-tile-in { width: 100%; aspect-ratio: 1.65 / 1; padding: 12px 14px; border-radius: 16px; }
-  .ld-tile-in b { font-size: 12.5px; }
-  .ld-tile-in small { font-size: 11px; }
+  .ld-hero {
+    height: 100svh;
+    min-height: 600px;
+    overflow: hidden;
+    --ax: 50%;
+    --ay: 75%;
+    --ah: 24vh;
+    --u: min(1vw, 1.35vh);
+  }
+  .ld-ticks { top: 62px; opacity: 0.65; }
+  .ld-word span { font-size: 15vw; }
+  .ld-copy {
+    top: 74px;
+    left: 16px;
+    right: 16px;
+    max-width: none;
+    gap: 8px;
+  }
+  .ld-copy h1 { font-size: clamp(25px, 6.8vw, 32px); }
+  .ld-copy p { font-size: 13px; line-height: 1.4; max-width: none; }
+  .ld-hero-pillars { gap: 6px; margin-top: 2px; }
+  .ld-hero-pillars > div { padding: 7px 8px; border-radius: 12px; }
+  .ld-hero-pillars strong { font-size: 13.5px; }
+  .ld-hero-pillars span { font-size: 10.5px; }
+  .ld-hero-pillars small { display: none; }
+  .ld-actor { --ah: 24vh; left: calc(var(--ax) - var(--ah) * 0.3488); top: calc(var(--ay) - var(--ah) / 2); }
+  .ld-tile {
+    --s: calc(var(--mw) * 0.88vw);
+    left: calc(var(--ax) + var(--mx) * 0.84vw - var(--s) / 2);
+    top: calc(var(--ay) + var(--my) * 0.52vh - var(--s) * 0.53);
+  }
+  .ld-tile-in { padding: 7px 8px; border-radius: 14px; }
+  .ld-tile-in b { font-size: 10.5px; }
+  .ld-tile-in small { display: none; }
+  .ld-hphone {
+    --pw: min(206px, 52vw);
+    left: calc(50% - var(--pw) / 2);
+    top: calc(58% - var(--pw) * 1.0278);
+  }
+  .ld-cap {
+    left: 16px;
+    right: 16px;
+    bottom: 64px;
+    max-width: none;
+    gap: 8px;
+  }
+  .ld-cap h2 { font-size: clamp(24px, 6.4vw, 32px); }
+  .ld-cap p { font-size: 13.5px; }
+  .ld-scroll-cue { bottom: 14px; }
+  .ld-skip-intro { right: 16px; bottom: 14px; padding: 8px 14px; font-size: 12px; }
   .ld-steps { margin-top: 0; min-height: 0; padding: 48px 0 32px; }
   .ld-step-stack { min-height: 0; display: flex; flex-direction: column; gap: 20px; }
   .ld-step-copy, .ld-step-stack .ld-step-copy:not(:first-child) { position: relative; }

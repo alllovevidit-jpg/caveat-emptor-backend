@@ -358,7 +358,7 @@ function Landing() {
       const buildHero = (desktop: boolean) => {
         const tl = gsap.timeline({
           defaults: { ease: "none" },
-          scrollTrigger: { trigger: hero, start: "top top", end: "+=440%", pin: true, scrub: 0.25, anticipatePin: 1, invalidateOnRefresh: true },
+          scrollTrigger: { trigger: hero, start: "top top", end: desktop ? "+=440%" : "+=340%", pin: true, scrub: desktop ? 0.25 : 0.2, anticipatePin: 1, invalidateOnRefresh: true },
         });
         const cx = (e: HTMLElement) => e.offsetLeft + e.offsetWidth / 2;
         const cy = (e: HTMLElement) => e.offsetTop + e.offsetHeight / 2;
@@ -383,7 +383,7 @@ function Landing() {
         tl.fromTo(phone, { y: () => window.innerHeight * 0.95, rotate: -9, scale: 0.88 }, { y: 0, rotate: -3, scale: 1, duration: 1.7, ease: "power3.out" }, 1.9)
           .to(actor, desktop
             ? { x: () => window.innerWidth * 0.05, y: () => -window.innerHeight * 0.02, scale: 0.92, duration: 2, ease: "power2.inOut" }
-            : { y: () => -window.innerHeight * 0.57, scale: 0.42, duration: 2, ease: "power2.inOut" }, 2.2);
+            : { y: () => -window.innerHeight * 0.34, scale: 0.54, duration: 2, ease: "power2.inOut" }, 2.2);
         tiles.forEach((t, i) => {
           const s = 3 + i * 0.26;
           tl.to(t, {
@@ -420,7 +420,7 @@ function Landing() {
           .to(all(".sk-legR"), { rotation: 8, svgOrigin: "172 240", duration: 1.2, ease: "power2.inOut" }, 7)
           .to(actor, desktop
             ? { rotate: 180, x: 0, scale: 1.28, duration: 1.8, ease: "power3.inOut" }
-            : { rotate: 180, y: () => -window.innerHeight * 0.03, scale: 0.8, duration: 1.8, ease: "power3.inOut" }, 7)
+            : { rotate: 180, y: () => -window.innerHeight * 0.14, scale: 0.92, duration: 1.8, ease: "power3.inOut" }, 7)
           .to(all(".ld-word"), { yPercent: -70, autoAlpha: 0, duration: 1.8, ease: "power2.in" }, 6.9)
           .to(all(".ld-haze"), { opacity: 1, duration: 3 }, 7.2)
           .to(all(".ld-vig"), { opacity: 0.45, duration: 2 }, 7.2)
@@ -453,9 +453,8 @@ function Landing() {
           .fromTo(all(".ld-welcome"), { autoAlpha: 0, y: 36, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out" }, 12.2)
           .to({}, { duration: 0.3 }, 13.4);
       };
-      if (isDesktopFine) {
-        mm.add("(min-width: 900px)", () => buildHero(true));
-      }
+      mm.add("(min-width: 900px)", () => buildHero(true));
+      mm.add("(max-width: 899px)", () => buildHero(false));
 
       /* ---- Pointer: depth parallax, magnetic buttons, centered spotlight + precision cursor ring ---- */
       mm.add("(pointer: fine)", () => {
