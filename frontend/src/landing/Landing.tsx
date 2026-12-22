@@ -145,8 +145,17 @@ function ScreenDesk() {
 function Phone({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
     <div className={`ld-phone ${className}`}>
-      <div className="ld-notch" />
-      <div className="ld-phone-in">{children}</div>
+      <div className="ld-notch"><span className="ld-notch-dot" aria-hidden="true" /></div>
+      <div className="ld-phone-in">
+        <div className="ld-statusbar" aria-hidden="true">
+          <span>9:41</span>
+          <span className="ld-sb-right">
+            <i className="ld-sb-sig" />
+            <i className="ld-sb-bat" />
+          </span>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
@@ -176,7 +185,7 @@ function Landing() {
 
     /* ---- Smooth scrolling only on desktop fine-pointer; mobile uses native 120Hz touch scroll ---- */
     const lenis = isDesktopFine
-      ? new Lenis({ duration: 0.95, wheelMultiplier: 1.0, smoothWheel: true, easing: (t: number) => Math.min(1, 1.001 - Math.pow(2, -10 * t)) })
+      ? new Lenis({ lerp: 0.16, wheelMultiplier: 1.05, smoothWheel: true })
       : null;
     lenisRef.current = lenis;
     const tick = (time: number) => lenis?.raf(time * 1000);
@@ -236,39 +245,61 @@ function Landing() {
       /* ---- Header hides on scroll down, returns on scroll up; a thread tracks progress ---- */
       const hdr = all(".ld-header")[0];
       const bar = all(".ld-pbar i")[0];
+      let hdrHidden = false;
       ScrollTrigger.create({
         start: 0,
         end: "max",
         onUpdate: (self) => {
-          gsap.to(hdr, { yPercent: self.direction === 1 && self.scroll() > 160 ? -110 : 0, duration: 0.35, ease: "power2.out", overwrite: true });
-          gsap.set(bar, { scaleX: self.progress });
+          const hide = self.direction === 1 && self.scroll() > 160;
+          if (hide !== hdrHidden) {
+            hdrHidden = hide;
+            gsap.to(hdr, { yPercent: hide ? -110 : 0, duration: 0.3, ease: "power2.out", overwrite: true });
+          }
+          if (bar) bar.style.transform = `scaleX(${self.progress})`;
         },
       });
 
-      /* ---- Chapter rail: always reflects where you are, even through pinned scenes ---- */
+      /* ---- Chapter rail: cached offsets to avoid per-frame layout thrashing ---- */
       const railBtns = all(".ld-rail button");
       const rail = all(".ld-rail")[0];
       const how = document.getElementById("how");
       gsap.set(rail, { autoAlpha: 0 });
       let activeId = "";
       let railShown = false;
-      const syncRail = () => {
-        let cur = CHAPTERS[0].id;
-        CHAPTERS.forEach((c) => {
+      let chapterTops: Array<{ id: string; top: number }> = [];
+      let howTop = Infinity;
+      const measureChapters = () => {
+        const sy = window.scrollY;
+        chapterTops = CHAPTERS.map((c) => {
           const t = document.getElementById(c.id);
-          if (t && t.getBoundingClientRect().top <= window.innerHeight * 0.5) cur = c.id;
+          return { id: c.id, top: t ? t.getBoundingClientRect().top + sy : Infinity };
         });
+        howTop = how ? how.getBoundingClientRect().top + sy : Infinity;
+      };
+      const syncRail = () => {
+        const sy = window.scrollY;
+        const threshold = sy + window.innerHeight * 0.5;
+        let cur = CHAPTERS[0].id;
+        for (let i = 0; i < chapterTops.length; i++) {
+          if (chapterTops[i].top <= threshold) cur = chapterTops[i].id;
+        }
         if (cur !== activeId) {
           activeId = cur;
           railBtns.forEach((b) => { b.dataset.active = b.dataset.id === cur ? "1" : "0"; });
         }
-        const show = !!how && how.getBoundingClientRect().top <= window.innerHeight * 0.85;
+        const show = sy + window.innerHeight * 0.85 >= howTop;
         if (show !== railShown) {
           railShown = show;
-          gsap.to(rail, { autoAlpha: show ? 1 : 0, duration: 0.5, overwrite: "auto" });
+          gsap.to(rail, { autoAlpha: show ? 1 : 0, duration: 0.4, overwrite: "auto" });
         }
       };
-      ScrollTrigger.create({ start: 0, end: "max", onUpdate: syncRail, onRefresh: syncRail });
+      measureChapters();
+      ScrollTrigger.create({
+        start: 0,
+        end: "max",
+        onUpdate: syncRail,
+        onRefresh: () => { measureChapters(); syncRail(); },
+      });
 
       /* ---- Idle life (desktop only so mobile touch scroll stays 60fps & battery-friendly) ---- */
       if (isDesktopFine) {
@@ -286,15 +317,24 @@ function Landing() {
         gsap.to(all(".ld-star"), { opacity: "random(0.15,0.9)", duration: "random(1.2,3.2)", ease: "sine.inOut", yoyo: true, repeat: -1, stagger: { each: 0.05, from: "random" } });
       }
 
-      /* ---- Ticker rows: opposite directions, faster while scrolling ---- */
+      /* ---- Ticker rows: opposite directions, faster while scrolling (throttled) ---- */
       const tweens = all(".ld-tick-track").map((r, i) =>
         gsap.fromTo(r, { xPercent: i % 2 ? -50 : 0 }, { xPercent: i % 2 ? 0 : -50, duration: 38, ease: "none", repeat: -1 })
       );
+      let lastBoost = 1;
+      let resetTimer: gsap.core.Tween | null = null;
       ScrollTrigger.create({
         onUpdate: (self) => {
-          const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 500, 5);
-          tweens.forEach((t) => gsap.to(t, { timeScale: boost, duration: 0.25, overwrite: true }));
-          gsap.to(tweens, { timeScale: 1, duration: 1, delay: 0.25, overwrite: "auto" });
+          const boost = 1 + Math.min(Math.abs(self.getVelocity()) / 600, 4);
+          if (Math.abs(boost - lastBoost) > 0.35) {
+            lastBoost = boost;
+            tweens.forEach((t) => t.timeScale(boost));
+          }
+          resetTimer?.kill();
+          resetTimer = gsap.delayedCall(0.2, () => {
+            lastBoost = 1;
+            tweens.forEach((t) => gsap.to(t, { timeScale: 1, duration: 0.8, overwrite: "auto" }));
+          });
         },
       });
 
@@ -318,7 +358,7 @@ function Landing() {
       const buildHero = (desktop: boolean) => {
         const tl = gsap.timeline({
           defaults: { ease: "none" },
-          scrollTrigger: { trigger: hero, start: "top top", end: "+=440%", pin: true, scrub: 0.45, anticipatePin: 1, invalidateOnRefresh: true },
+          scrollTrigger: { trigger: hero, start: "top top", end: "+=440%", pin: true, scrub: 0.25, anticipatePin: 1, invalidateOnRefresh: true },
         });
         const cx = (e: HTMLElement) => e.offsetLeft + e.offsetWidth / 2;
         const cy = (e: HTMLElement) => e.offsetTop + e.offsetHeight / 2;
@@ -359,12 +399,17 @@ function Landing() {
           tl.to(rows[i], { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }, s + 0.62)
             .to(rows[i].querySelector("i"), { scale: 1, duration: 0.3, ease: "back.out(2)" }, s + 0.68);
         });
+        let lastN = -1;
+        const countEl = all(".ld-count")[0];
+        const meterEl = all(".ld-meter u")[0] as HTMLElement | undefined;
         tl.eventCallback("onUpdate", () => {
           const t = tl.time();
           const n = arrival.filter((a) => t >= a).length;
-          const c = all(".ld-count")[0];
-          if (c) c.textContent = `${n}/${TILES.length}`;
-          gsap.set(all(".ld-meter u"), { scaleX: n / TILES.length });
+          if (n !== lastN) {
+            lastN = n;
+            if (countEl) countEl.textContent = `${n}/${TILES.length}`;
+            if (meterEl) meterEl.style.transform = `scaleX(${n / TILES.length})`;
+          }
         });
         tl.to(all(".ld-cap-2"), { autoAlpha: 0, y: -30, duration: 0.6, ease: "power2.in" }, 6.2);
 
@@ -508,7 +553,7 @@ function Landing() {
       mm.add("(min-width: 900px) and (pointer: fine)", () => {
         const steps = gsap.timeline({
           defaults: { ease: "power2.inOut" },
-          scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=280%", pin: true, scrub: 0.55, anticipatePin: 1 },
+          scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=280%", pin: true, scrub: 0.3, anticipatePin: 1 },
         });
         gsap.set(all(".ld-step-copy:not(:first-child)"), { autoAlpha: 0, y: 50 });
         gsap.set(all(".ld-scr-wrap:not(:first-child)"), { autoAlpha: 0, scale: 0.94 });
@@ -538,7 +583,7 @@ function Landing() {
       /* ---- Statement: words light up as you read ---- */
       gsap.fromTo(all(".ld-statement .ld-w"), { opacity: 0.12, y: 14 }, {
         opacity: 1, y: 0, stagger: 0.12, ease: "none",
-        scrollTrigger: { trigger: ".ld-statement", start: "top 72%", end: "bottom 58%", scrub: true },
+        scrollTrigger: { trigger: ".ld-statement", start: "top 72%", end: "bottom 58%", scrub: 0.35 },
       });
 
       /* =====================================================================
@@ -552,7 +597,7 @@ function Landing() {
         gsap.set(cards.slice(1).map((c) => c.querySelector(".ld-dcard-glyph")), { scale: 0.7, autoAlpha: 0, rotate: -10 });
         const tl = gsap.timeline({
           defaults: { ease: "none" },
-          scrollTrigger: { trigger: ".ld-deck", start: "top top", end: `+=${n * 85}%`, pin: true, scrub: 0.9, anticipatePin: 1 },
+          scrollTrigger: { trigger: ".ld-deck", start: "top top", end: `+=${n * 85}%`, pin: true, scrub: 0.4, anticipatePin: 1 },
         });
         cards.forEach((c, i) => {
           if (!i) return;
@@ -590,14 +635,14 @@ function Landing() {
       /* ---- VII · BEGIN: phones fan out, tiles rise ---- */
       gsap.fromTo(all(".ld-fan .ld-phone"), { y: 160, rotate: 0, x: 0, autoAlpha: 0.2 }, {
         y: (i: number) => Math.abs(i - 2) * 26, rotate: (i: number) => (i - 2) * 7, x: (i: number) => (i - 2) * 6, autoAlpha: 1, ease: "none", stagger: 0.03,
-        scrollTrigger: { trigger: ".ld-cta", start: "top 80%", end: "center 55%", scrub: true },
+        scrollTrigger: { trigger: ".ld-cta", start: "top 80%", end: "center 55%", scrub: 0.35 },
       });
       all(".ld-rise").forEach((r, i) => {
-        gsap.fromTo(r, { y: 120, autoAlpha: 0 }, { y: -160 - i * 30, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: ".ld-cta", start: "top 90%", end: "bottom 30%", scrub: 0.8 } });
+        gsap.fromTo(r, { y: 120, autoAlpha: 0 }, { y: -160 - i * 30, autoAlpha: 1, ease: "none", scrollTrigger: { trigger: ".ld-cta", start: "top 90%", end: "bottom 30%", scrub: 0.45 } });
       });
 
       /* ---- Footer: wordmark rises, then the end credits ---- */
-      gsap.from(all(".ld-foot-word"), { yPercent: 40, autoAlpha: 0, ease: "none", scrollTrigger: { trigger: ".ld-footer", start: "top 90%", end: "bottom bottom", scrub: true } });
+      gsap.from(all(".ld-foot-word"), { yPercent: 40, autoAlpha: 0, ease: "none", scrollTrigger: { trigger: ".ld-footer", start: "top 90%", end: "bottom bottom", scrub: 0.35 } });
       gsap.from(all(".ld-credits > *"), { y: 22, autoAlpha: 0, stagger: 0.25, duration: 1, ease: "power3.out", scrollTrigger: { trigger: ".ld-credits", start: "top 96%" } });
     }, el);
 

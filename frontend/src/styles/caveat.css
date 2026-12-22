@@ -91,7 +91,7 @@ body::before {
     0 8px 20px -8px rgba(0, 0, 0, 0.45);
 }
 .t-top-link { border-radius: var(--radius-pill); padding: 6px 11px; transition: background 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s, box-shadow 0.22s; }
-.t-top-link:hover { background: linear-gradient(180deg, rgba(255, 255, 255, 0.13), rgba(45, 212, 255, 0.06)); color: var(--text-strong); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24); }
+.t-top-link:hover { background: linear-gradient(180deg, rgba(227, 197, 103, 0.14), rgba(45, 212, 255, 0.05)); color: var(--gold); box-shadow: inset 0 1px 0 rgba(227, 197, 103, 0.32); }
 .t-top-link-on { background: linear-gradient(155deg, rgba(45, 212, 255, 0.2), rgba(227, 197, 103, 0.14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(227, 197, 103, 0.38); }
 
 /* Animated instrument glyphs inside Quick Terminal */
@@ -306,3 +306,42 @@ body::before {
   padding-right: 0.06em;
 }
 .fs-fallback { min-height: 520px; border-radius: var(--radius-xl); background: #070b12; }
+
+/* ---------- Site-wide signature gold text hover ---------- */
+@media (hover: hover) {
+  .t-mega-item:hover strong,
+  .t-more-menu a:hover,
+  .t-tape-btn:hover,
+  .btn-ghost:hover:not(:disabled),
+  .seg button:not(.seg-on):hover,
+  .site-foot a:hover,
+  .mtile:hover strong,
+  .ov-b-cell:hover strong,
+  .principle-card:hover h3,
+  .privacy-card:hover h3,
+  .hm-guide-card:hover h3,
+  .t-workspace table tbody tr:hover td:first-child,
+  .t-workspace table tbody tr:hover td:first-child a,
+  .sc-table tbody tr:hover .sc-sym,
+  .cx-qt-card:hover h3,
+  .about-links a:hover,
+  .team-links a:hover {
+    color: var(--gold);
+  }
+  .btn-ghost:hover:not(:disabled) {
+    border-color: var(--border-gold);
+  }
+  .t-mega-item strong,
+  .t-more-menu a,
+  .t-tape-btn,
+  .site-foot a,
+  .mtile strong,
+  .ov-b-cell strong,
+  .principle-card h3,
+  .privacy-card h3,
+  .hm-guide-card h3,
+  .t-workspace table tbody tr td:first-child,
+  .cx-qt-card h3 {
+    transition: color 0.22s ease;
+  }
+}
