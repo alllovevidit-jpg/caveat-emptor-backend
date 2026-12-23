@@ -561,11 +561,96 @@ ${all.map((it) => `    <item>
   fs.writeFileSync(path.join(DIST, "feed.xml"), rss, "utf8");
 }
 
+function toolPages() {
+  const p = "/tools/position-size-calculator/";
+  const title = `ATR Position Size Calculator (India, ₹) | ${BRAND}`;
+  const desc = "Free, instant ATR-based position size calculator for Indian stocks (NSE). Enter capital, risk %, entry price, and ATR(14) to compute share quantity, stop distance, and capital allocation.";
+  const faqs = [
+    ["How is ATR position size calculated?", "Risk Amount = Capital × Risk %. Stop Distance = ATR(14) × ATR Multiplier. Quantity = floor(Risk Amount ÷ Stop Distance)."],
+    ["Why use ATR instead of a fixed percentage stop?", "Average True Range adapts to each stock's actual daily volatility including overnight gaps—calm large-caps get larger share counts while volatile mid-caps get smaller ones."],
+    ["Is this calculator stored or sent to a server?", "No. Everything runs 100% locally in your browser with zero login and zero data uploaded."],
+    ["Is this investment advice?", "No. This is an educational risk-sizing tool only, not SEBI-registered investment advice."],
+  ];
+
+  const calcCss = `.ce-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:12px 0}.ce-field label{display:block;font-size:13px;color:var(--mut);margin-bottom:6px;font-weight:600}.ce-field input,.ce-field select{width:100%;padding:10px 12px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--fg);font:600 15px Inter,system-ui,sans-serif}.ce-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:16px}.ce-stat{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 14px}.ce-stat span{display:block;font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}.ce-stat strong{display:block;margin-top:4px;font-size:19px;color:var(--fg)}.ce-stat.primary strong{color:var(--acc);font-size:22px}`;
+
+  write("tools/position-size-calculator", layout({
+    title,
+    desc,
+    path: p,
+    jsonld: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          name: "ATR Position Size Calculator",
+          url: `${SITE}${p}`,
+          applicationCategory: "FinanceApplication",
+          operatingSystem: "Web",
+          inLanguage: "en-IN",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+          description: desc,
+        },
+        crumbs([["Home", "/"], ["Tools", "/tools/"], ["ATR Position Size Calculator", p]]),
+        {
+          "@type": "FAQPage",
+          mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+        },
+      ],
+    },
+    body: `<style>${calcCss}</style>
+<nav class="bc"><a href="/">Home</a> › <a href="/tools/">Tools</a> › ATR Position Size Calculator</nav>
+<h1>ATR Position Size Calculator (India, ₹)</h1>
+<p>Size any simulated NSE equity idea to a fixed percentage risk budget using <strong>Average True Range (ATR)</strong>. Runs 100% locally in your browser — no login, no ads, no data uploaded.</p>
+<div class="card">
+  <div class="ce-grid">
+    <div class="ce-field"><label for="calc-capital">Simulated Capital (₹)</label><input id="calc-capital" type="number" min="0" step="1000" value="500000"></div>
+    <div class="ce-field"><label for="calc-risk">Risk per Idea (%)</label><input id="calc-risk" type="number" min="0.1" max="10" step="0.1" value="1"></div>
+    <div class="ce-field"><label for="calc-entry">Entry Price (₹)</label><input id="calc-entry" type="number" min="0.05" step="0.05" value="1250"></div>
+    <div class="ce-field"><label for="calc-atr">ATR (14) in ₹</label><input id="calc-atr" type="number" min="0.05" step="0.05" value="35"></div>
+    <div class="ce-field"><label for="calc-mult">ATR Multiplier</label><input id="calc-mult" type="number" min="0.5" max="10" step="0.25" value="2"></div>
+    <div class="ce-field"><label for="calc-dir">Direction</label><select id="calc-dir"><option value="long">Long (Reference Stop Below)</option><option value="short">Short (Reference Stop Above)</option></select></div>
+  </div>
+  <div class="ce-out">
+    <div class="ce-stat primary"><span>Suggested Quantity</span><strong id="out-qty">—</strong></div>
+    <div class="ce-stat"><span>Position Value</span><strong id="out-value">—</strong></div>
+    <div class="ce-stat"><span>Reference Stop Price</span><strong id="out-stop">—</strong></div>
+    <div class="ce-stat"><span>Actual Risk at Stop</span><strong id="out-risk">—</strong></div>
+    <div class="ce-stat"><span>Stop Distance</span><strong id="out-dist">—</strong></div>
+    <div class="ce-stat"><span>2R Reference Level</span><strong id="out-r2">—</strong></div>
+  </div>
+</div>
+<h2>Formula</h2>
+<div class="card"><p><code>Quantity = floor((Capital × Risk %) ÷ (ATR × Multiplier))</code></p><p class="note">Note: Overnight gaps in NSE cash equities can fill below any theoretical stop price. Always factor statutory charges (STT, GST, stamp duty, brokerage) and slippage.</p></div>
+<h2>Frequently Asked Questions</h2>
+${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+<p style="margin-top:24px"><a class="cta" href="/portfolio">Open Browser-Local Paper Portfolio</a> <a href="/guides/atr-position-sizing-india/" style="margin-left:12px">Read the ATR Sizing Guide →</a></p>
+<script src="/tools/position-size-calculator.js" defer></script>`,
+  }));
+
+  write("tools", layout({
+    title: `Free Indian Market Research Tools | ${BRAND}`,
+    desc: "Free, browser-local tools for Indian retail investors including the ATR Position Size Calculator (₹) and NIFTY 500 breadth recaps.",
+    path: "/tools/",
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: `Free Research Tools | ${BRAND}`, url: `${SITE}/tools/` },
+    body: `<nav class="bc"><a href="/">Home</a> › Tools</nav>
+<h1>Free Indian Market Research Tools</h1>
+<p>Browser-local utilities built for disciplined, source-aware equity research. Zero login required.</p>
+<div class="card"><h2><a href="/tools/position-size-calculator/">ATR Position Size Calculator (₹)</a></h2><p>Volatility-adjusted share quantity, reference stop distance, and capital allocation using ATR(14).</p></div>
+<div class="card"><h2><a href="/portfolio">Paper Portfolio Risk Manager</a></h2><p>Track simulated paper holdings and trailing exits locally in your browser.</p></div>
+<div class="card"><h2><a href="/heatmap">NIFTY 500 Sector Heatmap</a></h2><p>Interactive treemap of all 500 constituents grouped by industry.</p></div>`,
+  }));
+
+  return ["/tools/", p];
+}
+
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
 stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
 const guideUrls = guidePages();
+const toolUrls = toolPages();
 const { urls: recapUrls, items: recapItems } = recapPages();
-writeRssFeed(recapItems, guideUrls);
+writeRssFeed(recapItems, [...guideUrls, ...toolUrls]);
 
 const urls = [
   "/",
@@ -581,6 +666,7 @@ const urls = [
   "/team",
   "/privacy",
   ...guideUrls,
+  ...toolUrls,
   ...recapUrls,
   "/stocks/",
   "/sectors/",
