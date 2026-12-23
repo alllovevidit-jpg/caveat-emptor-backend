@@ -16,6 +16,8 @@ Canonical URL: https://caveat-emptor-nse.vercel.app/
 - [Paper Portfolio](https://caveat-emptor-nse.vercel.app/portfolio): Browser-local simulated portfolio with ATR-based position sizing and trailing stops.
 - [All NIFTY 500 Stocks](https://caveat-emptor-nse.vercel.app/stocks/): Static profile pages for every NIFTY 500 constituent.
 - [Sectors](https://caveat-emptor-nse.vercel.app/sectors/): NIFTY 500 industry group breakdowns.
+- [Daily Recaps](https://caveat-emptor-nse.vercel.app/recaps/): Archived end-of-day NIFTY 500 breadth recaps and shareable breadth cards.
+- [RSS Feed](https://caveat-emptor-nse.vercel.app/feed.xml): Subscribe to daily breadth recaps and research guides.
 
 ## Research Guides
 

@@ -1,4 +1,4 @@
-name: Site Health, Data Freshness & Daily Recap
+name: Growth Agents — Insights, Content, Distribution & Health
 
 on:
   schedule:
@@ -10,7 +10,7 @@ permissions:
   contents: write
 
 jobs:
-  health-and-recap:
+  growth-agents:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -21,74 +21,36 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Check live site health & SEO endpoints
-        run: |
-          set -euo pipefail
-          SITE="https://caveat-emptor-nse.vercel.app"
-          for path in "/" "/robots.txt" "/sitemap.xml" "/data/meta.json" "/guides/"; do
-            code=$(curl -sS -o /dev/null -w "%{http_code}" -L "${SITE}${path}")
-            echo "${path} -> HTTP ${code}"
-            if [ "${code}" != "200" ]; then
-              echo "::error::${SITE}${path} returned HTTP ${code}"
-              exit 1
-            fi
-          done
-          url_count=$(curl -sSL "${SITE}/sitemap.xml" | grep -c "<loc>" || true)
-          echo "Sitemap URLs indexed: ${url_count}"
-          if [ "${url_count}" -lt 500 ]; then
-            echo "::error::Expected >= 500 sitemap URLs, got ${url_count}"
-            exit 1
-          fi
+      - name: Agent 1 — Market Data & Insight Agent
+        run: node scripts/agents/market_insights.mjs
 
-      - name: Inspect EOD data freshness
-        run: |
-          node -e '
-            const fs = require("fs");
-            const meta = JSON.parse(fs.readFileSync("frontend/public/data/meta.json", "utf8"));
-            console.log("EOD Meta:", JSON.stringify(meta));
-            if (!meta.asOf) {
-              console.error("Missing meta.asOf");
-              process.exit(1);
-            }
-          '
+      - name: Agent 2 — Content & Visual Card Agent
+        env:
+          SITE_URL: "https://caveat-emptor-nse.vercel.app"
+        run: node scripts/agents/content_generator.mjs
 
-      - name: Generate daily NIFTY 500 recap
-        run: node scripts/daily_recap.mjs
-
-      - name: Notify IndexNow (official search-engine freshness ping)
+      - name: Agent 4 — Distribution Agent (IndexNow, Telegram, Social Draft Queue)
         continue-on-error: true
-        run: |
-          curl -sS -X POST "https://api.indexnow.org/indexnow" \
-            -H "Content-Type: application/json; charset=utf-8" \
-            -d '{
-              "host": "caveat-emptor-nse.vercel.app",
-              "key": "c4v3at3mpt0rn5e2026indexnow8842",
-              "keyLocation": "https://caveat-emptor-nse.vercel.app/c4v3at3mpt0rn5e2026indexnow8842.txt",
-              "urlList": [
-                "https://caveat-emptor-nse.vercel.app/",
-                "https://caveat-emptor-nse.vercel.app/markets",
-                "https://caveat-emptor-nse.vercel.app/heatmap",
-                "https://caveat-emptor-nse.vercel.app/screener",
-                "https://caveat-emptor-nse.vercel.app/top-movers",
-                "https://caveat-emptor-nse.vercel.app/guides/",
-                "https://caveat-emptor-nse.vercel.app/guides/nifty-500-market-breadth/",
-                "https://caveat-emptor-nse.vercel.app/guides/indian-stock-backtest-costs-stt-gst/",
-                "https://caveat-emptor-nse.vercel.app/guides/atr-position-sizing-india/",
-                "https://caveat-emptor-nse.vercel.app/guides/nse-advance-decline-ratio/",
-                "https://caveat-emptor-nse.vercel.app/guides/bollinger-percent-b-guide/",
-                "https://caveat-emptor-nse.vercel.app/guides/chandelier-exit-atr-stops/"
-              ]
-            }'
-          echo ""
+        env:
+          SITE_URL: "https://caveat-emptor-nse.vercel.app"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: node scripts/agents/distribute.mjs
 
-      - name: Commit updated daily recap if changed
+      - name: Agent 5 — Health & SEO Feedback Agent
+        continue-on-error: true
+        env:
+          SITE_URL: "https://caveat-emptor-nse.vercel.app"
+        run: node scripts/agents/health_check.mjs
+
+      - name: Commit updated agent outputs (triggers Vercel rebuild for /recaps & /feed.xml)
         run: |
-          if git diff --quiet docs/daily-recap.md; then
-            echo "Daily recap unchanged."
+          if git diff --quiet docs/ frontend/public/data/daily-insights.json frontend/public/data/recaps/ frontend/public/recaps/breadth-card.svg && [ -z "$(git ls-files --others --exclude-standard docs/ frontend/public/data/recaps/ frontend/public/recaps/)" ]; then
+            echo "No new agent outputs to commit."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/daily-recap.md
-          git commit -m "chore: update daily NIFTY 500 market recap"
+          git add docs/daily-recap.md docs/social-drafts.md docs/agent-health-report.md frontend/public/data/daily-insights.json frontend/public/data/recaps/ frontend/public/recaps/breadth-card.svg
+          git commit -m "chore(agents): update daily insights, recap archive, breadth card & health report"
           git push

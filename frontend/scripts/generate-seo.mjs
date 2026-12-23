@@ -434,9 +434,138 @@ function guidePages() {
   return ["/guides/", ...guides.map((g) => `/guides/${g.slug}/`)];
 }
 
+function recapPages() {
+  const recapsDir = path.join(ROOT, "public/data/recaps");
+  const indexPath = path.join(recapsDir, "index.json");
+  if (!fs.existsSync(indexPath)) return { urls: [], items: [] };
+  let dates = [];
+  try {
+    dates = JSON.parse(fs.readFileSync(indexPath, "utf8")).dates || [];
+  } catch { return { urls: [], items: [] }; }
+
+  const fmtPct = (n) => `${Number(n) >= 0 ? "+" : ""}${Number(n).toFixed(2)}%`;
+  const fmtNum = (n) => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const loaded = [];
+  for (const d of dates) {
+    const f = path.join(recapsDir, `${d}.json`);
+    if (!fs.existsSync(f)) continue;
+    try { loaded.push(JSON.parse(fs.readFileSync(f, "utf8"))); } catch {}
+  }
+
+  const urls = ["/recaps/"];
+  const items = [];
+
+  write("recaps", layout({
+    title: `Daily NIFTY 500 Market Breadth Recaps | ${BRAND}`,
+    desc: "Archived end-of-day NIFTY 500 breadth, A/D ratio, sector rotation, and unusual volume recaps stamped with official NSE EOD dates.",
+    path: "/recaps/",
+    jsonld: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: `Daily NIFTY 500 Recaps | ${BRAND}`,
+      url: `${SITE}/recaps/`,
+      dateModified: TODAY,
+    },
+    body: `<nav class="bc"><a href="/">Home</a> › Recaps</nav>
+<h1>Daily NIFTY 500 Market Breadth Recaps</h1>
+<p>Automated, source-stamped end-of-day breadth snapshots from official NSE files. Educational data only, not investment advice. Subscribe via <a href="/feed.xml">RSS feed</a>.</p>
+<div class="card"><img src="/recaps/breadth-card.svg" alt="Latest NIFTY 500 Market Breadth Card" style="width:100%;height:auto;border-radius:10px;display:block"></div>
+<ul>${loaded.map((r) => `<li style="margin:10px 0"><a href="/recaps/${r.asOf}/" style="font-weight:600">NIFTY 500 Recap — ${esc(r.asOf)}</a> <span class="note">· ${r.breadth.adv} adv / ${r.breadth.dec} dec (A/D ${r.breadth.adRatio ?? "—"})</span></li>`).join("")}</ul>`,
+  }));
+
+  for (const r of loaded) {
+    const p = `/recaps/${r.asOf}/`;
+    const b = r.breadth;
+    const n50 = r.indices?.find((i) => i.key === "NIFTY50");
+    const title = `NIFTY 500 Recap (${r.asOf}): ${b.adv} Adv / ${b.dec} Dec | ${BRAND}`;
+    const desc = `End-of-day NIFTY 500 breadth for ${r.asOf}: ${b.adv} advancing, ${b.dec} declining (A/D ${b.adRatio ?? "—"}), ${b.pctAboveSma20 ?? "—"}% above SMA 20.${n50 ? ` Nifty 50 closed at ${fmtNum(n50.close)} (${fmtPct(n50.changePct)}).` : ""}`;
+    urls.push(p);
+    items.push({ title, desc, link: `${SITE}${p}`, pubDate: new Date(`${r.asOf}T15:30:00+05:30`).toUTCString() });
+
+    const body = `<nav class="bc"><a href="/">Home</a> › <a href="/recaps/">Recaps</a> › ${esc(r.asOf)}</nav>
+<article>
+<h1>NIFTY 500 Market Breadth Recap — ${esc(r.asOf)}</h1>
+<p class="note">As of ${esc(r.asOf)}, ${esc(r.asOfTimeIst || "15:30 IST")} · Source: ${esc(r.source || "NSE end-of-day files")} · Educational data only.</p>
+<div class="card"><img src="/recaps/breadth-card.svg" alt="NIFTY 500 Breadth Card for ${esc(r.asOf)}" style="width:100%;height:auto;border-radius:10px;display:block"></div>
+<div class="card"><table>
+<tr><th>Advancing / Declining</th><td>${b.adv} (${b.advPct}%) / ${b.dec}</td></tr>
+<tr><th>Advance-Decline Ratio</th><td>${b.adRatio ?? "—"}</td></tr>
+<tr><th>Above SMA 20 / SMA 50</th><td>${b.pctAboveSma20 ?? "—"}% / ${b.pctAboveSma50 ?? "—"}%</td></tr>
+<tr><th>Near 52W High / Low (3%)</th><td>${b.nearHigh52Count} / ${b.nearLow52Count}</td></tr>
+</table></div>
+<h2>Key Indices</h2>
+<div class="card"><table>${(r.indices || []).map((i) => `<tr><td>${esc(i.label)}</td><td>${fmtNum(i.close)}</td><td>${fmtPct(i.changePct)}</td></tr>`).join("")}</table></div>
+<h2>Top 5 Session Gainers</h2>
+<ul class="grid">${(r.gainers || []).map((g) => `<li><a href="/stocks/${g.slug}/">${esc(g.symbol)} (${fmtPct(g.changePct)})</a></li>`).join("")}</ul>
+<h2>Top 5 Session Decliners</h2>
+<ul class="grid">${(r.losers || []).map((l) => `<li><a href="/stocks/${l.slug}/">${esc(l.symbol)} (${fmtPct(l.changePct)})</a></li>`).join("")}</ul>
+<p style="margin-top:20px"><a class="cta" href="/heatmap">Explore Interactive Heatmap</a></p>
+</article>`;
+
+    write(`recaps/${r.asOf}`, layout({
+      title,
+      desc,
+      path: p,
+      jsonld: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Article",
+            headline: `NIFTY 500 Market Breadth Recap — ${r.asOf}`,
+            description: desc,
+            datePublished: r.asOf,
+            dateModified: r.asOf,
+            author: [{ "@type": "Organization", name: BRAND }],
+            publisher: { "@type": "Organization", name: BRAND },
+            mainEntityOfPage: `${SITE}${p}`,
+          },
+          crumbs([["Home", "/"], ["Recaps", "/recaps/"], [r.asOf, p]]),
+        ],
+      },
+      body,
+    }));
+  }
+
+  return { urls, items };
+}
+
+function writeRssFeed(recapItems, guideUrls) {
+  const guideEntries = guideUrls
+    .filter((u) => u !== "/guides/")
+    .map((u) => ({
+      title: u.split("/").filter(Boolean).pop().replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()) + ` | ${BRAND}`,
+      desc: `Educational NIFTY 500 research guide on ${BRAND}.`,
+      link: `${SITE}${u}`,
+      pubDate: new Date(`${TODAY}T10:00:00+05:30`).toUTCString(),
+    }));
+  const all = [...recapItems, ...guideEntries].slice(0, 30);
+  const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${esc(BRAND)} — NIFTY 500 Daily Recaps &amp; Guides</title>
+    <link>${SITE}/</link>
+    <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml" />
+    <description>Source-stamped NIFTY 500 market breadth recaps and plain-language Indian equity research guides.</description>
+    <language>en-in</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
+${all.map((it) => `    <item>
+      <title>${esc(it.title)}</title>
+      <link>${it.link}</link>
+      <guid isPermaLink="true">${it.link}</guid>
+      <description>${esc(it.desc)}</description>
+      <pubDate>${it.pubDate}</pubDate>
+    </item>`).join("\n")}
+  </channel>
+</rss>
+`;
+  fs.writeFileSync(path.join(DIST, "feed.xml"), rss, "utf8");
+}
+
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
 stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
 const guideUrls = guidePages();
+const { urls: recapUrls, items: recapItems } = recapPages();
+writeRssFeed(recapItems, guideUrls);
 
 const urls = [
   "/",
@@ -452,6 +581,7 @@ const urls = [
   "/team",
   "/privacy",
   ...guideUrls,
+  ...recapUrls,
   "/stocks/",
   "/sectors/",
   ...Object.keys(sectors).map((k) => `/sectors/${k}/`),
@@ -459,4 +589,4 @@ const urls = [
 ];
 fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-console.log(`SEO: ${stocks.length} stock pages, ${Object.keys(sectors).length} sector pages, ${guideUrls.length - 1} guides, ${urls.length} sitemap URLs -> ${SITE}`);
+console.log(`SEO: ${stocks.length} stock pages, ${Object.keys(sectors).length} sector pages, ${guideUrls.length - 1} guides, ${recapItems.length} recaps, ${urls.length} sitemap URLs, feed.xml -> ${SITE}`);
