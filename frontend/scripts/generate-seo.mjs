@@ -237,8 +237,129 @@ function appRoutePages() {
   }
 }
 
+function guidePages() {
+  const guides = [
+    {
+      slug: "nifty-500-market-breadth",
+      title: `How to Read NIFTY 500 Market Breadth & Sector Rotation | ${BRAND}`,
+      h1: "How to Read NIFTY 500 Market Breadth & Sector Rotation",
+      desc: "Learn how advances, declines, advance-decline ratios, and sector participation reveal what is happening beneath headline Indian index levels.",
+      ctaHref: "/heatmap",
+      ctaLabel: "Explore the live NIFTY 500 Heatmap",
+      html: `
+        <p>Headline indices like NIFTY 50 are market-cap weighted, so a sharp move in three or four heavyweight stocks can mask what the broader Indian equity market is actually doing. <strong>Market breadth</strong> measures participation across all ~500 constituents in the NIFTY 500.</p>
+        <h2>Core breadth metrics to watch</h2>
+        <ul>
+          <li><strong>Advances vs. Declines:</strong> The raw count of stocks closing above versus below their previous session close.</li>
+          <li><strong>Advance-Decline (A/D) Ratio:</strong> Advances divided by declines. A reading above 1.0 indicates broad upward participation; below 1.0 indicates selling pressure across more stocks.</li>
+          <li><strong>% Above SMA 20 &amp; SMA 50:</strong> Shows whether stocks are broadly holding short- and medium-term trend averages.</li>
+          <li><strong>Near 52-Week Highs / Lows:</strong> Highlights where momentum is concentrating across sectors.</li>
+        </ul>
+        <h2>Why sector rotation matters</h2>
+        <p>Even on a flat index day, capital frequently rotates from one industry group (such as IT or Pharma) into another (such as Banks or Auto). Viewing sectors as a <a href="/heatmap">proportional treemap</a> reveals participation immediately instead of forcing you to scan 500 tickers one by one.</p>
+        <h2>Caveat Emptor note</h2>
+        <p>Breadth and rotation readings are descriptive market statistics, not investment advice. Always verify quote timestamps and data provenance before drawing conclusions.</p>
+      `,
+    },
+    {
+      slug: "indian-stock-backtest-costs-stt-gst",
+      title: `Indian Equity Backtesting Costs Explained: STT, GST, Stamp Duty & Slippage | ${BRAND}`,
+      h1: "Indian Equity Backtesting Costs Explained",
+      desc: "A practical breakdown of NSE delivery transaction costs—brokerage, STT, exchange fees, SEBI charges, 18% GST, stamp duty, and slippage—and why realistic backtests deduct them.",
+      ctaHref: "/evidence",
+      ctaLabel: "View the Signal Track Record & Cost Model",
+      html: `
+        <p>A trading strategy that looks profitable in a zero-cost spreadsheet often turns negative once real Indian market execution frictions are deducted. Realistic backtesting models both <strong>timing</strong> and <strong>statutory charges</strong>.</p>
+        <h2>Timing: avoiding look-ahead bias</h2>
+        <p>Any signal calculated from day <em>T</em>'s closing candle must not assume it can execute at day <em>T</em>'s close. A fair walk-forward test evaluates signals on completed sessions only and simulates execution at the <strong>next eligible session's open</strong>, accounting for overnight gaps.</p>
+        <h2>Key Indian equity delivery costs</h2>
+        <ul>
+          <li><strong>Brokerage:</strong> Flat or percentage fee charged by the broker (often zero on delivery with discount brokers, but configurable).</li>
+          <li><strong>STT (Securities Transaction Tax):</strong> Government levy applied to NSE equity delivery transactions.</li>
+          <li><strong>Exchange Transaction Charges &amp; SEBI Turnover Fee:</strong> Small basis-point charges levied on turnover.</li>
+          <li><strong>GST (18%):</strong> Applied to brokerage, exchange charges, and SEBI fees.</li>
+          <li><strong>Stamp Duty:</strong> State/central duty applied on the buy side of equity delivery trades.</li>
+          <li><strong>Slippage:</strong> The practical gap between the theoretical open price and the actual fill price.</li>
+        </ul>
+        <h2>Why Caveat Emptor publishes honest results</h2>
+        <p>On the <a href="/evidence">Evidence &amp; Backtest</a> page, we disclose plainly when technical rules fail to show a reliable edge after realistic costs. Treating indicators as descriptive context—not guaranteed forecasts—is the foundation of disciplined research.</p>
+      `,
+    },
+    {
+      slug: "atr-position-sizing-india",
+      title: `ATR-Based Position Sizing Without Risking Real Money | ${BRAND}`,
+      h1: "ATR-Based Position Sizing Without Risking Real Money",
+      desc: "Understand how Average True Range (ATR) adjusts simulated position sizes to each stock's volatility using a fixed percentage risk budget.",
+      ctaHref: "/portfolio",
+      ctaLabel: "Try the Browser-Local Paper Portfolio",
+      html: `
+        <p>Putting the exact same rupee amount into a calm large-cap bank and a volatile mid-cap stock exposes you to completely different downside risk. <strong>ATR-based position sizing</strong> normalizes every simulated idea to a consistent risk budget.</p>
+        <h2>How it works</h2>
+        <ol>
+          <li><strong>Choose a paper risk budget:</strong> For example, risking <code>1%</code> of a simulated portfolio on one idea.</li>
+          <li><strong>Measure volatility with ATR(14):</strong> Average True Range captures typical daily price movement including overnight gaps.</li>
+          <li><strong>Define a stop distance:</strong> For example, <code>2 × ATR</code> below the entry price.</li>
+          <li><strong>Calculate quantity:</strong> <code>Risk Amount ÷ Stop Distance = Shares</code>. Volatile stocks automatically receive smaller quantities; steadier stocks receive larger ones.</li>
+        </ol>
+        <h2>Practising safely in your browser</h2>
+        <p>Caveat Emptor's <a href="/portfolio">Paper Portfolio</a> runs 100% locally in your browser storage. No real money is moved, no account is required, and no data leaves your device. Educational simulation only—not investment advice.</p>
+      `,
+    },
+  ];
+
+  // Index page: /guides/
+  write("guides", layout({
+    title: `Research Guides — Indian Stock Market Breadth, Backtesting & Risk | ${BRAND}`,
+    desc: "Plain-language educational guides on NIFTY 500 market breadth, Indian equity backtest costs (STT, GST, stamp duty), and ATR position sizing.",
+    path: "/guides/",
+    jsonld: {
+      "@context": "https://schema.org",
+      "@type": "CollectionPage",
+      name: `Research Guides | ${BRAND}`,
+      url: `${SITE}/guides/`,
+      dateModified: TODAY,
+    },
+    body: `<nav class="bc"><a href="/">Home</a> › Guides</nav><h1>Research Guides</h1><p>Plain-language, educational notes on how Caveat Emptor measures NIFTY 500 breadth, backtest costs, and simulated risk. Research only, not investment advice.</p><ul>${guides.map((g) => `<li style="margin:12px 0"><a href="/guides/${g.slug}/" style="font-weight:600;font-size:17px">${esc(g.h1)}</a><br><span class="mut">${esc(g.desc)}</span></li>`).join("")}</ul><p><a class="cta" href="/desk">Open the live desk</a></p>`,
+  }));
+
+  for (const g of guides) {
+    const p = `/guides/${g.slug}/`;
+    write(`guides/${g.slug}`, layout({
+      title: g.title,
+      desc: g.desc,
+      path: p,
+      jsonld: {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Article",
+            headline: g.h1,
+            description: g.desc,
+            dateModified: TODAY,
+            author: [{ "@type": "Person", name: "Vidit Pandey" }, { "@type": "Person", name: "Vedant Shekhar Tripathi" }],
+            publisher: { "@type": "Organization", name: BRAND },
+            mainEntityOfPage: `${SITE}${p}`,
+          },
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Home", item: `${SITE}/` },
+              { "@type": "ListItem", position: 2, name: "Guides", item: `${SITE}/guides/` },
+              { "@type": "ListItem", position: 3, name: g.h1, item: `${SITE}${p}` },
+            ],
+          },
+        ],
+      },
+      body: `<nav class="bc"><a href="/">Home</a> › <a href="/guides/">Guides</a> › ${esc(g.h1)}</nav><article><h1>${esc(g.h1)}</h1><p class="mut">Updated ${esc(TODAY)} · Educational only, not investment advice.</p>${g.html}<p style="margin-top:24px"><a class="cta" href="${g.ctaHref}">${esc(g.ctaLabel)}</a></p></article>`,
+    }));
+  }
+
+  return ["/guides/", ...guides.map((g) => `/guides/${g.slug}/`)];
+}
+
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
 stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
+const guideUrls = guidePages();
 
 const urls = [
   "/",
@@ -253,6 +374,7 @@ const urls = [
   "/about",
   "/team",
   "/privacy",
+  ...guideUrls,
   "/stocks/",
   "/sectors/",
   ...Object.keys(sectors).map((k) => `/sectors/${k}/`),
@@ -260,4 +382,4 @@ const urls = [
 ];
 fs.writeFileSync(path.join(DIST, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${SITE}${u}</loc><lastmod>${TODAY}</lastmod></url>`).join("\n")}\n</urlset>\n`);
 fs.writeFileSync(path.join(DIST, "robots.txt"), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
-console.log(`SEO: ${stocks.length} stock pages, ${Object.keys(sectors).length} sector pages, ${urls.length} sitemap URLs -> ${SITE}`);
+console.log(`SEO: ${stocks.length} stock pages, ${Object.keys(sectors).length} sector pages, ${guideUrls.length - 1} guides, ${urls.length} sitemap URLs -> ${SITE}`);
