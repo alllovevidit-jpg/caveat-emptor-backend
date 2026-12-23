@@ -20,6 +20,7 @@ Canonical URL: https://caveat-emptor-nse.vercel.app/
 - [RSS Feed](https://caveat-emptor-nse.vercel.app/feed.xml): Subscribe to daily breadth recaps and research guides.
 - [Free Tools](https://caveat-emptor-nse.vercel.app/tools/): Browser-local Indian market research utilities.
 - [ATR Position Size Calculator (₹)](https://caveat-emptor-nse.vercel.app/tools/position-size-calculator/): Instant volatility-adjusted share quantity, stop distance, and capital allocation calculator for NSE equities.
+- [NSE Delivery Charge & STT Calculator (₹)](https://caveat-emptor-nse.vercel.app/tools/stt-calculator/): Compute brokerage, STT, exchange fees, SEBI fee, stamp duty, 18% GST, breakeven, and net P&L.
 
 ## Research Guides
 

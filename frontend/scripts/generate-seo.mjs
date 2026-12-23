@@ -629,20 +629,88 @@ ${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></d
 <script src="/tools/position-size-calculator.js" defer></script>`,
   }));
 
+  const pStt = "/tools/stt-calculator/";
+  const sttTitle = `NSE Delivery Brokerage & STT Calculator (GST, Stamp Duty) | ${BRAND}`;
+  const sttDesc = "Free NSE equity delivery charge calculator in ₹. Instantly compute brokerage, STT, exchange transaction charges, SEBI fee, stamp duty, 18% GST, breakeven, and net P&L.";
+  const sttFaqs = [
+    ["What charges apply to NSE equity delivery trades?", "Brokerage (often 0% at discount brokers), STT (0.1% on buy and sell), NSE exchange transaction charges, SEBI turnover fee (₹10/crore), stamp duty (0.015% on buy side), and 18% GST on brokerage, exchange fees, and SEBI fees."],
+    ["Does this calculator include DP charges?", "DP (depository participant) charges vary by broker on sell transactions and are not included in this statutory estimate. Check your broker's tariff sheet."],
+    ["Are statutory rates guaranteed?", "Rates shown are indicative NSE cash-delivery defaults for educational estimates. Always verify against your broker contract note."],
+  ];
+
+  write("tools/stt-calculator", layout({
+    title: sttTitle,
+    desc: sttDesc,
+    path: pStt,
+    jsonld: {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebApplication",
+          name: "NSE Delivery Charge & STT Calculator",
+          url: `${SITE}${pStt}`,
+          applicationCategory: "FinanceApplication",
+          operatingSystem: "Web",
+          inLanguage: "en-IN",
+          isAccessibleForFree: true,
+          offers: { "@type": "Offer", price: "0", priceCurrency: "INR" },
+          description: sttDesc,
+        },
+        crumbs([["Home", "/"], ["Tools", "/tools/"], ["STT & Delivery Calculator", pStt]]),
+        {
+          "@type": "FAQPage",
+          mainEntity: sttFaqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })),
+        },
+      ],
+    },
+    body: `<style>${calcCss}</style>
+<nav class="bc"><a href="/">Home</a> › <a href="/tools/">Tools</a> › STT &amp; Delivery Calculator</nav>
+<h1>NSE Delivery Charge &amp; STT Calculator (₹)</h1>
+<p>Estimate the real cost of an NSE equity delivery trade — brokerage, STT, exchange fees, SEBI fee, stamp duty, and 18% GST — 100% locally in your browser.</p>
+<div class="card">
+  <div class="ce-grid">
+    <div class="ce-field"><label for="stt-buy">Buy Price (₹)</label><input id="stt-buy" type="number" min="0" step="0.05" value="1000"></div>
+    <div class="ce-field"><label for="stt-sell">Sell Price (₹)</label><input id="stt-sell" type="number" min="0" step="0.05" value="1050"></div>
+    <div class="ce-field"><label for="stt-qty">Quantity (Shares)</label><input id="stt-qty" type="number" min="1" step="1" value="100"></div>
+    <div class="ce-field"><label for="stt-brok">Brokerage (% per leg)</label><input id="stt-brok" type="number" min="0" max="5" step="0.01" value="0"></div>
+  </div>
+  <div class="ce-out">
+    <div class="ce-stat primary"><span>Net P&amp;L (after charges)</span><strong id="stt-out-net">—</strong></div>
+    <div class="ce-stat"><span>Gross P&amp;L</span><strong id="stt-out-gross">—</strong></div>
+    <div class="ce-stat"><span>Total Charges</span><strong id="stt-out-total">—</strong></div>
+    <div class="ce-stat"><span>Points to Breakeven</span><strong id="stt-out-be">—</strong></div>
+  </div>
+  <table style="margin-top:16px">
+    <tr><th>Brokerage</th><td id="stt-out-brok">—</td></tr>
+    <tr><th>STT (0.1% buy + sell)</th><td id="stt-out-stt">—</td></tr>
+    <tr><th>NSE Exchange Charges</th><td id="stt-out-exch">—</td></tr>
+    <tr><th>SEBI Turnover Fee</th><td id="stt-out-sebi">—</td></tr>
+    <tr><th>Stamp Duty (0.015% buy)</th><td id="stt-out-stamp">—</td></tr>
+    <tr><th>GST (18%)</th><td id="stt-out-gst">—</td></tr>
+  </table>
+  <p class="note" style="margin-top:12px">Indicative statutory rates for educational estimates only; excludes broker-specific DP charges and slippage.</p>
+</div>
+<h2>Frequently Asked Questions</h2>
+${sttFaqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}
+<p style="margin-top:24px"><a class="cta" href="/evidence">See Cost-Adjusted Backtests</a> <a href="/guides/indian-stock-backtest-costs-stt-gst/" style="margin-left:12px">Read the Backtest Costs Guide →</a></p>
+<script src="/tools/stt-calculator.js" defer></script>`,
+  }));
+
   write("tools", layout({
     title: `Free Indian Market Research Tools | ${BRAND}`,
-    desc: "Free, browser-local tools for Indian retail investors including the ATR Position Size Calculator (₹) and NIFTY 500 breadth recaps.",
+    desc: "Free, browser-local tools for Indian retail investors including the ATR Position Size Calculator (₹), NSE Delivery STT Calculator, and NIFTY 500 breadth recaps.",
     path: "/tools/",
     jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: `Free Research Tools | ${BRAND}`, url: `${SITE}/tools/` },
     body: `<nav class="bc"><a href="/">Home</a> › Tools</nav>
 <h1>Free Indian Market Research Tools</h1>
 <p>Browser-local utilities built for disciplined, source-aware equity research. Zero login required.</p>
 <div class="card"><h2><a href="/tools/position-size-calculator/">ATR Position Size Calculator (₹)</a></h2><p>Volatility-adjusted share quantity, reference stop distance, and capital allocation using ATR(14).</p></div>
+<div class="card"><h2><a href="/tools/stt-calculator/">NSE Delivery Charge &amp; STT Calculator (₹)</a></h2><p>Compute brokerage, STT, exchange fees, SEBI fee, stamp duty, 18% GST, breakeven, and net P&amp;L.</p></div>
 <div class="card"><h2><a href="/portfolio">Paper Portfolio Risk Manager</a></h2><p>Track simulated paper holdings and trailing exits locally in your browser.</p></div>
 <div class="card"><h2><a href="/heatmap">NIFTY 500 Sector Heatmap</a></h2><p>Interactive treemap of all 500 constituents grouped by industry.</p></div>`,
   }));
 
-  return ["/tools/", p];
+  return ["/tools/", p, pStt];
 }
 
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
