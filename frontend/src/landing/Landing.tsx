@@ -1004,7 +1004,7 @@ function Landing() {
           </div>
           <div>
             <h5>Tools</h5>
-            <Link to="/top-movers">Top movers</Link><Link to="/portfolio">Portfolio</Link><a href="/tools/">Calculators</a><a href="/recaps/">Daily recaps</a><a href="/guides/">Guides</a>
+            <Link to="/top-movers">Top movers</Link><Link to="/portfolio">Portfolio</Link><a href="/tools/">Calculators</a><a href="/lists/">Market lists</a><a href="/recaps/">Daily recaps</a><a href="/guides/">Guides</a>
           </div>
           <div>
             <h5>Project</h5>

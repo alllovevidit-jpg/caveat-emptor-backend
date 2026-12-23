@@ -87,6 +87,8 @@ function layout({ title, desc, path: p, body, jsonld }) {
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: `${SITE}${u}` })) });
 const write = (rel, html) => { const f = path.join(DIST, rel, "index.html"); fs.mkdirSync(path.dirname(f), { recursive: true }); fs.writeFileSync(f, html); };
 
+const shareBar = (text, url) => `<div class="card" style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 16px"><span class="note" style="margin-right:4px">Share:</span><a class="cta" style="padding:7px 14px;font-size:13px;background:#25D366;color:#070b12" href="https://wa.me/?text=${encodeURIComponent(`${text} ${url}`)}" target="_blank" rel="noopener">WhatsApp</a><a class="cta" style="padding:7px 14px;font-size:13px;background:#1d9bf0;color:#fff" href="https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&amp;url=${encodeURIComponent(url)}" target="_blank" rel="noopener">Post on X</a><button type="button" data-share-copy="${esc(url)}" style="padding:7px 14px;font-size:13px;border-radius:8px;border:1px solid var(--line);background:transparent;color:var(--fg);cursor:pointer;font-weight:600">Copy link</button></div><script src="/tools/share.js" defer></script>`;
+
 function stockPage(s) {
   const sec = sectors[s.sector];
   const peers = sec.stocks.filter((x) => x.symbol !== s.symbol).slice(0, 12);
@@ -131,6 +133,7 @@ ${volRatio ? `<tr><th>Volume vs 20D Avg</th><td>${volRatio}×</td></tr>` : ""}
 <h1>${esc(s.name)} (${esc(s.symbol)}) — Technical Analysis &amp; Snapshot</h1>
 <p>${esc(s.name)} trades on the NSE as <strong>${esc(s.symbol)}</strong> and is part of the NIFTY 500 in the <a href="/sectors/${sec.slug}/">${esc(sec.name)}</a> industry group. ${esc(trendNote)}</p>
 <p><a class="cta" href="/?symbol=${encodeURIComponent(s.symbol)}">Open ${esc(s.symbol)} on live dashboard</a> <a href="/tools/position-size-calculator/" style="margin-left:12px">ATR Position Calculator →</a> <a href="/tools/stt-calculator/" style="margin-left:12px">STT Calculator →</a></p>
+${shareBar(`${s.name} (${s.symbol})${snapPx ? ` ${snapPx} (${snapPct})` : ""} — NIFTY 500 technical snapshot on Caveat Emptor:`, `${SITE}${p}`)}
 ${techRows}
 <div class="card"><table><tr><th>Company</th><td>${esc(s.name)}</td></tr><tr><th>NSE symbol</th><td>${esc(s.symbol)}</td></tr><tr><th>Industry</th><td>${esc(s.industry)}</td></tr>${s.isin ? `<tr><th>ISIN</th><td>${esc(s.isin)}</td></tr>` : ""}<tr><th>Index</th><td>NIFTY 500</td></tr></table></div>
 <h2>Other ${esc(sec.name)} stocks in the NIFTY 500</h2><ul class="grid">${peers.map((x) => `<li><a href="/stocks/${x.slug}/">${esc(x.symbol)}</a></li>`).join("")}</ul>
@@ -520,6 +523,7 @@ function recapPages() {
 <h2>Top 5 Session Decliners</h2>
 <ul class="grid">${(r.losers || []).map((l) => `<li><a href="/stocks/${l.slug}/">${esc(l.symbol)} (${fmtPct(l.changePct)})</a></li>`).join("")}</ul>
 <p style="margin-top:20px"><a class="cta" href="/heatmap">Explore Interactive Heatmap</a></p>
+${shareBar(`NIFTY 500 Breadth (${r.asOf}): ${b.adv} adv / ${b.dec} dec (A/D ${b.adRatio ?? "—"}) — Caveat Emptor`, `${SITE}${p}`)}
 </article>`;
 
     write(`recaps/${r.asOf}`, layout({
@@ -755,12 +759,94 @@ ${sttFaqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p>
   return ["/tools/", p, pStt, pEmbed];
 }
 
+function listPages() {
+  const hasNum = (v) => typeof v === "number" && Number.isFinite(v);
+  const rows = stocks
+    .map((s) => {
+      const v = SNAPSHOT.symbols?.[s.symbol];
+      if (!v || !hasNum(v.close) || v.close <= 0) return null;
+      const volRatio = hasNum(v.volume) && hasNum(v.avgVol20) && v.avgVol20 > 0 ? v.volume / v.avgVol20 : null;
+      const distHigh = hasNum(v.h52) && v.h52 > 0 ? ((v.h52 - v.close) / v.h52) * 100 : null;
+      const distLow = hasNum(v.l52) && v.l52 > 0 ? ((v.close - v.l52) / v.l52) * 100 : null;
+      return {
+        ...s,
+        close: v.close,
+        changePct: hasNum(v.changePct) ? v.changePct : 0,
+        volRatio,
+        sma50: hasNum(v.sma50) ? v.sma50 : null,
+        rsi14: hasNum(v.rsi14) ? v.rsi14 : null,
+        h52: hasNum(v.h52) ? v.h52 : null,
+        l52: hasNum(v.l52) ? v.l52 : null,
+        distHigh,
+        distLow,
+      };
+    })
+    .filter(Boolean);
+
+  const fmtPct = (n) => `${n >= 0 ? "+" : ""}${n.toFixed(2)}%`;
+  const renderTable = (items, extraHeader, extraCell) => items.length === 0
+    ? `<div class="card"><p>No NIFTY 500 stocks currently match this filter as of ${esc(AS_OF_LABEL)}.</p></div>`
+    : `<div class="card"><table><tr><th>Stock</th><th>Close</th><th>Day %</th><th>${esc(extraHeader)}</th></tr>${items.map((x) => `<tr><td><a href="/stocks/${x.slug}/"><strong>${esc(x.symbol)}</strong></a><br><span class="note">${esc(x.industry)}</span></td><td>₹${x.close.toFixed(2)}</td><td>${fmtPct(x.changePct)}</td><td>${extraCell(x)}</td></tr>`).join("")}</table></div>`;
+
+  const nearHigh = rows.filter((r) => r.distHigh !== null && r.distHigh <= 3).sort((a, b) => a.distHigh - b.distHigh).slice(0, 60);
+  const nearLow = rows.filter((r) => r.distLow !== null && r.distLow <= 3).sort((a, b) => a.distLow - b.distLow).slice(0, 60);
+  const highVol = rows.filter((r) => r.volRatio !== null && r.volRatio >= 2).sort((a, b) => b.volRatio - a.volRatio).slice(0, 60);
+  const aboveSma50 = rows.filter((r) => r.sma50 !== null && r.close > r.sma50).sort((a, b) => b.changePct - a.changePct).slice(0, 80);
+  const rsiHigh = rows.filter((r) => r.rsi14 !== null && r.rsi14 >= 70).sort((a, b) => b.rsi14 - a.rsi14).slice(0, 40);
+  const rsiLow = rows.filter((r) => r.rsi14 !== null && r.rsi14 <= 30).sort((a, b) => a.rsi14 - b.rsi14).slice(0, 40);
+
+  const defs = [
+    ["near-52-week-high", "Stocks Near 52-Week High (NIFTY 500)", `${nearHigh.length} NIFTY 500 stocks trading within 3% of their 52-week high as of ${AS_OF_LABEL}. Descriptive snapshot only.`, renderTable(nearHigh, "From 52W High", (x) => `-${x.distHigh.toFixed(2)}% (₹${x.h52.toFixed(2)})`)],
+    ["near-52-week-low", "Stocks Near 52-Week Low (NIFTY 500)", `${nearLow.length} NIFTY 500 stocks trading within 3% of their 52-week low as of ${AS_OF_LABEL}. Descriptive snapshot only.`, renderTable(nearLow, "Above 52W Low", (x) => `+${x.distLow.toFixed(2)}% (₹${x.l52.toFixed(2)})`)],
+    ["unusual-volume", "Unusual Volume Stocks Today (NSE / NIFTY 500)", `${highVol.length} NIFTY 500 stocks trading at 2× or more of their 20-day average volume as of ${AS_OF_LABEL}.`, renderTable(highVol, "Vol vs 20D Avg", (x) => `${x.volRatio.toFixed(2)}×`)],
+    ["above-sma-50", "NIFTY 500 Stocks Above 50-Day SMA", `Stocks closing above their 50-day simple moving average as of ${AS_OF_LABEL} (${aboveSma50.length} shown).`, renderTable(aboveSma50, "SMA (50)", (x) => `₹${x.sma50.toFixed(2)}`)],
+    ["rsi-extremes", "RSI(14) Extremes in NIFTY 500 (≥70 / ≤30)", `Descriptive list of NIFTY 500 stocks with RSI(14) ≥ 70 (${rsiHigh.length}) or ≤ 30 (${rsiLow.length}) as of ${AS_OF_LABEL}. Not buy/sell signals.`, `<h2>RSI(14) ≥ 70 (${rsiHigh.length})</h2>${renderTable(rsiHigh, "RSI (14)", (x) => x.rsi14.toFixed(2))}<h2>RSI(14) ≤ 30 (${rsiLow.length})</h2>${renderTable(rsiLow, "RSI (14)", (x) => x.rsi14.toFixed(2))}`],
+  ];
+
+  const urls = ["/lists/"];
+  write("lists", layout({
+    title: `Daily NIFTY 500 Market Lists & Scans (${AS_OF_LABEL}) | ${BRAND}`,
+    desc: `Auto-updated NSE / NIFTY 500 stock lists as of ${AS_OF_LABEL}: near 52-week highs, near 52-week lows, unusual volume, above 50-day SMA, and RSI(14) extremes.`,
+    path: "/lists/",
+    jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: `NIFTY 500 Market Lists | ${BRAND}`, url: `${SITE}/lists/`, dateModified: TODAY },
+    body: `<nav class="bc"><a href="/">Home</a> › Lists</nav>
+<h1>Daily NIFTY 500 Market Lists</h1>
+<p>Auto-updated from official NSE end-of-day files (as of ${esc(AS_OF_LABEL)}). Descriptive scans only, not investment advice.</p>
+${defs.map(([slugName, h1, d]) => `<div class="card"><h2><a href="/lists/${slugName}/">${esc(h1)}</a></h2><p>${esc(d)}</p></div>`).join("")}`,
+  }));
+
+  for (const [slugName, h1, d, tableHtml] of defs) {
+    const p = `/lists/${slugName}/`;
+    urls.push(p);
+    write(`lists/${slugName}`, layout({
+      title: `${h1} — ${AS_OF_LABEL} | ${BRAND}`,
+      desc: d,
+      path: p,
+      jsonld: {
+        "@context": "https://schema.org",
+        "@graph": [
+          { "@type": "CollectionPage", name: h1, url: `${SITE}${p}`, description: d, dateModified: TODAY },
+          crumbs([["Home", "/"], ["Lists", "/lists/"], [h1, p]]),
+        ],
+      },
+      body: `<nav class="bc"><a href="/">Home</a> › <a href="/lists/">Lists</a> › ${esc(h1)}</nav>
+<h1>${esc(h1)}</h1>
+<p>${esc(d)}</p>
+${tableHtml}
+<p style="margin-top:20px"><a class="cta" href="/screener">Open Full Interactive Screener</a></p>`,
+    }));
+  }
+
+  return urls;
+}
+
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
 stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
 const guideUrls = guidePages();
 const toolUrls = toolPages();
+const listUrls = listPages();
 const { urls: recapUrls, items: recapItems } = recapPages();
-writeRssFeed(recapItems, [...guideUrls, ...toolUrls]);
+writeRssFeed(recapItems, [...guideUrls, ...toolUrls, ...listUrls]);
 
 const urls = [
   "/",
@@ -777,6 +863,7 @@ const urls = [
   "/privacy",
   ...guideUrls,
   ...toolUrls,
+  ...listUrls,
   ...recapUrls,
   "/stocks/",
   "/sectors/",
