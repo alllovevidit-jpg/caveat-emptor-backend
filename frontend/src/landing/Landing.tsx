@@ -1004,11 +1004,12 @@ function Landing() {
           </div>
           <div>
             <h5>Tools</h5>
-            <Link to="/top-movers">Top movers</Link><Link to="/portfolio">Portfolio</Link><Link to="/research">Research</Link><Link to="/data-health">Data health</Link>
+            <Link to="/top-movers">Top movers</Link><Link to="/portfolio">Portfolio</Link><a href="/tools/">Calculators</a><a href="/recaps/">Daily recaps</a><a href="/guides/">Guides</a>
           </div>
           <div>
             <h5>Project</h5>
             <Link to="/about#team">The founders</Link>
+            <a href="/tools/embed/">Embed badge</a>
             <Link to="/privacy">Privacy &amp; Terms</Link>
           </div>
         </div>

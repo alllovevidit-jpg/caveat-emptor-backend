@@ -1,0 +1,71 @@
+{
+  "periodStart": "2026-12-22",
+  "periodEnd": "2026-12-22",
+  "sessionsCovered": 1,
+  "generatedAt": "2026-12-23T11:39:52.777Z",
+  "avgAdvPct": 23.71,
+  "avgAdRatio": 0.31,
+  "latestBreadth": {
+    "total": 502,
+    "adv": 119,
+    "dec": 380,
+    "unch": 3,
+    "adRatio": 0.31,
+    "advPct": 23.71,
+    "pctAboveSma20": 29.38,
+    "pctAboveSma50": 46.37,
+    "nearHigh52Count": 32,
+    "nearLow52Count": 74
+  },
+  "topSectorsLatest": [
+    {
+      "name": "Services",
+      "slug": "services",
+      "count": 14,
+      "avgChangePct": 1.19,
+      "advPct": 64.29
+    },
+    {
+      "name": "Power",
+      "slug": "power",
+      "count": 19,
+      "avgChangePct": 0.66,
+      "advPct": 31.58
+    },
+    {
+      "name": "Healthcare",
+      "slug": "healthcare",
+      "count": 44,
+      "avgChangePct": 0.2,
+      "advPct": 45.45
+    }
+  ],
+  "bottomSectorsLatest": [
+    {
+      "name": "Textiles",
+      "slug": "textiles",
+      "count": 5,
+      "avgChangePct": -2.65,
+      "advPct": 0
+    },
+    {
+      "name": "Media Entertainment & Publication",
+      "slug": "media-entertainment-and-publication",
+      "count": 4,
+      "avgChangePct": -2.25,
+      "advPct": 0
+    },
+    {
+      "name": "Chemicals",
+      "slug": "chemicals",
+      "count": 26,
+      "avgChangePct": -2.04,
+      "advPct": 0
+    }
+  ],
+  "anomalies": [
+    "(2026-12-22) Broad selling pressure: A/D ratio 0.31 (23.71% advancing)",
+    "(2026-12-22) Sector rotation spread of 3.84% between Services and Textiles",
+    "(2026-12-22) 5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
+  ]
+}

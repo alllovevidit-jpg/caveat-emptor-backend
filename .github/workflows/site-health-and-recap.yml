@@ -29,6 +29,16 @@ jobs:
           SITE_URL: "https://caveat-emptor-nse.vercel.app"
         run: node scripts/agents/content_generator.mjs
 
+      - name: Weekly Breadth Report (Fridays or manual dispatch)
+        env:
+          SITE_URL: "https://caveat-emptor-nse.vercel.app"
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "5" ]; then
+            node scripts/agents/weekly_report.mjs
+          else
+            echo "Not Friday — skipping weekly report."
+          fi
+
       - name: Agent 4 — Distribution Agent (IndexNow, Telegram, Social Draft Queue)
         continue-on-error: true
         env:
@@ -51,6 +61,6 @@ jobs:
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add docs/daily-recap.md docs/social-drafts.md docs/agent-health-report.md frontend/public/data/daily-insights.json frontend/public/data/recaps/ frontend/public/recaps/breadth-card.svg
+          git add docs/daily-recap.md docs/social-drafts.md docs/agent-health-report.md docs/weekly-report.md frontend/public/data/daily-insights.json frontend/public/data/recaps/ frontend/public/recaps/breadth-card.svg
           git commit -m "chore(agents): update daily insights, recap archive, breadth card & health report"
           git push

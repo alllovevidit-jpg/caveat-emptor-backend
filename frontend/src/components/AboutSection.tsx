@@ -358,6 +358,15 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
             </div>
 
             <div className="foot-col">
+              <p className="foot-col-title">Resources</p>
+              <a href="/tools/position-size-calculator/">ATR Calculator</a>
+              <a href="/tools/stt-calculator/">STT Calculator</a>
+              <a href="/recaps/">Daily Recaps</a>
+              <a href="/guides/">Guides</a>
+              <a href="/tools/embed/">Embed Badge</a>
+            </div>
+
+            <div className="foot-col">
               <p className="foot-col-title">Legal</p>
               <a href="#privacy" onClick={(e) => handleNav(e, "about", "privacy")}>
                 Privacy

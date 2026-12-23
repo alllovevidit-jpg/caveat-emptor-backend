@@ -92,15 +92,20 @@ function stockPage(s) {
   const peers = sec.stocks.filter((x) => x.symbol !== s.symbol).slice(0, 12);
   const p = `/stocks/${s.slug}/`;
   const snap = SNAPSHOT.symbols?.[s.symbol];
-  const snapPx = typeof snap?.close === "number" && snap.close > 0 ? `₹${snap.close.toFixed(2)}` : "";
-  const snapPct = typeof snap?.changePct === "number" ? `${snap.changePct >= 0 ? "+" : ""}${snap.changePct.toFixed(2)}%` : "";
+  const hasNum = (v) => typeof v === "number" && Number.isFinite(v);
+  const snapPx = hasNum(snap?.close) && snap.close > 0 ? `₹${snap.close.toFixed(2)}` : "";
+  const snapPct = hasNum(snap?.changePct) ? `${snap.changePct >= 0 ? "+" : ""}${snap.changePct.toFixed(2)}%` : "";
+  const volRatio = hasNum(snap?.volume) && hasNum(snap?.avgVol20) && snap.avgVol20 > 0 ? (snap.volume / snap.avgVol20).toFixed(2) : "";
+  const trendNote = hasNum(snap?.close) && hasNum(snap?.sma20) && hasNum(snap?.sma50)
+    ? `${s.symbol} closed ${snap.close >= snap.sma20 ? "above" : "below"} its 20-day SMA (₹${snap.sma20.toFixed(2)}) and ${snap.close >= snap.sma50 ? "above" : "below"} its 50-day SMA (₹${snap.sma50.toFixed(2)}).`
+    : "";
   const pxTag = snapPx ? ` — ${snapPx} (${snapPct})` : "";
   const title = `${s.name} (${s.symbol})${pxTag} | ${BRAND}`;
-  const desc = `Track ${s.name} (NSE: ${s.symbol})${snapPx ? ` at ${snapPx} (${snapPct}) as of ${AS_OF_LABEL}` : ""}, a NIFTY 500 ${s.industry} stock on ${BRAND}.`;
+  const desc = `${s.name} (NSE: ${s.symbol})${snapPx ? ` closed at ${snapPx} (${snapPct})` : ""}${hasNum(snap?.rsi14) ? `, RSI(14) ${snap.rsi14.toFixed(1)}` : ""}${hasNum(snap?.atr14) ? `, ATR(14) ₹${snap.atr14.toFixed(2)}` : ""} as of ${AS_OF_LABEL}. Free NIFTY 500 technical snapshot on ${BRAND}.`;
   const faqs = [
     [`What is ${s.symbol}?`, `${s.symbol} is the NSE trading symbol of ${s.name}, a constituent of the NIFTY 500 index in the ${s.industry} industry group${s.isin ? `, with ISIN ${s.isin}` : ""}.`],
+    [`What is ${s.symbol}'s latest technical snapshot?`, `${snapPx ? `As of ${AS_OF_LABEL}, ${s.symbol} closed at ${snapPx} (${snapPct})` : `Latest price data pending for ${s.symbol}`}${hasNum(snap?.rsi14) ? `, with RSI(14) at ${snap.rsi14.toFixed(1)}` : ""}${hasNum(snap?.atr14) ? ` and ATR(14) at ₹${snap.atr14.toFixed(2)}` : ""}. ${trendNote}`],
     [`Which sector is ${s.name} in?`, `${s.name} is classified under ${s.industry}. ${BRAND} lists ${sec.stocks.length} NIFTY 500 stocks in this group.`],
-    [`How do I see technical signals for ${s.symbol}?`, `Open the ${BRAND} dashboard and search for ${s.symbol}. Indicators are computed from daily candles and require at least 20 days of history, so newly listed stocks may not show signals yet.`],
     [`Is ${BRAND} investment advice?`, `No. ${BRAND} is an educational research tool and does not recommend buying or selling any security.`],
   ];
   const jsonld = { "@context": "https://schema.org", "@graph": [
@@ -108,10 +113,25 @@ function stockPage(s) {
     crumbs([["Home", "/"], ["Stocks", "/stocks/"], [sec.name, `/sectors/${sec.slug}/`], [s.name, p]]),
     { "@type": "FAQPage", mainEntity: faqs.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) },
   ] };
+  const techRows = snapPx ? `
+<div class="card">
+<h2>Technical Snapshot (${esc(AS_OF_LABEL)})</h2>
+<table>
+<tr><th>Last Close</th><td>${esc(snapPx)} (${esc(snapPct)})</td></tr>
+${hasNum(snap?.sma20) ? `<tr><th>SMA (20)</th><td>₹${snap.sma20.toFixed(2)} (${snap.close >= snap.sma20 ? "Price above" : "Price below"})</td></tr>` : ""}
+${hasNum(snap?.sma50) ? `<tr><th>SMA (50)</th><td>₹${snap.sma50.toFixed(2)} (${snap.close >= snap.sma50 ? "Price above" : "Price below"})</td></tr>` : ""}
+${hasNum(snap?.rsi14) ? `<tr><th>RSI (14)</th><td>${snap.rsi14.toFixed(2)}</td></tr>` : ""}
+${hasNum(snap?.atr14) ? `<tr><th>ATR (14)</th><td>₹${snap.atr14.toFixed(2)}</td></tr>` : ""}
+${hasNum(snap?.h52) && hasNum(snap?.l52) ? `<tr><th>52-Week Range</th><td>₹${snap.l52.toFixed(2)} – ₹${snap.h52.toFixed(2)}</td></tr>` : ""}
+${volRatio ? `<tr><th>Volume vs 20D Avg</th><td>${volRatio}×</td></tr>` : ""}
+</table>
+<p class="note" style="margin-top:10px">Descriptive daily-close indicators from ${esc(EOD_META.source || "NSE EOD files")}. Not investment advice.</p>
+</div>` : "";
   const body = `<nav class="bc"><a href="/">Home</a> › <a href="/stocks/">Stocks</a> › <a href="/sectors/${sec.slug}/">${esc(sec.name)}</a></nav>
-<h1>${esc(s.name)} (${esc(s.symbol)}) — Stock Analysis</h1>
-<p>${esc(s.name)} trades on the NSE as <strong>${esc(s.symbol)}</strong> and is part of the NIFTY 500 in the <a href="/sectors/${sec.slug}/">${esc(sec.name)}</a> industry group. Use ${BRAND} to follow its price action, technical indicators and how it sits within overall market breadth.</p>
-<p><a class="cta" href="/?symbol=${encodeURIComponent(s.symbol)}">Open ${esc(s.symbol)} on the live dashboard</a></p>
+<h1>${esc(s.name)} (${esc(s.symbol)}) — Technical Analysis &amp; Snapshot</h1>
+<p>${esc(s.name)} trades on the NSE as <strong>${esc(s.symbol)}</strong> and is part of the NIFTY 500 in the <a href="/sectors/${sec.slug}/">${esc(sec.name)}</a> industry group. ${esc(trendNote)}</p>
+<p><a class="cta" href="/?symbol=${encodeURIComponent(s.symbol)}">Open ${esc(s.symbol)} on live dashboard</a> <a href="/tools/position-size-calculator/" style="margin-left:12px">ATR Position Calculator →</a> <a href="/tools/stt-calculator/" style="margin-left:12px">STT Calculator →</a></p>
+${techRows}
 <div class="card"><table><tr><th>Company</th><td>${esc(s.name)}</td></tr><tr><th>NSE symbol</th><td>${esc(s.symbol)}</td></tr><tr><th>Industry</th><td>${esc(s.industry)}</td></tr>${s.isin ? `<tr><th>ISIN</th><td>${esc(s.isin)}</td></tr>` : ""}<tr><th>Index</th><td>NIFTY 500</td></tr></table></div>
 <h2>Other ${esc(sec.name)} stocks in the NIFTY 500</h2><ul class="grid">${peers.map((x) => `<li><a href="/stocks/${x.slug}/">${esc(x.symbol)}</a></li>`).join("")}</ul>
 <p><a href="/sectors/${sec.slug}/">See all ${sec.stocks.length} ${esc(sec.name)} stocks →</a></p>
@@ -696,9 +716,29 @@ ${sttFaqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p>
 <script src="/tools/stt-calculator.js" defer></script>`,
   }));
 
+  const pEmbed = "/tools/embed/";
+  const htmlSnippet = `<a href="${SITE}/recaps/" target="_blank" rel="noopener"><img src="${SITE}/recaps/breadth-card.svg" alt="NIFTY 500 Market Breadth — Caveat Emptor" width="600" style="max-width:100%;height:auto;border-radius:12px" /></a>\n<p style="font-size:12px">Source: <a href="${SITE}/" target="_blank" rel="noopener">Caveat Emptor</a> (NSE EOD, educational only)</p>`;
+  const mdSnippet = `[![NIFTY 500 Market Breadth](${SITE}/recaps/breadth-card.svg)](${SITE}/recaps/)\n*Source: [Caveat Emptor](${SITE}/) — free NIFTY 500 breadth & quote provenance*`;
+
+  write("tools/embed", layout({
+    title: `Embed NIFTY 500 Breadth Card | ${BRAND}`,
+    desc: "Free, auto-updating 1200x675 NIFTY 500 market breadth card (SVG) to embed in blogs, newsletters, or GitHub READMEs.",
+    path: pEmbed,
+    jsonld: { "@context": "https://schema.org", "@type": "WebPage", name: `Embed Breadth Card | ${BRAND}`, url: `${SITE}${pEmbed}` },
+    body: `<nav class="bc"><a href="/">Home</a> › <a href="/tools/">Tools</a> › Embed Breadth Card</nav>
+<h1>Embed the Daily NIFTY 500 Breadth Card</h1>
+<p>Drop this free, auto-updating SVG card into any blog, newsletter, docs site, or GitHub README. Updated every weekday after market close from official NSE EOD files.</p>
+<div class="card"><img src="/recaps/breadth-card.svg" alt="NIFTY 500 Breadth Card preview" style="width:100%;height:auto;border-radius:10px;display:block"></div>
+<h2>HTML Snippet</h2>
+<div class="card"><pre id="embed-html" style="white-space:pre-wrap;word-break:break-word;margin:0;font-size:13px">${esc(htmlSnippet)}</pre><p style="margin:12px 0 0"><button class="cta" type="button" data-copy-target="embed-html" style="border:0;cursor:pointer">Copy HTML</button></p></div>
+<h2>Markdown Snippet (GitHub README / Substack / Notion)</h2>
+<div class="card"><pre id="embed-md" style="white-space:pre-wrap;word-break:break-word;margin:0;font-size:13px">${esc(mdSnippet)}</pre><p style="margin:12px 0 0"><button class="cta" type="button" data-copy-target="embed-md" style="border:0;cursor:pointer">Copy Markdown</button></p></div>
+<script src="/tools/embed.js" defer></script>`,
+  }));
+
   write("tools", layout({
     title: `Free Indian Market Research Tools | ${BRAND}`,
-    desc: "Free, browser-local tools for Indian retail investors including the ATR Position Size Calculator (₹), NSE Delivery STT Calculator, and NIFTY 500 breadth recaps.",
+    desc: "Free, browser-local tools for Indian retail investors including the ATR Position Size Calculator (₹), NSE Delivery STT Calculator, and embeddable NIFTY 500 breadth card.",
     path: "/tools/",
     jsonld: { "@context": "https://schema.org", "@type": "CollectionPage", name: `Free Research Tools | ${BRAND}`, url: `${SITE}/tools/` },
     body: `<nav class="bc"><a href="/">Home</a> › Tools</nav>
@@ -706,11 +746,13 @@ ${sttFaqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p>
 <p>Browser-local utilities built for disciplined, source-aware equity research. Zero login required.</p>
 <div class="card"><h2><a href="/tools/position-size-calculator/">ATR Position Size Calculator (₹)</a></h2><p>Volatility-adjusted share quantity, reference stop distance, and capital allocation using ATR(14).</p></div>
 <div class="card"><h2><a href="/tools/stt-calculator/">NSE Delivery Charge &amp; STT Calculator (₹)</a></h2><p>Compute brokerage, STT, exchange fees, SEBI fee, stamp duty, 18% GST, breakeven, and net P&amp;L.</p></div>
+<div class="card"><h2><a href="/tools/embed/">Embed Daily Breadth Card</a></h2><p>Free copy-paste HTML &amp; Markdown card for blogs, newsletters, and GitHub READMEs.</p></div>
+<div class="card"><h2><a href="/recaps/">Daily NIFTY 500 Recaps</a></h2><p>Source-stamped end-of-day breadth snapshots and sector rotation logs.</p></div>
 <div class="card"><h2><a href="/portfolio">Paper Portfolio Risk Manager</a></h2><p>Track simulated paper holdings and trailing exits locally in your browser.</p></div>
 <div class="card"><h2><a href="/heatmap">NIFTY 500 Sector Heatmap</a></h2><p>Interactive treemap of all 500 constituents grouped by industry.</p></div>`,
   }));
 
-  return ["/tools/", p, pStt];
+  return ["/tools/", p, pStt, pEmbed];
 }
 
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
