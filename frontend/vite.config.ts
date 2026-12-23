@@ -8,12 +8,9 @@ function seoPlugin(siteUrlRaw: string): Plugin {
   return {
     name: 'caveat-emptor-seo',
     transformIndexHtml(html) {
-      // __SITE_URL__ is replaced with the real origin (from VITE_SITE_URL or Vercel's
-      // production URL), so renaming the Vercel project or domain needs no code change.
-      html = html.split('__SITE_URL__').join(siteUrl)
-      if (!siteUrl) return html
-      const canonicalTag = `    <link rel="canonical" href="${siteUrl}/" />\n    <meta property="og:url" content="${siteUrl}/" />\n`
-      return html.replace('</head>', `${canonicalTag}  </head>`)
+      // __SITE_URL__ is replaced with the real origin (from SITE_URL, VITE_SITE_URL,
+      // or Vercel's production URL), so renaming the Vercel project or domain needs no code change.
+      return html.split('__SITE_URL__').join(siteUrl)
     },
     closeBundle() {
       if (!siteUrl) return
@@ -62,9 +59,11 @@ export default defineConfig(({ mode }) => {
   const vercelProdUrl = env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_PROJECT_PRODUCTION_URL || ''
   const vercelUrl = env.VERCEL_URL || process.env.VERCEL_URL || ''
   const siteUrl =
+    env.SITE_URL ||
+    process.env.SITE_URL ||
     env.VITE_SITE_URL ||
     process.env.VITE_SITE_URL ||
-    (vercelProdUrl ? `https://${vercelProdUrl}` : vercelUrl ? `https://${vercelUrl}` : '')
+    (vercelProdUrl ? `https://${vercelProdUrl}` : vercelUrl ? `https://${vercelUrl}` : 'https://caveat-emptor-nse.vercel.app')
   return {
     plugins: [react(), fontPreloadPlugin(), seoPlugin(siteUrl)],
   }

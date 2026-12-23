@@ -1,0 +1,34 @@
+# Caveat Emptor
+
+> Free, source-aware NIFTY 500 market research desk for Indian retail investors. Shows sector breadth, rule-based technical signals, honest backtests with Indian statutory costs, and a browser-local paper portfolio—with provider source and IST timestamp stamped on every quote. Educational research only; not SEBI-registered investment advice.
+
+Canonical URL: https://caveat-emptor-nse.vercel.app/
+
+## Core Pages
+
+- [Home](https://caveat-emptor-nse.vercel.app/): Interactive overview of NIFTY 500 breadth, signals, and quote provenance.
+- [Markets](https://caveat-emptor-nse.vercel.app/markets): Major Indian indices, breadth counts, near-52W stats, and unusual volume.
+- [Top Movers](https://caveat-emptor-nse.vercel.app/top-movers): Gainers, losers, and momentum movers across the NIFTY 500.
+- [Heatmap](https://caveat-emptor-nse.vercel.app/heatmap): Proportional sector treemap of NIFTY 500 constituents.
+- [Screener](https://caveat-emptor-nse.vercel.app/screener): Momentum, Volume Anomaly, Relative Strength, and Sector Rotation boards.
+- [Charts](https://caveat-emptor-nse.vercel.app/charts): OHLC candlestick charts with volume, SMA 20/50, and RSI(14).
+- [Evidence & Backtest](https://caveat-emptor-nse.vercel.app/evidence): Walk-forward signal track record net of brokerage, STT, GST, stamp duty, and slippage.
+- [Paper Portfolio](https://caveat-emptor-nse.vercel.app/portfolio): Browser-local simulated portfolio with ATR-based position sizing and trailing stops.
+- [All NIFTY 500 Stocks](https://caveat-emptor-nse.vercel.app/stocks/): Static profile pages for every NIFTY 500 constituent.
+- [Sectors](https://caveat-emptor-nse.vercel.app/sectors/): NIFTY 500 industry group breakdowns.
+
+## Research Guides
+
+- [Guides Index](https://caveat-emptor-nse.vercel.app/guides/): Plain-language guides and FAQ on Indian equity research metrics.
+- [How to Read NIFTY 500 Market Breadth & Sector Rotation](https://caveat-emptor-nse.vercel.app/guides/nifty-500-market-breadth/)
+- [Indian Equity Backtesting Costs Explained: STT, GST, Stamp Duty & Slippage](https://caveat-emptor-nse.vercel.app/guides/indian-stock-backtest-costs-stt-gst/)
+- [ATR-Based Position Sizing Without Risking Real Money](https://caveat-emptor-nse.vercel.app/guides/atr-position-sizing-india/)
+- [NSE Advance-Decline Ratio Explained](https://caveat-emptor-nse.vercel.app/guides/nse-advance-decline-ratio/)
+- [Bollinger %B Indicator Explained](https://caveat-emptor-nse.vercel.app/guides/bollinger-percent-b-guide/)
+- [Chandelier Exit Trailing Stop-Loss Explained](https://caveat-emptor-nse.vercel.app/guides/chandelier-exit-atr-stops/)
+
+## About & Trust
+
+- [About](https://caveat-emptor-nse.vercel.app/about/): Methodology and data sources (Fyers, NSE, delayed Yahoo Finance).
+- [Team](https://caveat-emptor-nse.vercel.app/team/): Built by Vidit Pandey and Vedant Shekhar Tripathi.
+- [Privacy & Terms](https://caveat-emptor-nse.vercel.app/privacy/): Browser-local storage details and disclaimers.
