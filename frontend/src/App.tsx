@@ -1544,7 +1544,7 @@ function CaveatEmptorApp() {
                     </Suspense>
                   </PanelErrorBoundary>
 
-                  <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
+                  <div style={{ display: "flex", flexDirection: "column", gap: 16, minWidth: 0 }}>
                     <section className="res-card">
                       <h2>Execution &amp; Cost Model</h2>
                       <p className="muted small" style={{ margin: 0 }}>

@@ -311,10 +311,6 @@ function Landing() {
           gsap.to(t, { y: "random(-16,16)", x: "random(-7,7)", rotation: "random(-4,4)", duration: "random(2.4,4.2)", ease: "sine.inOut", yoyo: true, repeat: -1, delay: "random(0,2)" });
         });
         gsap.to(all(".ld-actor-in"), { y: -14, rotation: 1.4, duration: 3.2, ease: "sine.inOut", yoyo: true, repeat: -1 });
-        gsap.to(all(".sk-sway-armL"), { rotation: 6, svgOrigin: "110 132", duration: 2.1, ease: "sine.inOut", yoyo: true, repeat: -1 });
-        gsap.to(all(".sk-sway-armR"), { rotation: -6, svgOrigin: "190 132", duration: 2.4, ease: "sine.inOut", yoyo: true, repeat: -1 });
-        gsap.to(all(".sk-sway-legL"), { rotation: 3, svgOrigin: "128 240", duration: 2.6, ease: "sine.inOut", yoyo: true, repeat: -1 });
-        gsap.to(all(".sk-sway-legR"), { rotation: -3, svgOrigin: "172 240", duration: 2.9, ease: "sine.inOut", yoyo: true, repeat: -1 });
         all(".ld-cloud").forEach((c) => {
           gsap.to(c, { x: "random(-30,30)", duration: "random(7,12)", ease: "sine.inOut", yoyo: true, repeat: -1 });
         });
@@ -418,13 +414,10 @@ function Landing() {
         tl.to(all(".ld-cap-2"), { autoAlpha: 0, y: -30, duration: 0.6, ease: "power2.in" }, 6.2);
 
         tl.to(phone, { y: () => -window.innerHeight * 0.3, scale: 0.55, rotate: 14, autoAlpha: 0, duration: 1.4, ease: "power2.in" }, 6.7)
-          .to(all(".sk-armL"), { rotation: -48, svgOrigin: "110 132", duration: 1.2, ease: "power2.inOut" }, 7)
-          .to(all(".sk-armR"), { rotation: 48, svgOrigin: "190 132", duration: 1.2, ease: "power2.inOut" }, 7)
-          .to(all(".sk-legL"), { rotation: -8, svgOrigin: "128 240", duration: 1.2, ease: "power2.inOut" }, 7)
-          .to(all(".sk-legR"), { rotation: 8, svgOrigin: "172 240", duration: 1.2, ease: "power2.inOut" }, 7)
           .to(actor, desktop
-            ? { rotate: 180, x: 0, scale: 1.28, duration: 1.8, ease: "power3.inOut" }
-            : { rotate: 180, y: () => -window.innerHeight * 0.14, scale: 0.92, duration: 1.8, ease: "power3.inOut" }, 7)
+            ? { rotate: -6, x: 0, y: () => window.innerHeight * 0.04, scale: 1.24, duration: 1.6, ease: "power2.inOut" }
+            : { rotate: -5, y: () => -window.innerHeight * 0.12, scale: 0.92, duration: 1.6, ease: "power2.inOut" }, 7)
+          .to(actor, { rotate: 4, duration: 1.6, ease: "sine.inOut" }, 8.7)
           .to(all(".ld-word"), { yPercent: -70, autoAlpha: 0, duration: 1.8, ease: "power2.in" }, 6.9)
           .to(all(".ld-haze"), { opacity: 1, duration: 3 }, 7.2)
           .to(all(".ld-vig"), { opacity: 0.45, duration: 2 }, 7.2)

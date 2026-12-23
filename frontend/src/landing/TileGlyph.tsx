@@ -127,21 +127,41 @@ export function TileGlyph({ kind }: { kind: Glyph }): ReactNode {
       return (
         <svg viewBox="0 0 100 56" className="tg-svg">
           <defs>
-            <linearGradient id="tg-shield-g" x1="22" y1="6" x2="78" y2="52" gradientUnits="userSpaceOnUse">
-              <stop offset="0" stopColor={g} stopOpacity=".24" />
-              <stop offset="1" stopColor={au} stopOpacity=".08" />
+            <linearGradient id="tg-shield-fill" x1="22" y1="4" x2="78" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#1e3a5f" stopOpacity=".9" />
+              <stop offset="1" stopColor="#081221" stopOpacity=".96" />
+            </linearGradient>
+            <linearGradient id="tg-shield-rim" x1="22" y1="4" x2="78" y2="54" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor="#fff2c2" />
+              <stop offset="0.5" stopColor={au} />
+              <stop offset="1" stopColor={g} />
+            </linearGradient>
+            <linearGradient id="tg-check-stroke" x1="36" y1="36" x2="66" y2="16" gradientUnits="userSpaceOnUse">
+              <stop offset="0" stopColor={a} />
+              <stop offset="0.5" stopColor={g} />
+              <stop offset="1" stopColor="#fff2c2" />
             </linearGradient>
           </defs>
+          {/* Faceted obsidian-gold shield */}
           <path
             className="tg-shield"
-            d="M50 4 L78 14 L78 32 C78 44 64 51 50 54 C36 51 22 44 22 32 L22 14 Z"
-            fill="url(#tg-shield-g)"
-            stroke={g}
-            strokeWidth="2.6"
+            d="M50 3 L78 13 L78 30 C78 43 64 51 50 54 C36 51 22 43 22 30 L22 13 Z"
+            fill="url(#tg-shield-fill)"
+            stroke="url(#tg-shield-rim)"
+            strokeWidth="2.2"
             strokeLinejoin="round"
           />
-          <path d="M50 9 L72 17 V31 C72 40 61 46 50 49 C39 46 28 40 28 31 V17 Z" fill="none" stroke={au} strokeOpacity=".35" strokeWidth="1" />
-          <path className="tg-check" d="M38 28 L47 37 L63 19" {...common} stroke={au} strokeWidth="3.8" />
+          <path
+            d="M50 8 L72 16 V29 C72 39 61 46 50 49 C39 46 28 39 28 29 V16 Z"
+            fill="none"
+            stroke="rgba(45,212,255,.28)"
+            strokeWidth="1"
+          />
+          {/* Subtle backtest equity curve etched inside shield */}
+          <path d="M30 35 L39 31 L46 33 L55 24 L62 26 L70 18" {...common} stroke={a} strokeOpacity=".35" strokeWidth="1.4" />
+          {/* Precision verified checkmark */}
+          <path className="tg-check" d="M37 29 L46 38 L64 19" {...common} stroke="url(#tg-check-stroke)" strokeWidth="4" />
+          <circle className="tg-pulse" cx="64" cy="19" r="2.6" fill={au} />
         </svg>
       );
   }
