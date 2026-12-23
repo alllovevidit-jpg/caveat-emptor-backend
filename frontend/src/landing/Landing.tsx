@@ -358,7 +358,7 @@ function Landing() {
       const buildHero = (desktop: boolean) => {
         const tl = gsap.timeline({
           defaults: { ease: "none", force3D: true },
-          scrollTrigger: { trigger: hero, start: "top top", end: desktop ? "+=440%" : "+=320%", pin: true, scrub: desktop ? 0.25 : 0.35, anticipatePin: 1, invalidateOnRefresh: desktop },
+          scrollTrigger: { trigger: hero, start: "top top", end: desktop ? "+=440%" : "+=320%", pin: true, scrub: desktop ? 0.35 : 0.45, anticipatePin: 1, invalidateOnRefresh: desktop },
         });
         const cx = (e: HTMLElement) => e.offsetLeft + e.offsetWidth / 2;
         const cy = (e: HTMLElement) => e.offsetTop + e.offsetHeight / 2;
@@ -380,10 +380,10 @@ function Landing() {
           .to(actor, { scale: 1.06, duration: 2 }, 0)
           .fromTo(all(".ld-cap-2"), { autoAlpha: 0, y: 40 }, { autoAlpha: 1, y: 0, duration: 0.8, ease: "power2.out" }, 1.1);
 
-        tl.fromTo(phone, { y: () => window.innerHeight * 0.95, rotate: -9, scale: 0.88 }, { y: 0, rotate: -3, scale: 1, duration: 1.7, ease: "power3.out" }, 1.9)
+        tl.fromTo(phone, { y: () => window.innerHeight * 0.95, rotate: -9, scale: 0.88 }, { y: 0, rotate: desktop ? -3 : 0, scale: 1, duration: 1.7, ease: "power3.out" }, 1.9)
           .to(actor, desktop
             ? { x: () => window.innerWidth * 0.05, y: () => -window.innerHeight * 0.02, scale: 0.92, duration: 2, ease: "power2.inOut" }
-            : { y: () => -window.innerHeight * 0.34, scale: 0.54, duration: 2, ease: "power2.inOut" }, 2.2);
+            : { y: () => -window.innerHeight * 0.56, scale: 0.42, autoAlpha: 0.92, duration: 2, ease: "power2.inOut" }, 2.2);
         tiles.forEach((t, i) => {
           const s = 3 + i * 0.26;
           tl.to(t, {

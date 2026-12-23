@@ -516,19 +516,22 @@ html.lenis-stopped { overflow: hidden; }
   .ld-tile-in b { font-size: 10.5px; }
   .ld-tile-in small { display: none; }
   .ld-hphone {
-    --pw: min(206px, 52vw);
+    --pw: min(168px, 43vw);
     left: calc(50% - var(--pw) / 2);
-    top: calc(58% - var(--pw) * 1.0278);
+    top: 16%;
   }
   .ld-cap {
-    left: 16px;
-    right: 16px;
-    bottom: 64px;
+    left: 20px;
+    right: 20px;
+    bottom: 68px;
     max-width: none;
     gap: 8px;
+    text-align: center;
+    align-items: center;
+    text-shadow: 0 2px 20px rgba(5, 9, 18, 0.95);
   }
-  .ld-cap h2 { font-size: clamp(24px, 6.4vw, 32px); }
-  .ld-cap p { font-size: 13.5px; }
+  .ld-cap h2 { font-size: clamp(22px, 6vw, 28px); line-height: 1.08; }
+  .ld-cap p { font-size: 13px; line-height: 1.45; max-width: 320px; }
   .ld-scroll-cue { bottom: 14px; }
   .ld-skip-intro { right: 16px; bottom: 14px; padding: 8px 14px; font-size: 12px; }
   .ld-steps { margin-top: 0; min-height: 0; padding: 48px 0 32px; }
