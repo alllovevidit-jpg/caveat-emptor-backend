@@ -1,0 +1,327 @@
+{
+  "asOf": "2026-12-23",
+  "asOfTimeIst": "15:30 IST",
+  "source": "NSE end-of-day files",
+  "generatedAt": "2026-12-23T19:42:19.955Z",
+  "indices": [
+    {
+      "key": "NIFTY50",
+      "label": "Nifty 50",
+      "close": 25526,
+      "changePct": 0.24
+    },
+    {
+      "key": "BANKNIFTY",
+      "label": "Bank Nifty",
+      "close": 62990.5,
+      "changePct": 0.4
+    },
+    {
+      "key": "FINNIFTY",
+      "label": "Fin Nifty",
+      "close": 28378.75,
+      "changePct": 0.45
+    },
+    {
+      "key": "MIDCPNIFTY",
+      "label": "Midcap Select",
+      "close": 14300.5,
+      "changePct": 0.03
+    },
+    {
+      "key": "NIFTYIT",
+      "label": "Nifty IT",
+      "close": 32353.1,
+      "changePct": -1.28
+    },
+    {
+      "key": "INDIAVIX",
+      "label": "India VIX",
+      "close": 13.07,
+      "changePct": -2.32
+    },
+    {
+      "key": "NIFTY500",
+      "label": "Nifty 500",
+      "close": 23878.25,
+      "changePct": 0.37
+    }
+  ],
+  "breadth": {
+    "total": 502,
+    "adv": 293,
+    "dec": 204,
+    "unch": 5,
+    "adRatio": 1.44,
+    "advPct": 58.37,
+    "pctAboveSma20": 31.99,
+    "pctAboveSma50": 46.17,
+    "nearHigh52Count": 48,
+    "nearLow52Count": 59
+  },
+  "topSectors": [
+    {
+      "name": "Healthcare",
+      "slug": "healthcare",
+      "count": 44,
+      "avgChangePct": 0.9,
+      "advPct": 63.64
+    },
+    {
+      "name": "Textiles",
+      "slug": "textiles",
+      "count": 5,
+      "avgChangePct": 0.9,
+      "advPct": 60
+    },
+    {
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": 0.89,
+      "advPct": 72.73
+    }
+  ],
+  "bottomSectors": [
+    {
+      "name": "Automobile and Auto Components",
+      "slug": "automobile-and-auto-components",
+      "count": 40,
+      "avgChangePct": -0.92,
+      "advPct": 67.5
+    },
+    {
+      "name": "Information Technology",
+      "slug": "information-technology",
+      "count": 25,
+      "avgChangePct": -0.74,
+      "advPct": 12
+    },
+    {
+      "name": "Consumer Durables",
+      "slug": "consumer-durables",
+      "count": 16,
+      "avgChangePct": -0.4,
+      "advPct": 43.75
+    }
+  ],
+  "gainers": [
+    {
+      "symbol": "JBMA",
+      "slug": "jbma",
+      "name": "JBM Auto Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 492.45,
+      "changePct": 19.99,
+      "volRatio": 15.57,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "OLECTRA",
+      "slug": "olectra",
+      "name": "Olectra Greentech Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 1029.4,
+      "changePct": 14.8,
+      "volRatio": 14.5,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "CGCL",
+      "slug": "cgcl",
+      "name": "Capri Global Capital Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 225.76,
+      "changePct": 13.42,
+      "volRatio": 7.66,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "MANAPPURAM",
+      "slug": "manappuram",
+      "name": "Manappuram Finance Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 257.65,
+      "changePct": 7.8,
+      "volRatio": 1.65,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "MAHABANK",
+      "slug": "mahabank",
+      "name": "Bank of Maharashtra",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 89.9,
+      "changePct": 6.55,
+      "volRatio": 1.69,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "BOSCHLTD",
+      "slug": "boschltd",
+      "name": "Bosch Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 3270,
+      "changePct": -94.03,
+      "volRatio": 16.7,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SCI",
+      "slug": "sci",
+      "name": "Shipping Corporation of India Ltd.",
+      "industry": "Services",
+      "sectorSlug": "services",
+      "close": 218.51,
+      "changePct": -6.16,
+      "volRatio": 1.9,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "CONCORDBIO",
+      "slug": "concordbio",
+      "name": "Concord Biotech Ltd.",
+      "industry": "Healthcare",
+      "sectorSlug": "healthcare",
+      "close": 557.45,
+      "changePct": -3.98,
+      "volRatio": 1.59,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "CLEANMAX",
+      "slug": "cleanmax",
+      "name": "Clean Max Enviro Energy Solutions Ltd.",
+      "industry": "Power",
+      "sectorSlug": "power",
+      "close": 1289.8,
+      "changePct": -3.73,
+      "volRatio": 1.08,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "BLUESTARCO",
+      "slug": "bluestarco",
+      "name": "Blue Star Ltd.",
+      "industry": "Consumer Durables",
+      "sectorSlug": "consumer-durables",
+      "close": 1637.2,
+      "changePct": -3.58,
+      "volRatio": 1.66,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "volumeSpikes": [
+    {
+      "symbol": "BOSCHLTD",
+      "slug": "boschltd",
+      "name": "Bosch Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 3270,
+      "changePct": -94.03,
+      "volRatio": 16.7,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "JBMA",
+      "slug": "jbma",
+      "name": "JBM Auto Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 492.45,
+      "changePct": 19.99,
+      "volRatio": 15.57,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "OLECTRA",
+      "slug": "olectra",
+      "name": "Olectra Greentech Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 1029.4,
+      "changePct": 14.8,
+      "volRatio": 14.5,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "IREDA",
+      "slug": "ireda",
+      "name": "Indian Renewable Energy Development Agency Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 116.74,
+      "changePct": 6.34,
+      "volRatio": 8.49,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "CGCL",
+      "slug": "cgcl",
+      "name": "Capri Global Capital Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 225.76,
+      "changePct": 13.42,
+      "volRatio": 7.66,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "anomalies": [
+    "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
+  ]
+}

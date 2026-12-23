@@ -13,37 +13,37 @@
   <rect x="44" y="40" width="1112" height="595" rx="24" fill="none" stroke="rgba(212,175,106,0.28)" stroke-width="1.5"/>
 
   <text x="76" y="102" fill="#f3d9a4" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700" letter-spacing="2">CAVEAT EMPTOR</text>
-  <text x="1124" y="102" text-anchor="end" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="18">2026-12-22 · 15:30 IST · NSE EOD</text>
+  <text x="1124" y="102" text-anchor="end" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="18">2026-12-23 · 15:30 IST · NSE EOD</text>
 
   <text x="76" y="168" fill="#eef4fa" font-family="Inter,system-ui,sans-serif" font-size="44" font-weight="700">NIFTY 500 Market Breadth</text>
   <text x="76" y="210" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="20">Source-stamped end-of-day snapshot · Educational only, not investment advice</text>
 
   <!-- Breadth bar -->
   <rect x="70" y="252" width="1060" height="30" rx="15" fill="#2a1c22"/>
-  <rect x="70" y="252" width="251" height="30" rx="15" fill="#3ddc97"/>
-  <text x="76" y="314" fill="#3ddc97" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">119 Advancing (23.71%)</text>
-  <text x="600" y="314" text-anchor="middle" fill="#f3d9a4" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">A/D Ratio: 0.31</text>
-  <text x="1124" y="314" text-anchor="end" fill="#ff6b6b" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">380 Declining</text>
+  <rect x="70" y="252" width="619" height="30" rx="15" fill="#3ddc97"/>
+  <text x="76" y="314" fill="#3ddc97" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">293 Advancing (58.37%)</text>
+  <text x="600" y="314" text-anchor="middle" fill="#f3d9a4" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">A/D Ratio: 1.44</text>
+  <text x="1124" y="314" text-anchor="end" fill="#ff6b6b" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">204 Declining</text>
 
   <!-- Stat tiles -->
   <rect x="70" y="352" width="336" height="122" rx="16" fill="#0d1724" stroke="rgba(255,255,255,0.09)"/>
   <text x="94" y="392" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="16">NIFTY 50</text>
-  <text x="94" y="438" fill="#eef4fa" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700">25,465.20</text>
-  <text x="382" y="438" text-anchor="end" fill="#ff6b6b" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">-0.38%</text>
+  <text x="94" y="438" fill="#eef4fa" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700">25,526.00</text>
+  <text x="382" y="438" text-anchor="end" fill="#3ddc97" font-family="Inter,system-ui,sans-serif" font-size="22" font-weight="700">+0.24%</text>
 
   <rect x="432" y="352" width="336" height="122" rx="16" fill="#0d1724" stroke="rgba(255,255,255,0.09)"/>
   <text x="456" y="392" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="16">ABOVE SMA 20 / SMA 50</text>
-  <text x="456" y="438" fill="#eef4fa" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700">29.38% / 46.37%</text>
+  <text x="456" y="438" fill="#eef4fa" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700">31.99% / 46.17%</text>
 
   <rect x="794" y="352" width="336" height="122" rx="16" fill="#0d1724" stroke="rgba(255,255,255,0.09)"/>
   <text x="818" y="392" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="16">NEAR 52W HIGH / LOW</text>
-  <text x="818" y="438" fill="#eef4fa" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700">32 / 74</text>
+  <text x="818" y="438" fill="#eef4fa" font-family="Inter,system-ui,sans-serif" font-size="30" font-weight="700">48 / 59</text>
 
   <!-- Sector rotation line -->
-  <text x="76" y="532" fill="#3ddc97" font-family="Inter,system-ui,sans-serif" font-size="21" font-weight="600">▲ Lead: Services (+1.19%)</text>
-  <text x="76" y="568" fill="#ff6b6b" font-family="Inter,system-ui,sans-serif" font-size="21" font-weight="600">▼ Lag: Textiles (-2.65%)</text>
+  <text x="76" y="532" fill="#3ddc97" font-family="Inter,system-ui,sans-serif" font-size="21" font-weight="600">▲ Lead: Healthcare (+0.90%)</text>
+  <text x="76" y="568" fill="#ff6b6b" font-family="Inter,system-ui,sans-serif" font-size="21" font-weight="600">▼ Lag: Automobile and Auto Components (-0.92%)</text>
 
   <line x1="70" y1="594" x2="1130" y2="594" stroke="url(#gold)" stroke-opacity="0.35"/>
-  <text x="76" y="620" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="17">caveat-emptor-nse.vercel.app/recaps/2026-12-22/</text>
+  <text x="76" y="620" fill="#94a7ba" font-family="Inter,system-ui,sans-serif" font-size="17">caveat-emptor-nse.vercel.app/recaps/2026-12-23/</text>
   <text x="1124" y="620" text-anchor="end" fill="#f3d9a4" font-family="Inter,system-ui,sans-serif" font-size="17">Free · No Login · Source-Stamped</text>
 </svg>
