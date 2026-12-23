@@ -305,21 +305,98 @@ function guidePages() {
         <p>Caveat Emptor's <a href="/portfolio">Paper Portfolio</a> runs 100% locally in your browser storage. No real money is moved, no account is required, and no data leaves your device. Educational simulation only—not investment advice.</p>
       `,
     },
+    {
+      slug: "nse-advance-decline-ratio",
+      title: `NSE Advance-Decline Ratio Explained: Reading Market Participation | ${BRAND}`,
+      h1: "NSE Advance-Decline Ratio Explained",
+      desc: "Learn how to calculate and interpret the NSE advance-decline (A/D) ratio across the NIFTY 500 to spot narrow rallies versus broad participation.",
+      ctaHref: "/markets",
+      ctaLabel: "Check today's breadth on Markets",
+      html: `
+        <p>The <strong>Advance-Decline (A/D) Ratio</strong> compares how many stocks finished higher against how many finished lower in a trading session. On the NIFTY 500, it acts as a quick participation check alongside headline index moves.</p>
+        <h2>Formula</h2>
+        <p><code>A/D Ratio = Advancing Stocks ÷ Declining Stocks</code></p>
+        <ul>
+          <li><strong>Above 1.0:</strong> More constituents rose than fell—indicating broad participation.</li>
+          <li><strong>Near 1.0:</strong> Roughly balanced session; sector rotation often drives individual movers.</li>
+          <li><strong>Below 1.0:</strong> Decliners outnumber advancers—even if heavyweight index stocks keep NIFTY 50 flat or slightly green.</li>
+        </ul>
+        <p>Compare the daily A/D ratio with <a href="/heatmap">sector heatmap participation</a> and the share of stocks above their 20-day and 50-day moving averages on <a href="/markets">Markets</a>.</p>
+      `,
+    },
+    {
+      slug: "bollinger-percent-b-guide",
+      title: `Bollinger %B Indicator Explained: Trend Position & Volatility | ${BRAND}`,
+      h1: "Bollinger %B Indicator Explained",
+      desc: "How Bollinger %B expresses where a stock's closing price sits relative to its upper and lower Bollinger Bands, with clear Indian-equity examples.",
+      ctaHref: "/screener",
+      ctaLabel: "Inspect indicators in the Screener",
+      html: `
+        <p><strong>Bollinger %B</strong> turns the classic 20-day Bollinger Bands into a single number showing where the current price stands inside (or outside) its recent volatility envelope.</p>
+        <h2>Formula</h2>
+        <p><code>%B = (Close − Lower Band) ÷ (Upper Band − Lower Band)</code></p>
+        <ul>
+          <li><strong>%B = 1.0:</strong> Price is right at the upper band.</li>
+          <li><strong>%B = 0.5:</strong> Price sits at the 20-day simple moving average (middle band).</li>
+          <li><strong>%B = 0.0:</strong> Price is right at the lower band.</li>
+          <li><strong>Above 1.0 or below 0.0:</strong> Price has temporarily closed outside its 2-standard-deviation envelope—often during strong momentum or sharp shocks.</li>
+        </ul>
+        <p>Remember: Bollinger %B is a descriptive volatility measure, never a standalone buy or sell trigger. Always check the accompanying <a href="/evidence">historical backtest evidence</a>.</p>
+      `,
+    },
+    {
+      slug: "chandelier-exit-atr-stops",
+      title: `Chandelier Exit Trailing Stop-Loss Explained With ATR | ${BRAND}`,
+      h1: "Chandelier Exit Trailing Stop-Loss Explained",
+      desc: "Understand how the Chandelier Exit uses Average True Range (ATR) from the highest high to adapt trailing stop distances to stock volatility.",
+      ctaHref: "/portfolio",
+      ctaLabel: "Test risk sizing in Paper Portfolio",
+      html: `
+        <p>Fixed percentage stop-losses treat a calm utility stock and a volatile mid-cap identically. The <strong>Chandelier Exit</strong> sets a volatility-adjusted trailing reference level using the highest high over a lookback window (commonly 22 sessions) minus a multiple of ATR.</p>
+        <h2>Formula (Long Reference)</h2>
+        <p><code>Chandelier Exit = Highest High(22) − (3 × ATR(22))</code></p>
+        <ul>
+          <li><strong>Adapts to volatility:</strong> Widens automatically during turbulent periods and tightens in calm trends.</li>
+          <li><strong>Ratchets upward:</strong> Used as a trailing reference level that steps up as new highs print.</li>
+          <li><strong>Gap risk caveat:</strong> In NSE cash equities, overnight news can cause a stock to open well below any theoretical stop level—realistic backtests account for gaps and execution slippage.</li>
+        </ul>
+        <p>Explore simulated position sizing and risk budgets locally in the <a href="/portfolio">Paper Portfolio</a>.</p>
+      `,
+    },
   ];
 
-  // Index page: /guides/
+  const faqs = [
+    ["Is Caveat Emptor free to use?", "Yes. Caveat Emptor is free with no login required, $0/month infrastructure, and a browser-local paper portfolio."],
+    ["Is Caveat Emptor SEBI-registered investment advice?", "No. Caveat Emptor is not registered with SEBI as an investment adviser or research analyst. Everything on the site is educational and informational only."],
+    ["Where do the stock prices come from?", "Prices come from NSE's official end-of-day files and, when available, delayed intraday quotes. Every quote displays its source and IST timestamp."],
+    ["How does Caveat Emptor handle backtest costs?", "Backtests evaluate completed daily close bars, enter at the next eligible session open, and deduct configurable Indian delivery charges including brokerage, STT, exchange fees, GST, stamp duty, and slippage."],
+  ];
+
+  // Index page: /guides/ with FAQPage JSON-LD for rich snippets
   write("guides", layout({
     title: `Research Guides — Indian Stock Market Breadth, Backtesting & Risk | ${BRAND}`,
-    desc: "Plain-language educational guides on NIFTY 500 market breadth, Indian equity backtest costs (STT, GST, stamp duty), and ATR position sizing.",
+    desc: "Plain-language educational guides on NIFTY 500 market breadth, NSE A/D ratio, Bollinger %B, Chandelier Exit, backtest costs (STT, GST, stamp duty), and ATR position sizing.",
     path: "/guides/",
     jsonld: {
       "@context": "https://schema.org",
-      "@type": "CollectionPage",
-      name: `Research Guides | ${BRAND}`,
-      url: `${SITE}/guides/`,
-      dateModified: TODAY,
+      "@graph": [
+        {
+          "@type": "CollectionPage",
+          name: `Research Guides | ${BRAND}`,
+          url: `${SITE}/guides/`,
+          dateModified: TODAY,
+        },
+        {
+          "@type": "FAQPage",
+          mainEntity: faqs.map(([q, a]) => ({
+            "@type": "Question",
+            name: q,
+            acceptedAnswer: { "@type": "Answer", text: a },
+          })),
+        },
+      ],
     },
-    body: `<nav class="bc"><a href="/">Home</a> › Guides</nav><h1>Research Guides</h1><p>Plain-language, educational notes on how Caveat Emptor measures NIFTY 500 breadth, backtest costs, and simulated risk. Research only, not investment advice.</p><ul>${guides.map((g) => `<li style="margin:12px 0"><a href="/guides/${g.slug}/" style="font-weight:600;font-size:17px">${esc(g.h1)}</a><br><span class="mut">${esc(g.desc)}</span></li>`).join("")}</ul><p><a class="cta" href="/desk">Open the live desk</a></p>`,
+    body: `<nav class="bc"><a href="/">Home</a> › Guides</nav><h1>Research Guides</h1><p>Plain-language, educational notes on how Caveat Emptor measures NIFTY 500 breadth, technical indicators, backtest costs, and simulated risk. Research only, not investment advice.</p><ul>${guides.map((g) => `<li style="margin:12px 0"><a href="/guides/${g.slug}/" style="font-weight:600;font-size:17px">${esc(g.h1)}</a><br><span class="mut">${esc(g.desc)}</span></li>`).join("")}</ul><h2>Frequently Asked Questions</h2>${faqs.map(([q, a]) => `<h3>${esc(q)}</h3><p class="mut">${esc(a)}</p>`).join("")}<p style="margin-top:24px"><a class="cta" href="/desk">Open the live desk</a></p>`,
   }));
 
   for (const g of guides) {

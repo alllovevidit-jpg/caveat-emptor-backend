@@ -55,6 +55,32 @@ jobs:
       - name: Generate daily NIFTY 500 recap
         run: node scripts/daily_recap.mjs
 
+      - name: Notify IndexNow (official search-engine freshness ping)
+        continue-on-error: true
+        run: |
+          curl -sS -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" \
+            -d '{
+              "host": "caveat-emptor-nse.vercel.app",
+              "key": "c4v3at3mpt0rn5e2026indexnow8842",
+              "keyLocation": "https://caveat-emptor-nse.vercel.app/c4v3at3mpt0rn5e2026indexnow8842.txt",
+              "urlList": [
+                "https://caveat-emptor-nse.vercel.app/",
+                "https://caveat-emptor-nse.vercel.app/markets",
+                "https://caveat-emptor-nse.vercel.app/heatmap",
+                "https://caveat-emptor-nse.vercel.app/screener",
+                "https://caveat-emptor-nse.vercel.app/top-movers",
+                "https://caveat-emptor-nse.vercel.app/guides/",
+                "https://caveat-emptor-nse.vercel.app/guides/nifty-500-market-breadth/",
+                "https://caveat-emptor-nse.vercel.app/guides/indian-stock-backtest-costs-stt-gst/",
+                "https://caveat-emptor-nse.vercel.app/guides/atr-position-sizing-india/",
+                "https://caveat-emptor-nse.vercel.app/guides/nse-advance-decline-ratio/",
+                "https://caveat-emptor-nse.vercel.app/guides/bollinger-percent-b-guide/",
+                "https://caveat-emptor-nse.vercel.app/guides/chandelier-exit-atr-stops/"
+              ]
+            }'
+          echo ""
+
       - name: Commit updated daily recap if changed
         run: |
           if git diff --quiet docs/daily-recap.md; then
