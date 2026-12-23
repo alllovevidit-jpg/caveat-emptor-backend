@@ -1,5 +1,8 @@
 # Caveat Emptor
 
+**Live site:** [https://caveat-emptor-nse.vercel.app/](https://caveat-emptor-nse.vercel.app/)  
+Quick links: [Markets](https://caveat-emptor-nse.vercel.app/markets) · [Top Movers](https://caveat-emptor-nse.vercel.app/top-movers) · [Heatmap](https://caveat-emptor-nse.vercel.app/heatmap) · [Screener](https://caveat-emptor-nse.vercel.app/screener) · [Evidence & Backtest](https://caveat-emptor-nse.vercel.app/evidence) · [Paper Portfolio](https://caveat-emptor-nse.vercel.app/portfolio) · [Research Guides](https://caveat-emptor-nse.vercel.app/guides/) · [All NIFTY 500 Stocks](https://caveat-emptor-nse.vercel.app/stocks/)
+
 Caveat Emptor is a research dashboard for the **NIFTY 500**—500 listed constituents, including eligible special-series instruments such as REITs. It does not cover every security listed on NSE or BSE. The backend refreshes constituent membership at startup and falls back to the checked-in snapshot at [backend/app/nifty500_universe.csv](./backend/app/nifty500_universe.csv) if that request is unavailable.
 
 ## Market-data pipeline & limits
