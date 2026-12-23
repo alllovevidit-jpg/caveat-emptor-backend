@@ -740,6 +740,96 @@ ${sttFaqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p>
 <script src="/tools/embed.js" defer></script>`,
   }));
 
+  const pPro = "/pro/";
+  const proCss = `
+.ce-pro-hero{background:radial-gradient(120% 90% at 15% 0%,rgba(212,175,106,.16),rgba(13,23,36,.92) 55%,#070b12 100%);border:1px solid rgba(212,175,106,.38);border-radius:18px;padding:30px 26px;margin:18px 0;position:relative;overflow:hidden}
+.ce-pro-kicker{display:inline-flex;align-items:center;gap:8px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#f3d9a4;font-weight:700;padding:5px 12px;border:1px solid rgba(212,175,106,.4);border-radius:999px;background:rgba(212,175,106,.08)}
+.ce-pro-h1{font-size:clamp(1.85rem,4.5vw,2.65rem);line-height:1.12;margin:16px 0 10px;color:#eef4fa}
+.ce-pro-h1 em{font-style:normal;background:linear-gradient(90deg,#d4af6a,#f7e5bc,#d4af6a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.ce-pro-sub{color:#b7c5d6;max-width:640px;margin:0 0 20px;font-size:16px}
+.ce-pro-perks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:20px 0}
+.ce-perk{background:rgba(7,11,18,.68);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:14px 16px}
+.ce-perk strong{display:block;color:#f3d9a4;font-size:15px;margin-bottom:4px}
+.ce-perk span{color:#9fb0c4;font-size:14px;line-height:1.5}
+.ce-offer-box{background:rgba(7,11,18,.82);border:1px solid rgba(212,175,106,.32);border-radius:14px;padding:20px;margin-top:18px}
+.ce-offer-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:12px}
+.ce-offer-row input[type=email]{flex:1 1 240px;min-width:0;padding:12px 14px;border-radius:10px;border:1px solid rgba(212,175,106,.35);background:#0a111c;color:#eef4fa;font:500 15px Inter,system-ui,sans-serif}
+.ce-gold-btn{padding:12px 22px;border-radius:10px;border:0;background:linear-gradient(90deg,#d4af6a,#f3d9a4);color:#070b12;font:700 15px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.ce-gold-btn:hover{filter:brightness(1.06)}
+.ce-checks{display:flex;flex-wrap:wrap;gap:12px 18px;margin-top:10px;font-size:13px;color:#c7d4e2}
+.ce-checks label{display:inline-flex;align-items:center;gap:6px;cursor:pointer}
+.ce-status{margin-top:14px;padding:14px 16px;border-radius:10px;border:1px solid rgba(61,220,151,.35);background:rgba(61,220,151,.08);color:#d6f7e8;font-size:14px}
+.ce-trust{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:13px;color:#94a7ba}`;
+
+  write("pro", layout({
+    title: `Founding Member Access — Free Early Beta | ${BRAND}`,
+    desc: "Claim one of 250 Founding Member spots on Caveat Emptor: ₹0 today, no card required. Early free beta access to instant Telegram alerts, cloud-synced watchlists, and CSV backtest exports.",
+    path: pPro,
+    jsonld: {
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "WebPage", name: `Founding Member Access | ${BRAND}`, url: `${SITE}${pPro}`, dateModified: TODAY },
+        crumbs([["Home", "/"], ["Founding Access", pPro]]),
+      ],
+    },
+    body: `<style>${proCss}</style>
+<nav class="bc"><a href="/">Home</a> › <a href="/tools/">Tools</a> › Founding Access</nav>
+<section class="ce-pro-hero">
+  <span class="ce-pro-kicker">Limited to 250 Founding Members · ₹0 Today</span>
+  <h1 class="ce-pro-h1">Lock In <em>Lifetime Founding Perks</em> Before Pro Launches</h1>
+  <p class="ce-pro-sub">Everything live on Caveat Emptor stays free forever. Founding Members get <strong>free early beta access</strong> to upcoming power-user workflows — and keep a permanent Founding Member rate if we ever introduce a paid tier.</p>
+
+  <div class="ce-pro-perks">
+    <div class="ce-perk">
+      <strong>Instant Telegram &amp; Email Alerts</strong>
+      <span>Set triggers for SMA20/50 crosses, 2.5× volume spikes, and 52-week highs across the NIFTY 500.</span>
+    </div>
+    <div class="ce-perk">
+      <strong>Cloud-Synced Watchlists &amp; Journal</strong>
+      <span>Keep your paper portfolio, risk notes, and watchlists synced safely across phone and desktop.</span>
+    </div>
+    <div class="ce-perk">
+      <strong>Full CSV &amp; PDF Backtest Exports</strong>
+      <span>Download clean walk-forward reports with editable STT, GST, stamp duty, brokerage &amp; slippage presets.</span>
+    </div>
+    <div class="ce-perk">
+      <strong>Lifetime Early-Bird Lock</strong>
+      <span>Zero payment today, zero credit card. First 250 members receive Founding status permanently.</span>
+    </div>
+  </div>
+
+  <div class="ce-offer-box">
+    <strong style="font-size:15px;color:#eef4fa">Reserve your Founding Member spot — ₹0, no card required</strong>
+    <form id="ce-waitlist-form">
+      <div class="ce-checks">
+        <label><input type="checkbox" name="ce-perk" value="Telegram/Email Alerts" checked> Instant Alerts</label>
+        <label><input type="checkbox" name="ce-perk" value="Cloud Sync" checked> Cloud Sync</label>
+        <label><input type="checkbox" name="ce-perk" value="CSV/PDF Backtest Exports"> Backtest Exports</label>
+        <label><input type="checkbox" name="ce-perk" value="Priority Intraday Feed"> Priority Feed</label>
+      </div>
+      <div class="ce-offer-row">
+        <input id="ce-waitlist-email" type="email" placeholder="you@example.com" required autocomplete="email">
+        <button id="ce-waitlist-btn" class="ce-gold-btn" type="submit">Claim Free Founding Spot</button>
+      </div>
+    </form>
+    <div id="ce-waitlist-status" class="ce-status" hidden>
+      <div><strong>You're on the local reservation list</strong> (<span id="ce-waitlist-saved-email"></span>).</div>
+      <div style="margin-top:8px">To lock your Founding spot in our founder inbox (zero spam, 1-click): <a id="ce-waitlist-mail" class="ce-gold-btn" style="padding:8px 14px;font-size:13px;margin-left:6px" href="mailto:alllovevidit@gmail.com">Confirm via Email →</a></div>
+    </div>
+    <div class="ce-trust">
+      <span>✓ ₹0 today — no payment required</span>
+      <span>✓ No spam, no stock tips</span>
+      <span>✓ Core desk remains free forever</span>
+    </div>
+  </div>
+</section>
+<div class="card">
+  <h2>Our Promise</h2>
+  <p>Caveat Emptor is not SEBI-registered and will never sell buy/sell calls or target prices. Future optional Pro tools focus strictly on software speed, automation alerts, cloud sync, and research exports — with honest data provenance on every quote.</p>
+</div>
+<script src="/tools/founding-waitlist.js" defer></script>`,
+  }));
+
   write("tools", layout({
     title: `Free Indian Market Research Tools | ${BRAND}`,
     desc: "Free, browser-local tools for Indian retail investors including the ATR Position Size Calculator (₹), NSE Delivery STT Calculator, and embeddable NIFTY 500 breadth card.",
@@ -748,15 +838,17 @@ ${sttFaqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p>
     body: `<nav class="bc"><a href="/">Home</a> › Tools</nav>
 <h1>Free Indian Market Research Tools</h1>
 <p>Browser-local utilities built for disciplined, source-aware equity research. Zero login required.</p>
+<div class="card" style="border-color:rgba(212,175,106,.45);background:linear-gradient(120deg,rgba(212,175,106,.11),var(--card) 55%)"><h2><a href="/pro/" style="color:#f3d9a4">Founding Member Access — ₹0 Today (First 250 Spots)</a></h2><p>Free early beta access to instant Telegram alerts, cloud-synced watchlists, and CSV backtest exports. No credit card required.</p><p style="margin:10px 0 0"><a class="cta" href="/pro/" style="background:linear-gradient(90deg,#d4af6a,#f3d9a4);color:#070b12">Claim Founding Spot →</a></p></div>
 <div class="card"><h2><a href="/tools/position-size-calculator/">ATR Position Size Calculator (₹)</a></h2><p>Volatility-adjusted share quantity, reference stop distance, and capital allocation using ATR(14).</p></div>
 <div class="card"><h2><a href="/tools/stt-calculator/">NSE Delivery Charge &amp; STT Calculator (₹)</a></h2><p>Compute brokerage, STT, exchange fees, SEBI fee, stamp duty, 18% GST, breakeven, and net P&amp;L.</p></div>
 <div class="card"><h2><a href="/tools/embed/">Embed Daily Breadth Card</a></h2><p>Free copy-paste HTML &amp; Markdown card for blogs, newsletters, and GitHub READMEs.</p></div>
+<div class="card"><h2><a href="/lists/">Daily NIFTY 500 Market Lists</a></h2><p>Auto-updated scans for near 52-week highs/lows, unusual volume, above SMA(50), and RSI(14) extremes.</p></div>
 <div class="card"><h2><a href="/recaps/">Daily NIFTY 500 Recaps</a></h2><p>Source-stamped end-of-day breadth snapshots and sector rotation logs.</p></div>
 <div class="card"><h2><a href="/portfolio">Paper Portfolio Risk Manager</a></h2><p>Track simulated paper holdings and trailing exits locally in your browser.</p></div>
 <div class="card"><h2><a href="/heatmap">NIFTY 500 Sector Heatmap</a></h2><p>Interactive treemap of all 500 constituents grouped by industry.</p></div>`,
   }));
 
-  return ["/tools/", p, pStt, pEmbed];
+  return ["/tools/", p, pStt, pEmbed, pPro];
 }
 
 function listPages() {

@@ -23,6 +23,7 @@ Canonical URL: https://caveat-emptor-nse.vercel.app/
 - [NSE Delivery Charge & STT Calculator (₹)](https://caveat-emptor-nse.vercel.app/tools/stt-calculator/): Compute brokerage, STT, exchange fees, SEBI fee, stamp duty, 18% GST, breakeven, and net P&L.
 - [Embed Daily Breadth Card](https://caveat-emptor-nse.vercel.app/tools/embed/): Copy-paste HTML and Markdown snippets for the auto-updating NIFTY 500 breadth SVG card.
 - [Daily Market Lists](https://caveat-emptor-nse.vercel.app/lists/): Auto-updated scans for near 52-week highs/lows, unusual volume, above SMA(50), and RSI(14) extremes.
+- [Founding Member Access](https://caveat-emptor-nse.vercel.app/pro/): ₹0 early beta waitlist for instant alerts, cloud-synced watchlists, and CSV backtest exports.
 
 ## Research Guides
 

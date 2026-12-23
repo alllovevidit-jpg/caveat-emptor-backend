@@ -364,6 +364,7 @@ export function DisclaimerFooter({ onNavigate }: { onNavigate?: (target: NavTarg
               <a href="/lists/">Market Lists</a>
               <a href="/recaps/">Daily Recaps</a>
               <a href="/guides/">Guides</a>
+              <a href="/pro/">Founding Access</a>
               <a href="/tools/embed/">Embed Badge</a>
             </div>
 

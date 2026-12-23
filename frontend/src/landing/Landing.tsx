@@ -1009,6 +1009,7 @@ function Landing() {
           <div>
             <h5>Project</h5>
             <Link to="/about#team">The founders</Link>
+            <a href="/pro/">Founding access</a>
             <a href="/tools/embed/">Embed badge</a>
             <Link to="/privacy">Privacy &amp; Terms</Link>
           </div>
