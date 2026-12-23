@@ -1,6 +1,6 @@
 # Caveat Emptor — Phase P8 Automated QA Report
 
-Generated: 2026-12-23T06:13:02.817Z
+Generated: 2026-12-23T06:20:40.313Z
 Total route checks: 24 (1440px, 390px)
 Interactive nav check: Markets mega menu = PASS, Watchlist drawer = PASS
 Overall result: **PASS (0 failures)**

@@ -2200,6 +2200,8 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
   background: transparent;
   border: 0;
   padding: 0;
@@ -2211,6 +2213,7 @@
   display: flex;
   flex-direction: column;
   min-width: 0;
+  flex: 1 1 auto;
 }
 
 .tm-stock-text strong {
@@ -2224,7 +2227,7 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 210px;
+  max-width: 100%;
 }
 
 .tm-reasons {
@@ -2249,6 +2252,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
+  overflow: hidden;
+  min-width: 0;
 }
 
 .tm-m-top,
@@ -2257,6 +2262,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  min-width: 0;
+}
+
+.tm-m-bot {
+  flex-wrap: wrap;
 }
 
 .tm-m-px {
@@ -2265,6 +2275,8 @@
   align-items: flex-end;
   gap: 2px;
   font-size: 13px;
+  flex-shrink: 0;
+  white-space: nowrap;
 }
 
 @media (max-width: 767px) {

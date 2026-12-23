@@ -357,8 +357,8 @@ function Landing() {
 
       const buildHero = (desktop: boolean) => {
         const tl = gsap.timeline({
-          defaults: { ease: "none" },
-          scrollTrigger: { trigger: hero, start: "top top", end: desktop ? "+=440%" : "+=340%", pin: true, scrub: desktop ? 0.25 : 0.2, anticipatePin: 1, invalidateOnRefresh: true },
+          defaults: { ease: "none", force3D: true },
+          scrollTrigger: { trigger: hero, start: "top top", end: desktop ? "+=440%" : "+=320%", pin: true, scrub: desktop ? 0.25 : 0.35, anticipatePin: 1, invalidateOnRefresh: desktop },
         });
         const cx = (e: HTMLElement) => e.offsetLeft + e.offsetWidth / 2;
         const cy = (e: HTMLElement) => e.offsetTop + e.offsetHeight / 2;
@@ -428,6 +428,7 @@ function Landing() {
           const top = Number(c.dataset.t);
           const h = Number(c.dataset.h);
           const k = Number(c.dataset.k || 0);
+          if (!desktop && kind === "rush" && k > 0.45) return;
           if (kind === "bank") {
             const end = Number(c.dataset.end);
             const idx = all(".ld-cloud-bank").indexOf(c);
@@ -438,16 +439,21 @@ function Landing() {
             tl.to(c, { y: () => -((top + h) / 100 + 0.15) * window.innerHeight, duration: 4, ease: "power1.in" }, 6.9);
           }
         });
-        all(".ld-streak").forEach((s) => {
+        all(".ld-streak").forEach((s, idx) => {
+          if (!desktop && idx >= 18) return;
           const k = Number(s.dataset.k || 0);
           tl.fromTo(s, { y: 0, scaleY: 1.2, autoAlpha: 0 }, { y: () => -window.innerHeight * 1.7, scaleY: 3.8, autoAlpha: Number(s.dataset.o || 0.5), duration: 1.9, ease: "none" }, 7.2 + k * 3.4);
         });
-        tl.to(actor, { y: "+=" + Math.round(window.innerHeight * 0.1), scale: desktop ? 1.05 : 0.7, duration: 3, ease: "power1.inOut" }, 8.8);
+        tl.to(actor, { y: "+=" + Math.round(window.innerHeight * 0.1), scale: desktop ? 1.05 : 0.78, duration: 3, ease: "power1.inOut" }, 8.8);
 
         tl.to(actor, { autoAlpha: 0, duration: 1, ease: "power2.in" }, 11.2)
-          .to(all(".ld-cap-3"), { autoAlpha: 0, y: -30, duration: 0.7, ease: "power2.in" }, 11.1)
-          .fromTo(all(".ld-flash"), { clipPath: "circle(0% at 50% 55%)", opacity: 1 }, { clipPath: "circle(150% at 50% 55%)", duration: 1.5, ease: "power2.in" }, 11.2)
-          .fromTo(all(".ld-welcome"), { autoAlpha: 0, y: 36, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out" }, 12.2)
+          .to(all(".ld-cap-3"), { autoAlpha: 0, y: -30, duration: 0.7, ease: "power2.in" }, 11.1);
+        if (desktop) {
+          tl.fromTo(all(".ld-flash"), { clipPath: "circle(0% at 50% 55%)", opacity: 1 }, { clipPath: "circle(150% at 50% 55%)", duration: 1.5, ease: "power2.in" }, 11.2);
+        } else {
+          tl.fromTo(all(".ld-flash"), { opacity: 0, scale: 0.94 }, { opacity: 1, scale: 1, duration: 1.2, ease: "power2.out" }, 11.2);
+        }
+        tl.fromTo(all(".ld-welcome"), { autoAlpha: 0, y: 36, scale: 0.96 }, { autoAlpha: 1, y: 0, scale: 1, duration: 0.9, ease: "power3.out" }, 12.2)
           .to({}, { duration: 0.3 }, 13.4);
       };
       mm.add("(min-width: 900px)", () => buildHero(true));

@@ -498,7 +498,15 @@ html.lenis-stopped { overflow: hidden; }
   .ld-hero-pillars strong { font-size: 13.5px; }
   .ld-hero-pillars span { font-size: 10.5px; }
   .ld-hero-pillars small { display: none; }
-  .ld-actor { --ah: 24vh; left: calc(var(--ax) - var(--ah) * 0.3488); top: calc(var(--ay) - var(--ah) / 2); }
+  .ld-actor { --ah: 24vh; left: calc(var(--ax) - var(--ah) * 0.3488); top: calc(var(--ay) - var(--ah) / 2); transform: translateZ(0); }
+  /* Kill expensive blur/drop-shadow & excess composited layers on mobile so scroll glides at 60/120fps */
+  .ld-skydiver { filter: none; }
+  .ld-hphone::after { display: none; }
+  .ld-cloud-rush:nth-of-type(n + 10) { display: none; }
+  .ld-streak:nth-child(n + 19) { display: none; }
+  .ld-star:nth-child(n + 29) { display: none; }
+  .ld-flash { will-change: opacity, transform; }
+  .ld-tile, .ld-hphone, .ld-cloud, .ld-streak { backface-visibility: hidden; }
   .ld-tile {
     --s: calc(var(--mw) * 0.88vw);
     left: calc(var(--ax) + var(--mx) * 0.84vw - var(--s) / 2);
