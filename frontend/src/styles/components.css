@@ -4084,6 +4084,7 @@
 .hm-tile {
   position: absolute;
   box-sizing: border-box;
+  container-type: size;
   padding: 3px 4px;
   border-radius: 3px;
   border: 1.5px solid #070b12;
@@ -4102,6 +4103,32 @@
     box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
     filter 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@container (max-width: 48px) {
+  .hm-tile-sym,
+  .hm-tile-pct,
+  .hm-tile-px,
+  .hm-tile-badge {
+    display: none;
+  }
+}
+
+@container (max-height: 22px) {
+  .hm-tile-sym,
+  .hm-tile-pct,
+  .hm-tile-px,
+  .hm-tile-badge {
+    display: none;
+  }
+}
+
+@container (max-height: 36px) {
+  .hm-tile-pct,
+  .hm-tile-px,
+  .hm-tile-badge {
+    display: none;
+  }
 }
 
 .hm-tile:hover {
