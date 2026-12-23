@@ -552,7 +552,7 @@ function Landing() {
           scrollTrigger: { trigger: ".ld-steps", start: "top top", end: "+=280%", pin: true, scrub: 0.3, anticipatePin: 1 },
         });
         gsap.set(all(".ld-step-copy:not(:first-child)"), { autoAlpha: 0, y: 50 });
-        gsap.set(all(".ld-scr-wrap:not(:first-child)"), { autoAlpha: 0, scale: 0.94 });
+        gsap.set(all(".ld-scr-wrap:not(.ld-scr-first)"), { autoAlpha: 0, scale: 0.94 });
         steps
           .to(all(".ld-step-copy")[0], { autoAlpha: 0, y: -50 }, 1)
           .to(all(".ld-scr-wrap")[0], { autoAlpha: 0, scale: 1.04 }, 1)
@@ -875,7 +875,7 @@ function Landing() {
             <div className="ld-steps-r">
               <div className="ld-steps-phone">
                 <Phone>
-                  <div className="ld-scr-wrap"><ScreenBreadth /></div>
+                  <div className="ld-scr-wrap ld-scr-first"><ScreenBreadth /></div>
                   <div className="ld-scr-wrap"><ScreenSignal /></div>
                   <div className="ld-scr-wrap"><ScreenRisk /></div>
                 </Phone>
