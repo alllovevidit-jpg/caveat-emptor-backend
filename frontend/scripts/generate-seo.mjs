@@ -15,7 +15,7 @@ const VERCEL_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || "";
 const SITE = (
   process.env.SITE_URL ||
   process.env.VITE_SITE_URL ||
-  (VERCEL_HOST ? `https://${VERCEL_HOST}` : "https://caveat-emptor.vercel.app")
+  (VERCEL_HOST ? `https://${VERCEL_HOST}` : "https://caveat-emptor-nse.vercel.app")
 ).replace(/\/$/, "");
 const BRAND = "Caveat Emptor";
 
