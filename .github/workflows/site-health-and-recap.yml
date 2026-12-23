@@ -1,0 +1,68 @@
+name: Site Health, Data Freshness & Daily Recap
+
+on:
+  schedule:
+    # Weekdays at 13:45 UTC (19:15 IST), after the EOD snapshot pipeline runs
+    - cron: "45 13 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  health-and-recap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check live site health & SEO endpoints
+        run: |
+          set -euo pipefail
+          SITE="https://caveat-emptor-nse.vercel.app"
+          for path in "/" "/robots.txt" "/sitemap.xml" "/data/meta.json" "/guides/"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" -L "${SITE}${path}")
+            echo "${path} -> HTTP ${code}"
+            if [ "${code}" != "200" ]; then
+              echo "::error::${SITE}${path} returned HTTP ${code}"
+              exit 1
+            fi
+          done
+          url_count=$(curl -sSL "${SITE}/sitemap.xml" | grep -c "<loc>" || true)
+          echo "Sitemap URLs indexed: ${url_count}"
+          if [ "${url_count}" -lt 500 ]; then
+            echo "::error::Expected >= 500 sitemap URLs, got ${url_count}"
+            exit 1
+          fi
+
+      - name: Inspect EOD data freshness
+        run: |
+          node -e '
+            const fs = require("fs");
+            const meta = JSON.parse(fs.readFileSync("frontend/public/data/meta.json", "utf8"));
+            console.log("EOD Meta:", JSON.stringify(meta));
+            if (!meta.asOf) {
+              console.error("Missing meta.asOf");
+              process.exit(1);
+            }
+          '
+
+      - name: Generate daily NIFTY 500 recap
+        run: node scripts/daily_recap.mjs
+
+      - name: Commit updated daily recap if changed
+        run: |
+          if git diff --quiet docs/daily-recap.md; then
+            echo "Daily recap unchanged."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/daily-recap.md
+          git commit -m "chore: update daily NIFTY 500 market recap"
+          git push
