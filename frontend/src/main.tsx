@@ -10,6 +10,7 @@ import "./styles/caveat.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
+import { Analytics } from "@vercel/analytics/react";
 import App from "./App.tsx";
 import { RootRoute } from "./landing/RootRoute.tsx";
 import { EasterLayer } from "./components/EasterLayer.tsx";
@@ -29,6 +30,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/welcome" element={<Navigate to="/" replace />} />
         <Route path="*" element={<App />} />
       </Routes>
+      <Analytics />
     </BrowserRouter>
   </StrictMode>
 );
