@@ -55,11 +55,15 @@ try {
 }
 
 // 2. Owned Telegram channel broadcast (optional secrets)
+const isTest = process.argv.includes("--test");
 const tgToken = process.env.TELEGRAM_BOT_TOKEN;
 const tgChat = process.env.TELEGRAM_CHAT_ID;
 if (tgToken && tgChat) {
+  const header = isTest
+    ? `🧪 *Caveat Emptor — Telegram Test (${data.asOf})*`
+    : `📊 *Caveat Emptor — NIFTY 500 Recap (${data.asOf})*`;
   const text = [
-    `📊 *Caveat Emptor — NIFTY 500 Recap (${data.asOf})*`,
+    header,
     n50 ? `Nifty 50: *${fmtNum(n50.close)}* (${fmtPct(n50.changePct)})` : "",
     `Breadth: *${b.adv}* ▲ / *${b.dec}* ▼ (A/D *${b.adRatio ?? "—"}*, ${b.advPct}% green)`,
     `Above SMA 20 / 50: *${b.pctAboveSma20 ?? "—"}%* / *${b.pctAboveSma50 ?? "—"}%*`,
@@ -76,12 +80,24 @@ if (tgToken && tgChat) {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ chat_id: tgChat, text, parse_mode: "Markdown", disable_web_page_preview: false }),
     });
-    console.log(`Agent 4 (Telegram): HTTP ${res.status}`);
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && body.ok) {
+      console.log(`Agent 4 (Telegram): sent successfully (message_id=${body.result?.message_id ?? "ok"})`);
+    } else {
+      console.warn(`Agent 4 (Telegram): HTTP ${res.status} — ${body.description || "unknown error"}`);
+      if (isTest) process.exitCode = 1;
+    }
   } catch (err) {
     console.warn(`Agent 4 (Telegram): failed (${err.message})`);
+    if (isTest) process.exitCode = 1;
   }
 } else {
-  console.log("Agent 4 (Telegram): skipped (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets to enable auto-broadcast)");
+  const msg = "Agent 4 (Telegram): skipped (set TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID secrets to enable auto-broadcast)";
+  console.log(msg);
+  if (isTest) {
+    console.error("Missing TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID in environment.");
+    process.exitCode = 1;
+  }
 }
 
 // 3. Human-approved social draft summary in GitHub Actions

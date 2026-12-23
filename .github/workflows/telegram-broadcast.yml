@@ -1,0 +1,37 @@
+name: Telegram Broadcast (Manual Test / Send)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "Send mode (test adds a 🧪 test banner)"
+        required: true
+        default: "test"
+        type: choice
+        options:
+          - test
+          - live
+
+jobs:
+  telegram-send:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Broadcast latest NIFTY 500 recap to Telegram
+        env:
+          SITE_URL: "https://caveat-emptor-nse.vercel.app"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ "${{ inputs.mode }}" = "test" ]; then
+            node scripts/agents/distribute.mjs --test
+          else
+            node scripts/agents/distribute.mjs
+          fi
