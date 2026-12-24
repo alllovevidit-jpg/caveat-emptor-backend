@@ -1,0 +1,329 @@
+{
+  "asOf": "2026-12-24",
+  "asOfTimeIst": "15:30 IST",
+  "source": "NSE end-of-day files",
+  "generatedAt": "2026-12-24T19:40:02.134Z",
+  "indices": [
+    {
+      "key": "NIFTY50",
+      "label": "Nifty 50",
+      "close": 25280.4,
+      "changePct": -0.96
+    },
+    {
+      "key": "BANKNIFTY",
+      "label": "Bank Nifty",
+      "close": 62977.1,
+      "changePct": -0.02
+    },
+    {
+      "key": "FINNIFTY",
+      "label": "Fin Nifty",
+      "close": 28273.35,
+      "changePct": -0.37
+    },
+    {
+      "key": "MIDCPNIFTY",
+      "label": "Midcap Select",
+      "close": 14182.95,
+      "changePct": -0.82
+    },
+    {
+      "key": "NIFTYIT",
+      "label": "Nifty IT",
+      "close": 31582.5,
+      "changePct": -2.38
+    },
+    {
+      "key": "INDIAVIX",
+      "label": "India VIX",
+      "close": 12.66,
+      "changePct": -3.21
+    },
+    {
+      "key": "NIFTY500",
+      "label": "Nifty 500",
+      "close": 23664.05,
+      "changePct": -0.9
+    }
+  ],
+  "breadth": {
+    "total": 502,
+    "adv": 126,
+    "dec": 376,
+    "unch": 0,
+    "adRatio": 0.34,
+    "advPct": 25.1,
+    "pctAboveSma20": 26.16,
+    "pctAboveSma50": 41.94,
+    "nearHigh52Count": 34,
+    "nearLow52Count": 65
+  },
+  "topSectors": [
+    {
+      "name": "Chemicals",
+      "slug": "chemicals",
+      "count": 26,
+      "avgChangePct": 0.36,
+      "advPct": 30.77
+    },
+    {
+      "name": "Metals & Mining",
+      "slug": "metals-and-mining",
+      "count": 20,
+      "avgChangePct": 0.19,
+      "advPct": 35
+    },
+    {
+      "name": "Media Entertainment & Publication",
+      "slug": "media-entertainment-and-publication",
+      "count": 4,
+      "avgChangePct": 0.08,
+      "advPct": 25
+    }
+  ],
+  "bottomSectors": [
+    {
+      "name": "Information Technology",
+      "slug": "information-technology",
+      "count": 25,
+      "avgChangePct": -2.24,
+      "advPct": 8
+    },
+    {
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": -1.98,
+      "advPct": 0
+    },
+    {
+      "name": "Consumer Services",
+      "slug": "consumer-services",
+      "count": 23,
+      "avgChangePct": -1.3,
+      "advPct": 13.04
+    }
+  ],
+  "gainers": [
+    {
+      "symbol": "JUBLINGREA",
+      "slug": "jublingrea",
+      "name": "Jubilant Ingrevia Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 662.4,
+      "changePct": 14.89,
+      "volRatio": 17.25,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "GMDCLTD",
+      "slug": "gmdcltd",
+      "name": "Gujarat Mineral Development Corporation Ltd.",
+      "industry": "Metals & Mining",
+      "sectorSlug": "metals-and-mining",
+      "close": 461.85,
+      "changePct": 7.46,
+      "volRatio": 15.66,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "YESBANK",
+      "slug": "yesbank",
+      "name": "Yes Bank Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 19.69,
+      "changePct": 6.61,
+      "volRatio": 4.08,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HOMEFIRST",
+      "slug": "homefirst",
+      "name": "Home First Finance Company India Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 963,
+      "changePct": 6.36,
+      "volRatio": 5.66,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "MMTC",
+      "slug": "mmtc",
+      "name": "MMTC Ltd.",
+      "industry": "Services",
+      "sectorSlug": "services",
+      "close": 51.33,
+      "changePct": 6.25,
+      "volRatio": 15.6,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "BOSCHLTD",
+      "slug": "boschltd",
+      "name": "Bosch Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 2900,
+      "changePct": -11.31,
+      "volRatio": 8.99,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SJVN",
+      "slug": "sjvn",
+      "name": "SJVN Ltd.",
+      "industry": "Power",
+      "sectorSlug": "power",
+      "close": 62.2,
+      "changePct": -8.03,
+      "volRatio": 0.95,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "OLECTRA",
+      "slug": "olectra",
+      "name": "Olectra Greentech Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 969.35,
+      "changePct": -5.83,
+      "volRatio": 1.61,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "BBOX",
+      "slug": "bbox",
+      "name": "Black Box Ltd.",
+      "industry": "Information Technology",
+      "sectorSlug": "information-technology",
+      "close": 1021.9,
+      "changePct": -5.69,
+      "volRatio": 0.3,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "LODHA",
+      "slug": "lodha",
+      "name": "Lodha Developers Ltd.",
+      "industry": "Realty",
+      "sectorSlug": "realty",
+      "close": 1187,
+      "changePct": -4.89,
+      "volRatio": 0.62,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "volumeSpikes": [
+    {
+      "symbol": "JUBLINGREA",
+      "slug": "jublingrea",
+      "name": "Jubilant Ingrevia Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 662.4,
+      "changePct": 14.89,
+      "volRatio": 17.25,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "GMDCLTD",
+      "slug": "gmdcltd",
+      "name": "Gujarat Mineral Development Corporation Ltd.",
+      "industry": "Metals & Mining",
+      "sectorSlug": "metals-and-mining",
+      "close": 461.85,
+      "changePct": 7.46,
+      "volRatio": 15.66,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "MMTC",
+      "slug": "mmtc",
+      "name": "MMTC Ltd.",
+      "industry": "Services",
+      "sectorSlug": "services",
+      "close": 51.33,
+      "changePct": 6.25,
+      "volRatio": 15.6,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "CLEAN",
+      "slug": "clean",
+      "name": "Clean Science and Technology Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 626,
+      "changePct": 2.99,
+      "volRatio": 11.38,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "BOSCHLTD",
+      "slug": "boschltd",
+      "name": "Bosch Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 2900,
+      "changePct": -11.31,
+      "volRatio": 8.99,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "anomalies": [
+    "Broad selling pressure: A/D ratio 0.34 (25.1% advancing)",
+    "Sector rotation spread of 2.6% between Chemicals and Information Technology",
+    "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
+  ]
+}
