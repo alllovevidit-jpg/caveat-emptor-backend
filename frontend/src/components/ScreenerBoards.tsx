@@ -63,7 +63,7 @@ type BoardSortKey = "metric" | "pct" | "price" | "volRatio" | "volume" | "symbol
 
 const BOARD_TABS: Array<{ id: ScreenerBoard; label: string; path: string; desc: string }> = [
   { id: "all", label: "All Stocks", path: "/screener", desc: "Full NIFTY 500 table or card grid with technical filters" },
-  { id: "momentum", label: "Momentum", path: "/screener/momentum", desc: "Session move weighted by 20-day volume ratio" },
+  { id: "momentum", label: "Momentum", path: "/screener/momentum", desc: "Risk-adjusted 0–100 composite (6M/30D return, 52W high, SMA trend, RSI/MACD, volume)" },
   { id: "volume", label: "Volume anomaly", path: "/screener/volume", desc: "Unusual session volume relative to 20-day average" },
   { id: "rs", label: "Relative strength", path: "/screener/rs", desc: "Outperformance or underperformance versus sector average" },
   { id: "rotation", label: "Rotation", path: "/screener/rotation", desc: "Sector breadth, average return, and RSI overview" },

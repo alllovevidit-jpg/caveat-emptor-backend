@@ -66,11 +66,21 @@ def parse_rss(xml_text: str, limit: int = MAX_ITEMS) -> List[Dict[str, Any]]:
 
 
 class NewsFetcher:
+    MAX_CACHE_ENTRIES = 250
+
     def __init__(self, user_agent: str) -> None:
         self._ua = user_agent
         self._client: Any = None
         self._cache: Dict[str, tuple] = {}
         self.last_error = ""
+
+    def _prune_cache(self, now: float) -> None:
+        expired = [k for k, (ts, _) in self._cache.items() if now - ts >= CACHE_SECONDS]
+        for k in expired:
+            self._cache.pop(k, None)
+        while len(self._cache) >= self.MAX_CACHE_ENTRIES:
+            oldest = min(self._cache, key=lambda k: self._cache[k][0])
+            self._cache.pop(oldest, None)
 
     async def _ensure(self) -> Any:
         if self._client is None:
@@ -81,18 +91,21 @@ class NewsFetcher:
 
     async def headlines(self, symbol: str, name: str) -> List[Dict[str, Any]]:
         key = symbol.upper()
+        now = time.time()
         hit = self._cache.get(key)
-        if hit and time.time() - hit[0] < CACHE_SECONDS:
+        if hit and now - hit[0] < CACHE_SECONDS:
             return hit[1]
-        label = (name or symbol).strip()[:60]
-        query = f'"{label}" OR "{symbol}" share price when:14d'
+        safe_sym = symbol.replace('"', "").strip()[:24]
+        label = (name or safe_sym).replace('"', "").strip()[:60]
+        query = f'"{label}" OR "{safe_sym}" share price when:14d'
         client = await self._ensure()
         try:
             resp = await client.get(RSS_URL, params={"q": query, "hl": "en-IN", "gl": "IN", "ceid": "IN:en"})
             if resp.status_code != 200:
                 raise RuntimeError(f"HTTP {resp.status_code}")
             items = parse_rss(resp.text)
-            self._cache[key] = (time.time(), items)
+            self._prune_cache(now)
+            self._cache[key] = (now, items)
             self.last_error = ""
             return items
         except Exception as exc:  # noqa: BLE001

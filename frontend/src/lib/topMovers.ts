@@ -1,4 +1,5 @@
 import type { Analytics, Row } from "../types/market";
+import { computeCompositeMomentum } from "./momentum";
 
 export type TopMoverTab = "momentum" | "gainers" | "losers" | "volume" | "near52h" | "near52l";
 
@@ -23,7 +24,7 @@ export function computeTopMovers(
     const vol = r.quote.volume ?? 0;
     const avgVol = ana?.avgVol20 ?? null;
     const volRatio = vol > 0 && avgVol != null && avgVol > 0 ? vol / avgVol : null;
-    const momentumScore = volRatio !== null ? r.pct * volRatio : r.pct;
+    const momentumScore = computeCompositeMomentum(r, ana, volRatio);
     const hi52 = ana?.hi52 ?? r.quote.y52h ?? null;
     const lo52 = ana?.lo52 ?? r.quote.y52l ?? null;
     const dist52H = hi52 && hi52 > 0 ? ((hi52 - r.price) / hi52) * 100 : null;

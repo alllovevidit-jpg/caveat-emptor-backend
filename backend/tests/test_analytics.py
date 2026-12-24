@@ -44,7 +44,7 @@ class HistoryFetcherTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_history_with_twenty_or_more_candles_produces_indicators(self):
         candles = [
-            (float(index * 86400), 100.0 + index / 10, 101.0 + index / 10, 99.0 + index / 10)
+            (float(index * 86400), 100.0 + index / 10, 101.0 + index / 10, 99.0 + index / 10, 99.8 + index / 10)
             for index in range(145)
         ]
         fetcher = HistoryFetcher("test-agent")
@@ -54,6 +54,7 @@ class HistoryFetcherTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertIn("BAGMANE.NS", result)
         self.assertIsNotNone(result["BAGMANE.NS"]["s20"])
+        self.assertIsNotNone(result["BAGMANE.NS"]["atr"])
         self.assertEqual(len(result["BAGMANE.NS"]["hist"]), 90)
         self.assertEqual(fetcher.insufficient_history, {})
 

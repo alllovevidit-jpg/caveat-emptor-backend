@@ -85,7 +85,7 @@ export function TopMoversPage({
             <Popover open={formulaOpen} className="sd-formula-pop">
               <strong>Top Movers Methodology</strong>
               <p>
-                <b>Momentum:</b> Session % return multiplied by 20-day volume ratio.
+                <b>Momentum (0–100):</b> Risk-adjusted composite score (6M/30D return vs volatility, 52W-high proximity, SMA20/50 trend, RSI/MACD, and volume impulse).
               </p>
               <p>
                 <b>Volume surge:</b> Latest session volume divided by 20-day average volume.

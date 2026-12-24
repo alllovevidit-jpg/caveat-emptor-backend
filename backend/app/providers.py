@@ -329,10 +329,6 @@ def parse_nse_stocks(payload: Dict[str, Any], wanted: Set[str]) -> Dict[str, Dic
             parse_nse_time(row.get("lastUpdateTime")),
         )
         if tick is not None:
-            if tick["ch"] != tick["ch"]:  # NaN guard
-                tick["ch"] = round(tick["ltp"] - tick["pc"], 4)
-            if tick["chp"] != tick["chp"]:
-                tick["chp"] = round((tick["ltp"] - tick["pc"]) / tick["pc"] * 100.0, 4)
             y_hi, y_lo = num(row.get("yearHigh")), num(row.get("yearLow"))
             if y_hi > 0 and y_lo > 0:
                 tick["y52h"], tick["y52l"] = y_hi, y_lo
@@ -415,10 +411,6 @@ def parse_yahoo_quotes(payload: Dict[str, Any], symbol_to_key: Dict[str, str]) -
             num(row.get("regularMarketTime")),
         )
         if tick is not None:
-            if tick["ch"] != tick["ch"]:
-                tick["ch"] = round(tick["ltp"] - tick["pc"], 4)
-            if tick["chp"] != tick["chp"]:
-                tick["chp"] = round((tick["ltp"] - tick["pc"]) / tick["pc"] * 100.0, 4)
             name = row.get("longName") or row.get("shortName")
             if name:
                 tick["name"] = str(name)
@@ -557,10 +549,11 @@ class NseProvider:
                 if resp.status_code == 200:
                     self._warmed_at = time.time()
                 else:
+                    self.requests_failed += 1
                     log.debug("NSE cookie warm-up returned HTTP %d", resp.status_code)
             except httpx.HTTPError as exc:
+                self.requests_failed += 1
                 log.debug("NSE cookie warm-up network notice: %s", str(exc)[:80])
-                self._warmed_at = time.time()
         return self._client
 
     async def _get_json(self, path: str, params: Dict[str, str], respect_cooldown: bool = True) -> Dict[str, Any]:
@@ -744,6 +737,11 @@ class YahooProvider:
         out: Dict[str, Dict[str, Any]] = {}
         client = await self._ensure_client()
         for i in range(0, len(symbols), 100):
+            if i > 0 and not self.breaker.allow_request():
+                if out:
+                    log.warning("Yahoo circuit opened mid-batch; returning %d partial quotes", len(out))
+                    return out
+                raise ProviderError(f"Yahoo circuit OPEN ({self.cooldown_remaining()}s remaining): {self.last_error}")
             chunk = symbols[i : i + 100]
             resp = None
             for attempt in (1, 2):
@@ -761,10 +759,15 @@ class YahooProvider:
                     self.last_error = f"Yahoo network error: {str(exc)[:90]}"
                     self.last_error_code = exc.__class__.__name__
                     self.breaker.record_failure(self.last_error)
+                    if out:
+                        log.warning("Yahoo chunk error; returning %d partial quotes", len(out))
+                        return out
                     raise ProviderError(self.last_error) from exc
                 if resp.status_code == 401 and attempt == 1:
                     self.requests_failed += 1
                     self._crumb = ""
+                    # Allow one immediate crumb refresh on HTTP 401 invalidation
+                    self._last_crumb_attempt_at = 0.0
                     client = await self._ensure_client()
                     continue
                 if resp.status_code == 429 and attempt == 1:

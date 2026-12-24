@@ -34,7 +34,7 @@ Run (from the backend folder):
 from __future__ import annotations
 
 import asyncio
-from datetime import datetime
+from datetime import datetime, timezone
 import fcntl
 import hmac
 import json
@@ -49,6 +49,7 @@ from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
 try:  # works as a package (uvicorn app.live_main:app) and as a plain script folder
@@ -1189,15 +1190,25 @@ async def fetch_extra_tick(key: str) -> Optional[Dict[str, Any]]:
 
 
 async def extras_loop() -> None:
-    """Keeps user-searched symbols fresh (every 10 s), independent of the main feed."""
-    while True:
-        hub.workers.setdefault("extras", {})["last_heartbeat_at"] = time.time()
-        await asyncio.sleep(10 if is_market_open() else 60)
-        for key in list(hub.extra):
+    """Keeps user-searched symbols fresh with bounded concurrency, independent of the main feed."""
+    sem = asyncio.Semaphore(4)
+
+    async def _poll_one(key: str) -> None:
+        async with sem:
             tick = await fetch_extra_tick(key)
             if tick:
                 tick.pop("name", None)
                 hub.ingest(tick)
+
+    while True:
+        hub.workers.setdefault("extras", {})["last_heartbeat_at"] = time.time()
+        await asyncio.sleep(10 if is_market_open() else 60)
+        keys = list(hub.extra)
+        if not keys:
+            continue
+        for i in range(0, len(keys), 8):
+            hub.workers.setdefault("extras", {})["last_heartbeat_at"] = time.time()
+            await asyncio.gather(*(_poll_one(k) for k in keys[i : i + 8]), return_exceptions=True)
 
 
 async def analytics_loop() -> None:
@@ -1230,7 +1241,7 @@ async def analytics_loop() -> None:
                 seed_closed_market_quotes()
                 failed_symbols.update(set(batch) - set(data))
             if total:
-                state_store.save_analytics(dict(hub.analytics))
+                await asyncio.to_thread(state_store.save_analytics, dict(hub.analytics))
                 if full_refresh:
                     hub.analytics_updated_at = time.time()
             missing = set(STOCK_KEYS_FOR_HISTORY) - set(hub.analytics)
@@ -1617,6 +1628,7 @@ app = FastAPI(
     redoc_url=None if _HIDE_DOCS else "/redoc",
     openapi_url=None if _HIDE_DOCS else "/openapi.json",
 )
+app.add_middleware(GZipMiddleware, minimum_size=1024)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -1656,7 +1668,7 @@ def _pipeline_health_payload() -> Dict[str, Any]:
             "last_error": str(winfo.get("last_error") or ""),
             "heartbeat_age_seconds": None if hb == 0 else round(max(0.0, now - hb), 2),
         }
-    expected_workers = ["flush", "status"] + (
+    expected_workers = ["flush", "quote_flusher", "status"] + (
         ["poll", "extras", "index_history", "analytics", "backtest", "calendar"] if hub.is_poller_leader else []
     )
     workers_running = all(worker_summary.get(w, {}).get("running", False) for w in expected_workers)
@@ -1931,13 +1943,13 @@ async def market_socket(ws: WebSocket) -> None:
 
     hb_task = asyncio.create_task(_server_heartbeat())
     try:
-        await ws.send_text(json.dumps({"type": "hello", "seq": hub.seq, **hub.status()}))
-        await ws.send_text(json.dumps({"type": "universe", "data": UNIVERSE_METADATA}, separators=(",", ":")))
+        await asyncio.wait_for(ws.send_text(json.dumps({"type": "hello", "seq": hub.seq, **hub.status()})), timeout=2.0)
+        await asyncio.wait_for(ws.send_text(json.dumps({"type": "universe", "data": UNIVERSE_METADATA}, separators=(",", ":"))), timeout=2.0)
         if hub.latest:
             hub.refresh_quote_freshness()
-            await ws.send_text(json.dumps({"type": "snapshot", "seq": hub.seq, "data": hub.latest}, separators=(",", ":")))
+            await asyncio.wait_for(ws.send_text(json.dumps({"type": "snapshot", "seq": hub.seq, "data": hub.latest}, separators=(",", ":"))), timeout=2.0)
         if hub.analytics:
-            await ws.send_text(json.dumps({"type": "analytics", "data": hub.analytics}, separators=(",", ":")))
+            await asyncio.wait_for(ws.send_text(json.dumps({"type": "analytics", "data": hub.analytics}, separators=(",", ":"))), timeout=2.0)
         ws_msg_times: List[float] = []
         while True:
             raw = await ws.receive_text()

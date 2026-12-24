@@ -195,7 +195,7 @@ def atr_wilder(candles: Sequence[Candle], n: int = 14) -> Optional[float]:
         return None
     trs: List[float] = []
     for i in range(1, len(candles)):
-        _, c, h, lo = candles[i]
+        _, c, h, lo = candles[i][:4]
         prev_close = candles[i - 1][1]
         trs.append(max(h - lo, abs(h - prev_close), abs(lo - prev_close)))
     atr = sum(trs[:n]) / n

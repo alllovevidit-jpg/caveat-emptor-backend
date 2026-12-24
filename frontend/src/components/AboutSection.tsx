@@ -306,7 +306,7 @@ export function AboutSection({
           Every ranking and technical label on Caveat Emptor is computed deterministically from verified price and volume series.
         </p>
         <ul className="muted small" style={{ margin: "10px 0 0", paddingLeft: 18, lineHeight: 1.7 }}>
-          <li><strong>Momentum score:</strong> Session % change multiplied by 20-session volume ratio (fallback to session % when volume baseline is unavailable).</li>
+          <li><strong>Momentum score (0–100):</strong> Risk-adjusted composite combining 6M &amp; 30D returns divided by annualized volatility, 52-week high proximity, SMA20/50 trend alignment, RSI/MACD health, and volume-confirmed session impulse.</li>
           <li><strong>Volume anomaly:</strong> Latest session traded volume divided by trailing 20-day mean volume.</li>
           <li><strong>Relative strength:</strong> Constituent session % return minus the equal-weighted average % return of its display sector.</li>
           <li><strong>Freshness state machine:</strong> Live ticks (&le;5s), Near RT (&le;60s), Delayed (15m+ provider delay), Stale, Unknown (estimated timestamps), or Market Closed.</li>

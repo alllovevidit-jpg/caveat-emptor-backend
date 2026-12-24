@@ -603,7 +603,7 @@ export function OverviewWorkspace({
                   <Popover open={formulaOpen} className="sd-formula-pop">
                     <strong>Quantitative Board Formulas</strong>
                     <p>
-                      <b>Momentum:</b> Day return weighted by volume ratio vs 20-session average.
+                      <b>Momentum (0–100):</b> Risk-adjusted composite score combining 6M/30D return vs volatility, 52W-high proximity, SMA20/50 trend, RSI/MACD health, and volume-confirmed day impulse.
                     </p>
                     <p>
                       <b>Volume anomaly:</b> Latest session volume divided by 20-day mean volume.

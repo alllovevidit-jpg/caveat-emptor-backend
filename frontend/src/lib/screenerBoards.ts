@@ -1,4 +1,5 @@
 import type { Analytics, Row } from "../types/market";
+import { computeCompositeMomentum } from "./momentum";
 
 function slugifySector(name: string): string {
   return name.toLowerCase().replace(/&/g, "and").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -72,10 +73,7 @@ export function computeScreenerEntries(
       vol != null && vol > 0 && a?.avgVol20 != null && a.avgVol20 > 0
         ? vol / a.avgVol20
         : null;
-    const momentumScore =
-      row.pct != null && Number.isFinite(row.pct)
-        ? row.pct * Math.min(Math.max(volRatio ?? 1, 0.2), 5)
-        : null;
+    const momentumScore = computeCompositeMomentum(row, a, volRatio);
     const secAvg = avgs.get(sectorName);
     const rsScore =
       row.pct != null && secAvg != null && Number.isFinite(row.pct)
