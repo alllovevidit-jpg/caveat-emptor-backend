@@ -1,0 +1,48 @@
+name: Intraday Backend Health Alert
+
+on:
+  schedule:
+    # Every 30 minutes during NSE market hours (04:00–10:00 UTC = 09:30–15:30 IST), Mon–Fri
+    - cron: "*/30 4-10 * * 1-5"
+  workflow_dispatch:
+
+jobs:
+  intraday-health:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Render backend /health & freshness
+        env:
+          API_HEALTH_URL: "https://market-mind-backend-aipk.onrender.com/health"
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          set -euo pipefail
+          resp=$(curl -sS -m 20 -w "\n%{http_code}" "${API_HEALTH_URL}" || echo -e "\n000")
+          code=$(echo "$resp" | tail -n1)
+          body=$(echo "$resp" | sed '$d')
+          echo "HTTP ${code}: ${body}"
+
+          alert=""
+          if [ "${code}" != "200" ]; then
+            alert="🚨 *Caveat Emptor Backend Alert*: \`/health\` returned HTTP ${code}."
+          else
+            status=$(echo "$body" | node -e 'try{const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(d.status||"");}catch{}')
+            fresh=$(echo "$body" | node -e 'try{const d=JSON.parse(require("fs").readFileSync(0,"utf8"));console.log(d.freshness||"");}catch{}')
+            if [ "${status}" = "unhealthy" ] || [ "${fresh}" = "stale" ]; then
+              alert="⚠️ *Caveat Emptor Intraday Alert*: status=\`${status}\`, freshness=\`${fresh}\`."
+            fi
+          fi
+
+          if [ -n "${alert}" ]; then
+            echo "${alert}"
+            if [ -n "${TELEGRAM_BOT_TOKEN}" ] && [ -n "${TELEGRAM_CHAT_ID}" ]; then
+              curl -sS -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+                -H "Content-Type: application/json" \
+                -d "$(node -e 'console.log(JSON.stringify({chat_id:process.env.TELEGRAM_CHAT_ID,text:process.argv[1],parse_mode:"Markdown"}))' "${alert}")" > /dev/null
+              echo "Telegram alert sent."
+            else
+              echo "Telegram secrets not configured — alert logged only."
+            fi
+          else
+            echo "Backend healthy."
+          fi

@@ -700,6 +700,7 @@ class FyersFeed:
         self._stopped = False
         self._had_disconnect = False
         self._connect_lock = threading.Lock()
+        self._snapshot_lock = threading.Lock()
         self._reconnect_timer: Optional[threading.Timer] = None
         self.reconnect_attempts = 0
         self.failed_snapshot_requests = 0
@@ -796,9 +797,17 @@ class FyersFeed:
             return
         tick["src"] = "fyers"
         self.connected = True
-        hub.fyers_ok = True
-        hub.fyers_last_tick = time.time()
-        self.loop.call_soon_threadsafe(hub.ingest, tick)
+        now_tick = time.time()
+
+        def _apply_fyers_tick() -> None:
+            hub.fyers_ok = True
+            hub.fyers_last_tick = now_tick
+            hub.ingest(tick)
+
+        try:
+            self.loop.call_soon_threadsafe(_apply_fyers_tick)
+        except RuntimeError:
+            pass
 
     def _on_error(self, err: Any) -> None:
         log.error("Fyers socket error: %s", err)
@@ -815,43 +824,66 @@ class FyersFeed:
         self._schedule_reconnect()
 
     def load_snapshot_blocking(self) -> None:
-        from fyers_apiv3 import fyersModel
+        if not self._snapshot_lock.acquire(blocking=False):
+            log.info("Fyers REST snapshot already in progress; skipping duplicate request")
+            return
+        try:
+            from fyers_apiv3 import fyersModel
 
-        fy = fyersModel.FyersModel(client_id=FYERS_APP_ID, is_async=False, token=FYERS_ACCESS_TOKEN, log_path="")
-        loaded = 0
-        for i in range(0, len(ALL_FYERS_SYMBOLS), 50):
-            chunk = ALL_FYERS_SYMBOLS[i : i + 50]
-            try:
-                resp = fy.quotes(data={"symbols": ",".join(chunk)})
-            except Exception as exc:  # noqa: BLE001
-                self.failed_snapshot_requests += 1
-                log.error("Fyers quotes request failed: %s", exc)
-                continue
-            if not isinstance(resp, dict) or resp.get("s") != "ok":
-                self.failed_snapshot_requests += 1
-                msg = (resp or {}).get("message", "unknown error") if isinstance(resp, dict) else "bad response"
-                log.error("Fyers rejected the request: %s", resp)
-                hub.fyers_token_rejected = True
-                hub.fyers_ok = False
-                hub.note = f"Fyers rejected the request ({msg}). Tokens expire daily - generate a new one. Using the fallback feed."
-                self._sync_stats()
-                return
-            for item in resp.get("d", []):
-                key = FYERS_TO_KEY.get(str(item.get("n")))
-                values = item.get("v")
-                if key is None or not isinstance(values, dict):
+            fy = fyersModel.FyersModel(client_id=FYERS_APP_ID, is_async=False, token=FYERS_ACCESS_TOKEN, log_path="")
+            loaded = 0
+            for i in range(0, len(ALL_FYERS_SYMBOLS), 50):
+                chunk = ALL_FYERS_SYMBOLS[i : i + 50]
+                try:
+                    resp = fy.quotes(data={"symbols": ",".join(chunk)})
+                except Exception as exc:  # noqa: BLE001
+                    self.failed_snapshot_requests += 1
+                    log.error("Fyers quotes request failed: %s", exc)
                     continue
-                tick = fyers_tick(key, values)
-                if tick is not None:
-                    tick["src"] = "fyers"
-                    loaded += 1
-                    self.loop.call_soon_threadsafe(hub.ingest, tick)
-        if loaded:
-            hub.fyers_token_rejected = False
-            hub.fyers_ok = True
-            hub.note = ""
-        self._sync_stats()
-        log.info("Fyers REST snapshot: %d/%d symbols", loaded, len(ALL_FYERS_SYMBOLS))
+                if not isinstance(resp, dict) or resp.get("s") != "ok":
+                    self.failed_snapshot_requests += 1
+                    msg = (resp or {}).get("message", "unknown error") if isinstance(resp, dict) else "bad response"
+                    log.error("Fyers rejected the request: %s", resp)
+                    note_msg = f"Fyers rejected the request ({msg}). Tokens expire daily - generate a new one. Using the fallback feed."
+
+                    def _set_rejected(n: str = note_msg) -> None:
+                        hub.fyers_token_rejected = True
+                        hub.fyers_ok = False
+                        hub.note = n
+
+                    try:
+                        self.loop.call_soon_threadsafe(_set_rejected)
+                    except RuntimeError:
+                        pass
+                    self._sync_stats()
+                    return
+                for item in resp.get("d", []):
+                    key = FYERS_TO_KEY.get(str(item.get("n")))
+                    values = item.get("v")
+                    if key is None or not isinstance(values, dict):
+                        continue
+                    tick = fyers_tick(key, values)
+                    if tick is not None:
+                        tick["src"] = "fyers"
+                        loaded += 1
+                        try:
+                            self.loop.call_soon_threadsafe(hub.ingest, tick)
+                        except RuntimeError:
+                            pass
+            if loaded:
+                def _set_ok() -> None:
+                    hub.fyers_token_rejected = False
+                    hub.fyers_ok = True
+                    hub.note = ""
+
+                try:
+                    self.loop.call_soon_threadsafe(_set_ok)
+                except RuntimeError:
+                    pass
+            self._sync_stats()
+            log.info("Fyers REST snapshot: %d/%d symbols", loaded, len(ALL_FYERS_SYMBOLS))
+        finally:
+            self._snapshot_lock.release()
 
     def start(self) -> None:
         with self._connect_lock:
@@ -1906,15 +1938,32 @@ async def lookup(symbol: str, request: Request) -> Dict[str, Any]:
     return await asyncio.shield(task)
 
 
+MAX_WS_PER_IP = max(1, int(os.environ.get("MAX_WS_PER_IP", "5")))
+_ws_ip_active: Dict[str, int] = {}
+_ws_ip_handshakes: Dict[str, List[float]] = {}
+
+
 @app.websocket("/ws/market")
 async def market_socket(ws: WebSocket) -> None:
     if API_KEY and not hmac.compare_digest(ws.query_params.get("key", "").encode(), API_KEY.encode()):
         await ws.close(code=1008)
         return
+    client_ip = ws.client.host if ws.client else "unknown"
+    now_hs = time.time()
+    recent_hs = [t for t in _ws_ip_handshakes.get(client_ip, []) if now_hs - t < 60.0]
+    if len(recent_hs) >= 15:
+        await ws.close(code=1008)
+        return
+    recent_hs.append(now_hs)
+    _ws_ip_handshakes[client_ip] = recent_hs
+    if _ws_ip_active.get(client_ip, 0) >= MAX_WS_PER_IP:
+        await ws.close(code=1013)
+        return
     if len(hub.clients) >= MAX_CLIENTS:
         await ws.close(code=1013)
         return
     await ws.accept()
+    _ws_ip_active[client_ip] = _ws_ip_active.get(client_ip, 0) + 1
     hub.clients.add(ws)
     missed_pongs = 0
     ws_closed = False
@@ -2000,3 +2049,8 @@ async def market_socket(ws: WebSocket) -> None:
         hb_task.cancel()
         hub.ws_disconnects += 1
         hub.clients.discard(ws)
+        remaining = _ws_ip_active.get(client_ip, 1) - 1
+        if remaining <= 0:
+            _ws_ip_active.pop(client_ip, None)
+        else:
+            _ws_ip_active[client_ip] = remaining
