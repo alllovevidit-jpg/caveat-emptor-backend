@@ -60,8 +60,10 @@ try:  # works as a package (uvicorn app.live_main:app) and as a plain script fol
     from .state_store import StateStore
     from .providers import (
         BROWSER_UA,
+        UPSTOX_INDEX_INSTRUMENTS,
         YAHOO_INDEX_SYMBOLS,
         NseProvider,
+        UpstoxProvider,
         YahooProvider,
         compute_freshness_status,
         is_market_open,
@@ -84,8 +86,10 @@ except ImportError:  # pragma: no cover
     from state_store import StateStore  # type: ignore
     from providers import (  # type: ignore
         BROWSER_UA,
+        UPSTOX_INDEX_INSTRUMENTS,
         YAHOO_INDEX_SYMBOLS,
         NseProvider,
+        UpstoxProvider,
         YahooProvider,
         compute_freshness_status,
         is_market_open,
@@ -169,6 +173,7 @@ FYERS_TO_KEY: Dict[str, str] = {}
 ALL_KEYS: Set[str] = set()
 ALL_FYERS_SYMBOLS: List[str] = []
 KEY_TO_YAHOO: Dict[str, str] = {}
+KEY_TO_UPSTOX: Dict[str, str] = {}
 STOCK_KEYS_FOR_HISTORY: Dict[str, str] = {}
 STOCK_HISTORY_SERIES: Dict[str, str] = {}
 INDEX_HISTORY_CACHE: Dict[str, List[Tuple[float, float, float, float]]] = {}
@@ -205,6 +210,15 @@ def install_universe(constituents: List[Constituent]) -> None:
         {
             f"{item['ticker']}.NS": yahoo_symbol_for_constituent(item)
             for item in constituents
+        }
+    )
+    KEY_TO_UPSTOX.clear()
+    KEY_TO_UPSTOX.update(UPSTOX_INDEX_INSTRUMENTS)
+    KEY_TO_UPSTOX.update(
+        {
+            f"{item['ticker']}.NS": f"NSE_EQ|{item['isin']}"
+            for item in constituents
+            if item.get("isin")
         }
     )
     KEY_TO_YAHOO.update(YAHOO_INDEX_SYMBOLS)
@@ -924,6 +938,7 @@ class FyersFeed:
 # Polling chain (NSE -> Yahoo), extra symbols, analytics
 # --------------------------------------------------------------------------- #
 
+upstox = UpstoxProvider(KEY_TO_UPSTOX)
 nse = NseProvider()
 yahoo = YahooProvider(KEY_TO_YAHOO)
 history = HistoryFetcher(BROWSER_UA, nse_get=nse._get_json, store=state_store)
@@ -1109,6 +1124,7 @@ async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> N
         now_open = session.is_open
         if was_open is False and now_open:
             log.info("NSE market opened (%s): resetting provider cooldowns and starting active polling.", session.phase)
+            upstox.reset_cooldown()
             nse.reset_cooldown()
             yahoo.reset_cooldown()
             hub.poll_failing = False
@@ -1604,7 +1620,8 @@ async def lifespan(_: FastAPI):
         else:
             log.warning("Fyers credentials not set: using the NSE / Yahoo polling feeds.")
 
-        tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop([nse, yahoo], feed=feed), expected_interval=max(10.0, POLL_CLOSED_SECONDS), market_hours_only=True)))
+        poll_providers: List[Any] = [upstox, nse, yahoo] if upstox.configured else [nse, yahoo]
+        tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop(poll_providers, feed=feed), expected_interval=max(10.0, POLL_CLOSED_SECONDS), market_hours_only=True)))
         tasks.append(asyncio.create_task(run_supervised("analytics", analytics_loop, expected_interval=max(60.0, ANALYTICS_REFRESH_SECONDS))))
         tasks.append(asyncio.create_task(run_supervised("backtest", backtest_loop, expected_interval=max(120.0, ANALYTICS_REFRESH_SECONDS))))
 

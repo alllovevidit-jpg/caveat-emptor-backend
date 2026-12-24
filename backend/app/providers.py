@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import logging
 import math
+import os
 import random
 import time
 from datetime import datetime
@@ -803,6 +804,228 @@ class YahooProvider:
             self.last_error_code = "EMPTY_RESULT"
             self.breaker.record_failure(self.last_error)
             raise ProviderError(self.last_error)
+        self.breaker.record_success()
+        self.last_error = ""
+        self.last_error_code = None
+        self._blocked = False
+        self.symbols_covered = len(out)
+        self.last_success_at = time.time()
+        return out
+
+    async def close(self) -> None:
+        if self._client is not None:
+            await self._client.aclose()
+
+
+# --------------------------------------------------------------------------- #
+# Upstox API v2/v3 (free Standard tier: up to 5,000 symbols, 500/REST call)
+# --------------------------------------------------------------------------- #
+
+UPSTOX_INDEX_INSTRUMENTS: Dict[str, str] = {
+    "NIFTY50": "NSE_INDEX|Nifty 50",
+    "BANKNIFTY": "NSE_INDEX|Nifty Bank",
+    "SENSEX": "BSE_INDEX|SENSEX",
+    "FINNIFTY": "NSE_INDEX|Nifty Fin Service",
+    "MIDCPNIFTY": "NSE_INDEX|NIFTY MID SELECT",
+    "NIFTYIT": "NSE_INDEX|Nifty IT",
+    "INDIAVIX": "NSE_INDEX|India VIX",
+}
+
+
+def parse_upstox_quotes(
+    payload: Dict[str, Any],
+    instrument_to_key: Dict[str, str],
+) -> Dict[str, Dict[str, Any]]:
+    """Parse Upstox `/v2/market-quote/quotes` JSON into normalized wire ticks."""
+    out: Dict[str, Dict[str, Any]] = {}
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        return out
+    for raw_k, row in data.items():
+        if not isinstance(row, dict):
+            continue
+        inst_token = str(row.get("instrument_token") or "").strip()
+        key = instrument_to_key.get(inst_token)
+        if key is None:
+            # Upstox response keys use ":" (e.g. NSE_EQ:RELIANCE), fallback match by suffix
+            normalized = raw_k.replace(":", "|")
+            key = instrument_to_key.get(normalized)
+        if key is None:
+            continue
+        ltp = num(row.get("last_price"))
+        ohlc = row.get("ohlc") if isinstance(row.get("ohlc"), dict) else {}
+        pc = num(ohlc.get("close"), default=0.0)
+        if pc <= 0:
+            net_ch = num(row.get("net_change"), default=float("nan"))
+            if net_ch == net_ch and ltp > net_ch:
+                pc = ltp - net_ch
+        ch = num(row.get("net_change"), default=float("nan"))
+        ts_raw = row.get("timestamp") or row.get("last_trade_time")
+        ts: float = 0.0
+        if isinstance(ts_raw, (int, float)) and ts_raw > 0:
+            ts = float(ts_raw) / 1000.0 if ts_raw > 1e12 else float(ts_raw)
+        elif isinstance(ts_raw, str) and ts_raw.strip():
+            s = ts_raw.strip()
+            if s.isdigit():
+                v = float(s)
+                ts = v / 1000.0 if v > 1e12 else v
+            else:
+                try:
+                    ts = datetime.fromisoformat(s.replace("Z", "+00:00")).timestamp()
+                except ValueError:
+                    ts = 0.0
+        tick = make_tick(
+            key,
+            ltp,
+            pc,
+            ch,
+            float("nan"),
+            num(ohlc.get("open")),
+            num(ohlc.get("high")),
+            num(ohlc.get("low")),
+            num(row.get("volume")),
+            ts,
+        )
+        if tick is not None:
+            tick["src"] = "upstox"
+            out[key] = tick
+    return out
+
+
+class UpstoxProvider:
+    """Zero-fee Upstox real-time Market Quote provider covering all 500+ NIFTY 500 symbols.
+
+    Activates automatically when UPSTOX_ACCESS_TOKEN is set in the environment.
+    Uses ISIN-backed `NSE_EQ|<ISIN>` keys from `nifty500_universe.csv` (100% deterministic)
+    and batches up to 500 symbols per HTTPS request with zero extra SDK dependencies.
+    """
+
+    name = "upstox"
+    delayed = False
+    QUOTE_URL = "https://api.upstox.com/v2/market-quote/quotes"
+    CHUNK_SIZE = 450
+
+    def __init__(self, key_to_instrument: Dict[str, str], access_token: str = "") -> None:
+        self._key_to_instrument = key_to_instrument
+        self._access_token = (access_token or os.environ.get("UPSTOX_ACCESS_TOKEN", "")).strip()
+        self._client: Any = None
+        self.breaker = CircuitBreaker("upstox", failure_threshold=2, cooldown_seconds=30.0)
+        self.last_error = ""
+        self.last_error_code: Optional[Any] = None
+        self.last_success_at = 0.0
+        self.requests_total = 0
+        self.requests_failed = 0
+        self.symbols_covered = 0
+        self._blocked = False
+
+    @property
+    def configured(self) -> bool:
+        return bool(self._access_token)
+
+    def cooldown_remaining(self) -> int:
+        return self.breaker.cooldown_remaining()
+
+    def reset_cooldown(self) -> None:
+        self.breaker.reset()
+        self.last_error = ""
+        self.last_error_code = None
+        self._blocked = False
+
+    def stats(self) -> Dict[str, Any]:
+        return {
+            "configured": self.configured,
+            "state": self.breaker.state,
+            "cooldown_remaining": self.cooldown_remaining(),
+            "last_success_at": self.last_success_at,
+            "last_error": self.last_error,
+            "last_error_code": self.last_error_code,
+            "request_counts": {"total": self.requests_total, "failed": self.requests_failed},
+            "symbols_covered": self.symbols_covered,
+        }
+
+    async def _ensure_client(self) -> Any:
+        import httpx
+
+        if self._client is None:
+            timeout = httpx.Timeout(connect=4.0, read=10.0, write=5.0, pool=5.0) if hasattr(httpx, "Timeout") else 12.0
+            self._client = httpx.AsyncClient(
+                timeout=timeout,
+                follow_redirects=True,
+                headers={
+                    "Accept": "application/json",
+                    "Authorization": f"Bearer {self._access_token}",
+                },
+            )
+        return self._client
+
+    async def fetch(self, wanted: Set[str]) -> Dict[str, Dict[str, Any]]:
+        import httpx
+
+        if not self.configured:
+            return {}
+        if not self.breaker.allow_request():
+            raise ProviderError(f"Upstox circuit OPEN ({self.cooldown_remaining()}s remaining): {self.last_error}")
+
+        inst_to_key = {
+            self._key_to_instrument[k]: k
+            for k in wanted
+            if k in self._key_to_instrument and self._key_to_instrument[k]
+        }
+        instruments = list(inst_to_key)
+        if not instruments:
+            return {}
+
+        client = await self._ensure_client()
+        out: Dict[str, Dict[str, Any]] = {}
+        for i in range(0, len(instruments), self.CHUNK_SIZE):
+            chunk = instruments[i : i + self.CHUNK_SIZE]
+            self.requests_total += 1
+            try:
+                resp = await client.get(self.QUOTE_URL, params={"instrument_key": ",".join(chunk)})
+            except httpx.HTTPError as exc:
+                self.requests_failed += 1
+                self.last_error = f"Upstox network error: {str(exc)[:90]}"
+                self.last_error_code = exc.__class__.__name__
+                self.breaker.record_failure(self.last_error)
+                if out:
+                    return out
+                raise ProviderError(self.last_error) from exc
+
+            if resp.status_code in (401, 403):
+                self.requests_failed += 1
+                self.last_error = f"Upstox auth HTTP {resp.status_code} (token expired or invalid — rotate daily)"
+                self.last_error_code = resp.status_code
+                self._blocked = True
+                self.breaker.record_failure(self.last_error, hard_trip=True, retry_after=300.0, max_cooldown=900.0)
+                raise ProviderError(self.last_error)
+
+            if resp.status_code == 429:
+                self.requests_failed += 1
+                self.last_error = "Upstox rate limit (HTTP 429)"
+                self.last_error_code = 429
+                ra = parse_retry_after(getattr(resp, "headers", None))
+                self.breaker.record_failure(self.last_error, hard_trip=True, retry_after=ra or 30.0, max_cooldown=300.0)
+                if out:
+                    return out
+                raise ProviderError(self.last_error)
+
+            if resp.status_code != 200:
+                self.requests_failed += 1
+                self.last_error = f"Upstox HTTP {resp.status_code}"
+                self.last_error_code = resp.status_code
+                self.breaker.record_failure(self.last_error, hard_trip=resp.status_code >= 500)
+                if out:
+                    return out
+                raise ProviderError(self.last_error)
+
+            out.update(parse_upstox_quotes(resp.json(), inst_to_key))
+
+        if not out:
+            self.last_error = "Upstox responded with no matching quotes"
+            self.last_error_code = "EMPTY_RESULT"
+            self.breaker.record_failure(self.last_error)
+            raise ProviderError(self.last_error)
+
         self.breaker.record_success()
         self.last_error = ""
         self.last_error_code = None

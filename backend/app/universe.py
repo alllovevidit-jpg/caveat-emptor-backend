@@ -21,6 +21,7 @@ class Constituent(TypedDict):
     name: str
     sector: str
     series: str
+    isin: str
 
 
 def yahoo_symbol_for_constituent(constituent: Constituent) -> str:
@@ -41,12 +42,13 @@ def parse_nifty500_csv(text: str, minimum_count: int = 450) -> list[Constituent]
         ticker = (row.get("Symbol") or "").strip().upper()
         name = (row.get("Company Name") or "").strip()
         sector = (row.get("Industry") or "").strip()
+        isin = (row.get("ISIN Code") or "").strip().upper()
         if not _SYMBOL_RE.fullmatch(ticker) or not name or not sector or not series:
             raise ValueError(f"Invalid NIFTY 500 constituent row for {ticker or 'unknown symbol'}")
         if ticker in seen:
             raise ValueError(f"Duplicate NIFTY 500 symbol: {ticker}")
         seen.add(ticker)
-        rows.append({"ticker": ticker, "symbol": f"{ticker}.NS", "name": name, "sector": sector, "series": series})
+        rows.append({"ticker": ticker, "symbol": f"{ticker}.NS", "name": name, "sector": sector, "series": series, "isin": isin})
 
     if not minimum_count <= len(rows) <= 550:
         raise ValueError(f"Unexpected NIFTY 500 constituent count: {len(rows)}")
