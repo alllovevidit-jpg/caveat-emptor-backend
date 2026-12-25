@@ -2975,7 +2975,7 @@
   position: fixed;
   inset: 0;
   z-index: var(--z-scrim);
-  background: rgba(2, 6, 23, 0.78);
+  background: rgba(2, 6, 23, 0.88);
 }
 
 .drawer {
@@ -2985,7 +2985,7 @@
   bottom: 0;
   z-index: var(--z-drawer);
   width: min(560px, 100vw);
-  background: var(--bg-elevated);
+  background: var(--surface-1);
   border-left: 1px solid var(--border-strong);
   display: flex;
   flex-direction: column;
@@ -3852,6 +3852,9 @@
   .drawer {
     width: 100vw;
     height: 100dvh;
+    border-radius: 0;
+    border-left: 0;
+    background: var(--surface-1);
   }
 
   .col-hide-sm,

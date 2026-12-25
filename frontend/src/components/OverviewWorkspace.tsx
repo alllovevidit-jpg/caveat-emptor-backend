@@ -91,6 +91,22 @@ export function OverviewWorkspace({
   const [showChartData, setShowChartData] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "volume" | "extremes">("gainers");
+  const [foundingDismissed, setFoundingDismissed] = useState(() => {
+    try {
+      return window.localStorage.getItem("ce.foundingBanner.dismissed.v1") === "1";
+    } catch {
+      return false;
+    }
+  });
+
+  const dismissFoundingBanner = () => {
+    setFoundingDismissed(true);
+    try {
+      window.localStorage.setItem("ce.foundingBanner.dismissed.v1", "1");
+    } catch {
+      // ignore storage restrictions
+    }
+  };
 
   const idxMeta = INDICES.find((i) => i.key === selectedIndexKey) ?? INDICES[0];
   const idxQuote = quotes[idxMeta.key];
@@ -275,6 +291,35 @@ export function OverviewWorkspace({
           Ordered Home Terminal
          ================================================================= */}
       <div id="home-terminal" className="sd-home-terminal">
+        {!foundingDismissed && (
+          <aside className="ce-founding-banner" aria-label="Founding Member Access">
+            <div className="ce-founding-copy">
+              <span className="ce-founding-kicker">
+                <span className="ce-founding-dot" aria-hidden="true" />
+                Founding Access · ₹0 Free
+              </span>
+              <strong>Early members lock in free Founding Access before Pro tiers launch.</strong>
+              <span className="ce-founding-sub">
+                Get priority NIFTY 500 EOD recaps, custom breakout alerts &amp; direct roadmap voting — no card needed.
+              </span>
+            </div>
+            <div className="ce-founding-actions">
+              <a href="/pro/" className="ce-founding-cta">
+                Claim Free Access →
+              </a>
+              <button
+                type="button"
+                className="ce-founding-close"
+                onClick={dismissFoundingBanner}
+                aria-label="Dismiss Founding Access banner"
+                title="Dismiss"
+              >
+                ×
+              </button>
+            </div>
+          </aside>
+        )}
+
         {/* Flagship 1-glance NIFTY 500 Market Mood Gauge */}
         <MarketMoodGauge
           mood={marketMood}

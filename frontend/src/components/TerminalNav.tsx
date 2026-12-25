@@ -380,9 +380,16 @@ export function TopCommandBar({
                   <Link to="/privacy" role="menuitem" onClick={() => setMoreOpen(false)}>
                     Privacy &amp; Terms
                   </Link>
+                  <a href="/pro/" role="menuitem" onClick={() => setMoreOpen(false)}>
+                    Founding Access (Free)
+                  </a>
                 </div>
               )}
             </div>
+            <a href="/pro/" className="ce-nav-founding" title="Claim free Founding Member Access">
+              <span className="ce-founding-dot" aria-hidden="true" />
+              Founding Access
+            </a>
           </nav>
 
           <button
