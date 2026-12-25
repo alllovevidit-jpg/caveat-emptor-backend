@@ -347,6 +347,7 @@ function CaveatEmptorApp() {
     if (pathChanged || isInitialMount) {
       window.scrollTo({ top: 0, left: 0, behavior: "auto" });
       document.documentElement.scrollTop = 0;
+      if (isInitialMount) return;
       let tries = 0;
       let raf = 0;
       const focusHeading = () => {

@@ -55,6 +55,9 @@ body::before {
   font-family: var(--font-display);
   letter-spacing: -0.03em;
 }
+main#main-content h1[tabindex="-1"]:focus {
+  outline: none;
+}
 .section-eyebrow, .ws-eyebrow {
   color: var(--accent);
   font-size: 12px;
