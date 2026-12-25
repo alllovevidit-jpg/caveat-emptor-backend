@@ -1,0 +1,464 @@
+/* ============================================================================
+   NATIVE MOBILE PHONE CUSTOMIZATION (STRICTLY <= 767px — DESKTOP UNTOUCHED)
+   Imported last in main.tsx to eliminate every horizontal overflow, right-edge
+   clip, cramped grid, and text cutoff on 360px–430px phones.
+   Zero backdrop-filter rules (preserves repo audit invariant <= 3).
+   ============================================================================ */
+
+@media (max-width: 767px) {
+  /* 1. Hard viewport lock — zero horizontal scroll/bleed anywhere */
+  html,
+  body,
+  #root {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  .t-shell,
+  .t-workspace,
+  .app,
+  .ov-wrap,
+  .sc-wrap,
+  .hm-wrap,
+  .sd-home-terminal,
+  .mk-wrap,
+  .tm-wrap,
+  .ws-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: hidden !important;
+  }
+
+  .t-workspace {
+    padding: 12px 12px 92px !important;
+  }
+
+  /* 2. Top Header & Index Tape (never pushes viewport wider than 390px) */
+  .t-header {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  .t-tape-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 6px 10px !important;
+    gap: 6px !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .t-tape-scroll {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .feed-anchor,
+  .feed-btn {
+    max-width: 100% !important;
+    width: auto !important;
+    align-self: flex-start !important;
+  }
+
+  .feed-text {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    max-width: calc(100vw - 72px) !important;
+  }
+
+  .t-cmd-row {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 8px 12px !important;
+    min-height: 52px !important;
+    gap: 8px !important;
+  }
+
+  .t-cmd-left {
+    gap: 8px !important;
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .t-top-links,
+  .t-lookup-anchor {
+    display: none !important;
+  }
+
+  /* 3. Alert Banners (wrap cleanly — zero right-edge clipping) */
+  .alert-banner,
+  .alert {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding: 10px 12px !important;
+    overflow: hidden !important;
+  }
+
+  .alert-banner > *,
+  .alert > * {
+    min-width: 0 !important;
+    max-width: 100% !important;
+    word-break: break-word !important;
+  }
+
+  /* 4. Welcome Screen (/) — crisp native mobile hero, header, cards & phones */
+  .ld {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+  }
+
+  .ld-header {
+    width: 100% !important;
+    max-width: 100vw !important;
+    padding: 10px 12px !important;
+    gap: 8px !important;
+    overflow: hidden !important;
+  }
+
+  .ld-brand {
+    font-size: 14.5px !important;
+    gap: 7px !important;
+    min-width: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  .ld-brand svg {
+    width: 26px !important;
+    height: 26px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .ld-head-r {
+    gap: 6px !important;
+    flex-shrink: 0 !important;
+  }
+
+  .ld-head-r small {
+    display: none !important;
+  }
+
+  .ld .ld-btn.ld-btn-sm,
+  .ld a.ld-btn.ld-btn-sm {
+    display: inline-flex !important;
+    padding: 7px 12px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  .ld-burger {
+    display: inline-flex !important;
+    align-items: center !important;
+    padding: 6px 10px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+  }
+
+  .ld-copy {
+    left: 16px !important;
+    right: 16px !important;
+    top: 14vh !important;
+    max-width: none !important;
+    width: calc(100% - 32px) !important;
+    gap: 12px !important;
+  }
+
+  .ld-copy h1 {
+    font-size: clamp(28px, 8vw, 38px) !important;
+    line-height: 1.06 !important;
+  }
+
+  .ld-copy p {
+    font-size: 13.5px !important;
+    line-height: 1.48 !important;
+    max-width: 100% !important;
+  }
+
+  .ld-cta-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .ld-cta-row .ld-btn,
+  .ld-cta-row .ld-btn-walkthrough {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 13px 18px !important;
+    font-size: 14.5px !important;
+  }
+
+  .ld-hero-pillars {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .ld-hero-pillars > div {
+    padding: 8px 6px !important;
+    border-radius: 12px !important;
+    min-width: 0 !important;
+  }
+
+  .ld-hero-pillars strong {
+    font-size: 15px !important;
+  }
+
+  .ld-hero-pillars span {
+    font-size: 10px !important;
+  }
+
+  .ld-hero-pillars small {
+    font-size: 9px !important;
+  }
+
+  .ld-cta {
+    padding: 56px 14px 0 !important;
+    gap: 16px !important;
+  }
+
+  .ld-cta-actions {
+    width: 100% !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .ld-cta-actions .ld-btn,
+  .ld-cta-actions .ld-btn-walkthrough {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .ld-fan {
+    height: 280px !important;
+    margin-top: 20px !important;
+  }
+
+  .ld-fan .ld-phone {
+    width: 138px !important;
+    margin: 0 -18px !important;
+  }
+
+  /* 5. Desk Hero (Overview) — zero clipping, crisp 2-col quick tiles */
+  .cx-hero {
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 18px 14px !important;
+    gap: 16px !important;
+    overflow: hidden !important;
+    display: flex !important;
+    flex-direction: column !important;
+  }
+
+  .cx-hero-copy {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .cx-hero-copy h1 {
+    font-size: clamp(27px, 7.6vw, 34px) !important;
+    line-height: 1.08 !important;
+    word-break: break-word !important;
+  }
+
+  .cx-hero-copy p {
+    font-size: 13.5px !important;
+    line-height: 1.5 !important;
+    max-width: 100% !important;
+    white-space: normal !important;
+  }
+
+  .cx-hero-actions {
+    display: grid !important;
+    grid-template-columns: 1fr 1fr !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .cx-hero-actions .btn {
+    width: 100% !important;
+    justify-content: center !important;
+    padding: 11px 10px !important;
+    font-size: 13px !important;
+    white-space: nowrap !important;
+  }
+
+  .cx-hero-art {
+    width: 100% !important;
+    max-width: 260px !important;
+    margin: 0 auto !important;
+    height: 190px !important;
+  }
+
+  .cx-quick {
+    width: 100% !important;
+    max-width: 100% !important;
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .cx-qt {
+    width: 100% !important;
+    min-width: 0 !important;
+    padding: 12px 10px !important;
+    overflow: hidden !important;
+  }
+
+  .cx-qt small {
+    white-space: normal !important;
+    line-height: 1.3 !important;
+  }
+
+  /* 6. Screener, Heatmap & Page Headings — strict 100% wrapping */
+  .t-workspace h1,
+  .ws-title,
+  .hm-head h1,
+  .sc-head h1 {
+    font-size: clamp(24px, 7vw, 30px) !important;
+    line-height: 1.12 !important;
+    max-width: 100% !important;
+    overflow-wrap: break-word !important;
+  }
+
+  .t-workspace p,
+  .hm-sub,
+  .hm-disclaimer,
+  .sc-meta-strip {
+    max-width: 100% !important;
+    overflow-wrap: break-word !important;
+    white-space: normal !important;
+  }
+
+  /* 7. Screener Controls & Segmented Toggles */
+  .controls,
+  .controls-bar,
+  .controls-left,
+  .controls-right,
+  .hm-controls,
+  .hm-controls-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .controls-bar {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+  }
+
+  .controls-right {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+
+  .seg {
+    display: grid !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: 1fr !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+  }
+
+  .seg button {
+    min-width: 0 !important;
+    padding: 8px 6px !important;
+    font-size: 12.5px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  .sort-wrap,
+  .sort-select,
+  select {
+    max-width: 100% !important;
+    min-width: 0 !important;
+  }
+
+  .chips,
+  .ui-tabs,
+  .sc-board-tabs,
+  .tm-tabs {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    flex-wrap: nowrap !important;
+    padding-bottom: 4px !important;
+  }
+
+  /* 8. Heatmap Controls — clean 2-column grid, zero right-edge clip */
+  .hm-controls-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  .hm-field,
+  .hm-select,
+  .hm-controls-row select {
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+
+  .hm-stage {
+    width: 100% !important;
+    max-width: 100% !important;
+    height: 440px !important;
+  }
+
+  /* 9. Tables scroll inside their own container, never widen the phone page */
+  .sc-table-wrap,
+  .table-wrap,
+  .tm-table-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 10. Drawer / Paper Portfolio / Flagship Cards full-fit */
+  .ce-mood-card,
+  .ce-sm-card,
+  .ce-founding-banner,
+  .ce-nl-wrap {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+  }
+
+  .sd-idx-grid,
+  .sd-hm-preview-grid {
+    grid-template-columns: 1fr !important;
+    width: 100% !important;
+  }
+}
