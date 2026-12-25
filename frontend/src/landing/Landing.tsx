@@ -246,9 +246,12 @@ function Landing() {
           .add(() => { intro.play(); }, "-=0.25");
       }
 
-      /* ---- Header hides on scroll down, returns on scroll up; a thread tracks progress ---- */
+      /* ---- Header hides on scroll down, returns on scroll up; velocity drives ticker depth ---- */
       const hdr = all(".ld-header")[0];
       const bar = all(".ld-pbar i")[0];
+      const tickRows = all(".ld-tick-row");
+      const heroWord = all(".ld-word span")[0];
+      const skewQ = tickRows.map((row) => gsap.quickTo(row, "skewX", { duration: 0.45, ease: "power3.out" }));
       let hdrHidden = false;
       ScrollTrigger.create({
         start: 0,
@@ -257,9 +260,18 @@ function Landing() {
           const hide = self.direction === 1 && self.scroll() > 160;
           if (hide !== hdrHidden) {
             hdrHidden = hide;
-            gsap.to(hdr, { yPercent: hide ? -110 : 0, duration: 0.3, ease: "power2.out", overwrite: true });
+            gsap.to(hdr, { yPercent: hide ? -110 : 0, duration: 0.34, ease: "power3.out", overwrite: true });
           }
           if (bar) bar.style.transform = `scaleX(${self.progress})`;
+          if (isDesktopFine) {
+            const v = self.getVelocity();
+            const skew = Math.max(-7, Math.min(7, v / 280));
+            skewQ.forEach((fn, idx) => fn(idx % 2 === 0 ? skew : -skew));
+            if (heroWord && self.scroll() < window.innerHeight * 1.1) {
+              const p = Math.min(1, self.scroll() / window.innerHeight);
+              heroWord.style.transform = `translate3d(0, ${(p * -38).toFixed(1)}px, 0) scale(${(1 + p * 0.08).toFixed(3)})`;
+            }
+          }
         },
       });
 
@@ -500,13 +512,22 @@ function Landing() {
         document.addEventListener("pointerleave", leave);
 
         const cleanups: Array<() => void> = [];
-        all(".ld-btn").forEach((b) => {
-          const mx = gsap.quickTo(b, "x", { duration: 0.38, ease: "power3" });
-          const my = gsap.quickTo(b, "y", { duration: 0.38, ease: "power3" });
+        const onDown = () => { if (ring) ring.classList.add("is-press"); };
+        const onUp = () => { if (ring) ring.classList.remove("is-press"); };
+        window.addEventListener("pointerdown", onDown, { passive: true });
+        window.addEventListener("pointerup", onUp, { passive: true });
+        cleanups.push(() => {
+          window.removeEventListener("pointerdown", onDown);
+          window.removeEventListener("pointerup", onUp);
+        });
+
+        all(".ld-btn, .ld-btn-walkthrough").forEach((b) => {
+          const mx = gsap.quickTo(b, "x", { duration: 0.32, ease: "power3.out" });
+          const my = gsap.quickTo(b, "y", { duration: 0.32, ease: "power3.out" });
           const onMove = (e: PointerEvent) => {
             const r = b.getBoundingClientRect();
-            mx((e.clientX - (r.left + r.width / 2)) * 0.22);
-            my((e.clientY - (r.top + r.height / 2)) * 0.32);
+            mx((e.clientX - (r.left + r.width / 2)) * 0.28);
+            my((e.clientY - (r.top + r.height / 2)) * 0.36);
           };
           const onEnter = () => { if (ring) ring.classList.add("is-hover"); };
           const onLeave = () => {
@@ -523,22 +544,50 @@ function Landing() {
             b.removeEventListener("pointerleave", onLeave);
           });
         });
-        all(".ld-tile-in, .ld-nav button, .ld-qa button, .ld-skip-intro, .ld-hero-pillars > div, .ld-dcard, .ld-btn-walkthrough").forEach((elItem) => {
-          const onEnter = () => { if (ring) ring.classList.add("is-hover"); };
-          const onMoveItem = (e: PointerEvent) => {
-            const r = (elItem as HTMLElement).getBoundingClientRect();
-            const sx = (((e.clientX - r.left) / Math.max(1, r.width)) * 100).toFixed(1);
-            const sy = (((e.clientY - r.top) / Math.max(1, r.height)) * 100).toFixed(1);
-            (elItem as HTMLElement).style.setProperty("--sx", `${sx}%`);
-            (elItem as HTMLElement).style.setProperty("--sy", `${sy}%`);
+
+        // True 3D perspective tilt + live specular spotlight tracking on cards & tiles
+        all(".ld-tile-in, .ld-hero-pillars > div, .ld-dcard, .ld-num").forEach((card) => {
+          gsap.set(card, { transformPerspective: 760, transformStyle: "preserve-3d" });
+          const rX = gsap.quickTo(card, "rotationX", { duration: 0.3, ease: "power3.out" });
+          const rY = gsap.quickTo(card, "rotationY", { duration: 0.3, ease: "power3.out" });
+          const sc = gsap.quickTo(card, "scale", { duration: 0.3, ease: "power3.out" });
+          const maxTilt = card.classList.contains("ld-tile-in") ? 14 : 9;
+          const onEnter = () => {
+            if (ring) ring.classList.add("is-hover");
+            sc(card.classList.contains("ld-tile-in") ? 1.07 : 1.03);
           };
+          const onMoveCard = (e: PointerEvent) => {
+            const r = card.getBoundingClientRect();
+            const px = (e.clientX - r.left) / Math.max(1, r.width);
+            const py = (e.clientY - r.top) / Math.max(1, r.height);
+            card.style.setProperty("--sx", `${(px * 100).toFixed(1)}%`);
+            card.style.setProperty("--sy", `${(py * 100).toFixed(1)}%`);
+            rY((px - 0.5) * maxTilt * 2);
+            rX((0.5 - py) * maxTilt * 2);
+          };
+          const onLeave = () => {
+            rX(0);
+            rY(0);
+            sc(1);
+            if (ring) ring.classList.remove("is-hover");
+          };
+          card.addEventListener("pointerenter", onEnter);
+          card.addEventListener("pointermove", onMoveCard as EventListener, { passive: true });
+          card.addEventListener("pointerleave", onLeave);
+          cleanups.push(() => {
+            card.removeEventListener("pointerenter", onEnter);
+            card.removeEventListener("pointermove", onMoveCard as EventListener);
+            card.removeEventListener("pointerleave", onLeave);
+          });
+        });
+
+        all(".ld-nav button, .ld-qa button, .ld-skip-intro").forEach((elItem) => {
+          const onEnter = () => { if (ring) ring.classList.add("is-hover"); };
           const onLeave = () => { if (ring) ring.classList.remove("is-hover"); };
           elItem.addEventListener("pointerenter", onEnter);
-          elItem.addEventListener("pointermove", onMoveItem as EventListener, { passive: true });
           elItem.addEventListener("pointerleave", onLeave);
           cleanups.push(() => {
             elItem.removeEventListener("pointerenter", onEnter);
-            elItem.removeEventListener("pointermove", onMoveItem as EventListener);
             elItem.removeEventListener("pointerleave", onLeave);
           });
         });
@@ -621,17 +670,17 @@ function Landing() {
         const o = { v: 0 };
         gsap.to(o, { v: target, duration: 1.8, ease: "power2.out", scrollTrigger: { trigger: node, start: "top 85%", once: true }, onUpdate: () => { node.textContent = String(Math.round(o.v)); } });
       });
-      gsap.from(all(".ld-num"), { y: 60, autoAlpha: 0, stagger: 0.15, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: ".ld-nums", start: "top 80%" } });
+      gsap.from(all(".ld-num"), { y: 74, scale: 0.94, autoAlpha: 0, stagger: 0.14, duration: 0.95, ease: "power4.out", scrollTrigger: { trigger: ".ld-nums", start: "top 82%" } });
       gsap.from(all(".ld-squircle"), { scale: 0.3, rotate: -14, autoAlpha: 0, stagger: 0.09, duration: 0.8, ease: "back.out(1.7)", scrollTrigger: { trigger: ".ld-legends", start: "top 75%" } });
       all(".ld-squircle").forEach((sq) => gsap.to(sq, { y: "random(-7,7)", rotation: "random(-4,4)", duration: "random(2,3.4)", ease: "sine.inOut", yoyo: true, repeat: -1 }));
-      gsap.from(all(".ld-legend-note"), { y: 30, autoAlpha: 0, duration: 0.8, scrollTrigger: { trigger: ".ld-legend-note", start: "top 90%" } });
+      gsap.from(all(".ld-legend-note"), { y: 34, autoAlpha: 0, duration: 0.85, ease: "power3.out", scrollTrigger: { trigger: ".ld-legend-note", start: "top 90%" } });
 
-      /* ---- Masked headline reveals + generic reveals ---- */
+      /* ---- Masked headline reveals + cinematic depth reveals ---- */
       all(".ld-split").forEach((h) => {
-        gsap.from(h.querySelectorAll(".ld-mask-in"), { yPercent: 118, duration: 1.05, stagger: 0.07, ease: "power4.out", scrollTrigger: { trigger: h, start: "top 86%" } });
+        gsap.from(h.querySelectorAll(".ld-mask-in"), { yPercent: 118, skewY: 3, duration: 1.05, stagger: 0.065, ease: "power4.out", scrollTrigger: { trigger: h, start: "top 86%" } });
       });
       all(".ld-reveal").forEach((r) => {
-        gsap.from(r, { y: 50, autoAlpha: 0, duration: 0.9, ease: "power3.out", scrollTrigger: { trigger: r, start: "top 90%" } });
+        gsap.from(r, { y: 64, scale: 0.96, autoAlpha: 0, duration: 0.95, ease: "power4.out", scrollTrigger: { trigger: r, start: "top 88%" } });
       });
 
       /* ---- VII · BEGIN: phones fan out, tiles rise ---- */

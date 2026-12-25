@@ -615,8 +615,12 @@ html.lenis-stopped { overflow: hidden; }
 .ld-pbar { position: fixed; top: 0; left: 0; right: 0; height: 2px; z-index: 210; pointer-events: none; }
 .ld-pbar i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, #2dd4ff, #7c5cff, #3ddc97); box-shadow: 0 0 12px rgba(45, 212, 255, 0.6); }
 .ld-glow { position: fixed; left: 0; top: 0; width: 520px; height: 520px; border-radius: 50%; pointer-events: none; z-index: 4; opacity: 0; background: radial-gradient(closest-side, rgba(45, 212, 255, 0.14), rgba(61, 220, 151, 0.05) 48%, transparent 72%); mix-blend-mode: screen; will-change: transform, opacity; }
-.ld-cursor-ring { position: fixed; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(45, 212, 255, 0.62); box-shadow: 0 0 14px rgba(45, 212, 255, 0.18); pointer-events: none; z-index: 150; opacity: 0; transition: width 0.24s cubic-bezier(0.16, 1, 0.3, 1), height 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.24s ease; will-change: transform, opacity; }
-.ld-cursor-ring.is-hover { width: 48px; height: 48px; border-color: rgba(227, 197, 103, 0.9); background: radial-gradient(circle, rgba(227, 197, 103, 0.12), rgba(45, 212, 255, 0.05) 70%); box-shadow: 0 0 24px rgba(227, 197, 103, 0.24); }
+.ld-cursor-ring { position: fixed; left: 0; top: 0; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid rgba(45, 212, 255, 0.65); box-shadow: 0 0 14px rgba(45, 212, 255, 0.2); pointer-events: none; z-index: 150; opacity: 0; transition: width 0.24s cubic-bezier(0.16, 1, 0.3, 1), height 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease, background-color 0.22s ease, box-shadow 0.24s ease, transform 0.14s ease; will-change: transform, opacity; }
+.ld-cursor-ring.is-hover { width: 56px; height: 56px; border-color: rgba(227, 197, 103, 0.95); background: radial-gradient(circle, rgba(227, 197, 103, 0.14), rgba(45, 212, 255, 0.06) 72%); box-shadow: 0 0 28px rgba(227, 197, 103, 0.28); }
+.ld-cursor-ring.is-press { width: 18px; height: 18px; border-color: #ffffff; background: rgba(45, 212, 255, 0.24); }
+.ld-pbar i { display: block; height: 100%; transform: scaleX(0); transform-origin: left; background: linear-gradient(90deg, var(--ld-accent), var(--ld-gold), var(--ld-up)) !important; box-shadow: 0 0 12px rgba(45, 212, 255, 0.55); }
+.ld-tick-row { will-change: transform; }
+.ld-word span { will-change: transform; }
 @media (pointer: coarse) { .ld-glow, .ld-cursor-ring { display: none; } }
 .ld-portal { position: fixed; inset: 0; z-index: 600; pointer-events: none; visibility: hidden; background: radial-gradient(circle at 50% 55%, #0d2036 0%, #070b12 58%); }
 
