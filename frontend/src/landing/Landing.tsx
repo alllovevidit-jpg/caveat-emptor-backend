@@ -534,7 +534,29 @@ function Landing() {
           .to({}, { duration: 0.3 }, 13.4);
       };
       mm.add("(min-width: 900px)", () => buildHero(true));
-      // Mobile (< 900px) uses a clean, native, unpinned vertical welcome layout with zero dead scroll or overlaps.
+      // Mobile (< 900px): silky unpinned scroll-linked parallax + staggered checklist deck (zero dead scroll, zero overlaps).
+      mm.add("(max-width: 899px)", () => {
+        const mobTl = gsap.timeline({
+          defaults: { ease: "none" },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.35 },
+        });
+        mobTl
+          .to(actor, { y: -42, scale: 0.9, rotate: -3 }, 0)
+          .to(all(".ld-copy"), { y: -22, autoAlpha: 0.35 }, 0);
+
+        const mobCards = all(".ld-mob-tile");
+        if (mobCards.length) {
+          gsap.from(mobCards, {
+            y: 28,
+            scale: 0.95,
+            autoAlpha: 0,
+            duration: 0.65,
+            stagger: 0.08,
+            ease: "power3.out",
+            scrollTrigger: { trigger: ".ld-mob-deck", start: "top 86%", once: true },
+          });
+        }
+      });
 
       /* ---- Pointer: depth parallax, magnetic buttons, centered spotlight + precision cursor ring ---- */
       mm.add("(pointer: fine)", () => {
@@ -896,6 +918,26 @@ function Landing() {
 
           <div className="ld-ticks">{tickerRow(0)}{tickerRow(3)}</div>
           <div className="ld-word" aria-hidden="true"><span>Caveat Emptor</span></div>
+
+          {/* Mobile-only animated 6-module feature checklist deck */}
+          <div className="ld-mob-deck" aria-label="Included research modules">
+            {[
+              { title: "Market Mood", sub: "4-pillar 0–100 gauge" },
+              { title: "Stock Scorecard", sub: "Grade A–D + VaR" },
+              { title: "Breadth Map", sub: "NIFTY 500 sectors" },
+              { title: "English Scan", sub: "Instant NL filters" },
+              { title: "Smart Money", sub: "Flow & FII/DII" },
+              { title: "Paper Risk", sub: "Browser-local ATR" },
+            ].map((item) => (
+              <div className="ld-mob-tile" key={item.title}>
+                <i aria-hidden="true">✓</i>
+                <div>
+                  <strong>{item.title}</strong>
+                  <small>{item.sub}</small>
+                </div>
+              </div>
+            ))}
+          </div>
 
           <div className="ld-copy">
             <span className="ld-chip">{HERO.chip}</span>
