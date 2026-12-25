@@ -207,3 +207,61 @@ export function useFnoOi() {
 
   return { data, loading, unavailable };
 }
+
+export interface FiiDiiRow {
+  category: string;
+  date: string | null;
+  buyValue: number | null;
+  sellValue: number | null;
+  netValue: number | null;
+}
+
+export interface LargeDealRow {
+  type: "BULK" | "BLOCK";
+  symbol: string;
+  client: string;
+  side: string;
+  qty: number | null;
+  price: number | null;
+  date: string | null;
+}
+
+export interface InstitutionalSnapshot {
+  available: boolean;
+  stale?: boolean;
+  asOf?: string | null;
+  updatedAt?: string | null;
+  source?: string;
+  fiiDii: FiiDiiRow[];
+  largeDeals: LargeDealRow[];
+}
+
+export function useInstitutionalFlow() {
+  const [data, setData] = useState<InstitutionalSnapshot | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let alive = true;
+    fetch("/data/institutional.json")
+      .then(async (res) => {
+        if (!res.ok) throw new Error("unavailable");
+        const ct = res.headers.get("content-type") || "";
+        if (!ct.includes("application/json")) throw new Error("non-json");
+        return res.json() as Promise<InstitutionalSnapshot>;
+      })
+      .then((json) => {
+        if (alive) setData(json);
+      })
+      .catch(() => {
+        if (alive) setData(null);
+      })
+      .finally(() => {
+        if (alive) setLoading(false);
+      });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  return { data, loading };
+}

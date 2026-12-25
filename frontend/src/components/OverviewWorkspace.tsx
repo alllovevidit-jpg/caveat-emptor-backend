@@ -11,6 +11,7 @@ import { heatmapStepClass, squarify } from "../lib/treemap";
 import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "../types/market";
 import { ExternalLink } from "./Button";
 import { MarketMoodGauge } from "./MarketMoodGauge";
+import { SmartMoneyPanel } from "./SmartMoneyPanel";
 import { PriceChart, type ChartMode } from "./PriceChart";
 import { Badge, Button, Card, Popover, SectionHeader, Sparkline, StatusPill, Tabs } from "./ui";
 import { DeskHero } from "./DeskHero";
@@ -279,6 +280,13 @@ export function OverviewWorkspace({
           mood={marketMood}
           asOfLabel={asOfLabel}
           onOpenScreener={() => onNavigate("screener")}
+        />
+
+        {/* Flagship Smart Money & Institutional Flow Tracker */}
+        <SmartMoneyPanel
+          rows={rows}
+          analytics={analytics}
+          onOpenStock={onOpenStock}
         />
 
         {/* Block 1: All 7 Benchmark Index Cards + Active Chart */}

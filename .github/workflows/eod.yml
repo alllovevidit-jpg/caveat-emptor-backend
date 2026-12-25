@@ -25,6 +25,10 @@ jobs:
       - name: Fetch latest NSE EOD bhavcopy and index close files
         run: python scripts/fetch_eod.py
 
+      - name: Fetch NSE FII/DII and bulk/block deal snapshots (best effort)
+        continue-on-error: true
+        run: python scripts/fetch_institutional.py
+
       - name: Commit updated EOD snapshots if changed
         id: git
         run: |
