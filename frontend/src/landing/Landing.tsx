@@ -534,7 +534,7 @@ function Landing() {
           .to({}, { duration: 0.3 }, 13.4);
       };
       mm.add("(min-width: 900px)", () => buildHero(true));
-      mm.add("(max-width: 899px)", () => buildHero(false));
+      // Mobile (< 900px) uses a clean, native, unpinned vertical welcome layout with zero dead scroll or overlaps.
 
       /* ---- Pointer: depth parallax, magnetic buttons, centered spotlight + precision cursor ring ---- */
       mm.add("(pointer: fine)", () => {

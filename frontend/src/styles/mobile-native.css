@@ -136,22 +136,42 @@
     display: flex !important;
     flex-direction: column !important;
     justify-content: center !important;
-    padding: 72px 16px 24px !important;
+    align-items: center !important;
+    padding: 78px 16px 36px !important;
     height: auto !important;
     min-height: 100svh !important;
+    gap: 16px !important;
   }
 
   .ld-actor {
     position: relative !important;
     left: auto !important;
     top: auto !important;
-    margin: 0 auto 12px !important;
-    height: 180px !important;
+    margin: 0 auto !important;
+    height: 168px !important;
     width: auto !important;
+    z-index: 2 !important;
+    order: -1 !important;
   }
 
-  .ld-tiles {
+  /* Hide desktop-only pinned scroll-theater overlays on mobile */
+  .ld-tiles,
+  .ld-hphone,
+  .ld-cap,
+  .ld-cap-2,
+  .ld-cap-3,
+  .ld-flash,
+  .ld-welcome,
+  .ld-ticks,
+  .ld-word,
+  .ld-scroll-cue {
     display: none !important;
+  }
+
+  /* Remove negative desktop margin pull-up meant for the pinned hero */
+  .ld-steps {
+    margin-top: 0 !important;
+    padding-top: 48px !important;
   }
 
   .ld-header {
