@@ -70,11 +70,42 @@ export function Skydiver({ className = "" }: { className?: string }) {
         </linearGradient>
       </defs>
 
+      <style>{`
+        @keyframes sk-blink {
+          0%, 92%, 100% { transform: scaleY(1); }
+          95% { transform: scaleY(0.08); }
+        }
+        @keyframes sk-tail-sway {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(4.5deg); }
+        }
+        @keyframes sk-scarf-l {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(3.2deg); }
+        }
+        @keyframes sk-scarf-r {
+          0%, 100% { transform: rotate(0deg); }
+          50% { transform: rotate(-3.2deg); }
+        }
+        @keyframes sk-orbit-spin {
+          from { transform: rotate(0deg); }
+          to { transform: rotate(360deg); }
+        }
+        .sk-eyes { transform-origin: 150px 113px; animation: sk-blink 4.8s ease-in-out infinite; }
+        .sk-tail { transform-origin: 158px 258px; animation: sk-tail-sway 4.2s ease-in-out infinite; }
+        .sk-scarf-l { transform-origin: 118px 162px; animation: sk-scarf-l 3.6s ease-in-out infinite; }
+        .sk-scarf-r { transform-origin: 182px 162px; animation: sk-scarf-r 3.6s ease-in-out infinite; }
+        .sk-orbit { transform-origin: 150px 186px; animation: sk-orbit-spin 36s linear infinite; }
+        @media (prefers-reduced-motion: reduce) {
+          .sk-eyes, .sk-tail, .sk-scarf-l, .sk-scarf-r, .sk-orbit { animation: none; }
+        }
+      `}</style>
+
       {/* Ambient luminous halo */}
       <circle cx="150" cy="198" r="142" fill="url(#sk-aura)" />
 
       {/* Precision chronometer orbital rings */}
-      <g opacity=".72">
+      <g className="sk-orbit" opacity=".68">
         <circle cx="150" cy="186" r="118" fill="none" stroke="url(#sk-orbit)" strokeWidth="1" strokeDasharray="10 8" />
         <path d="M56 130 A110 110 0 0 1 244 130" fill="none" stroke="#e3c567" strokeOpacity=".24" strokeWidth="1" />
         <path d="M72 260 A106 106 0 0 0 228 260" fill="none" stroke="#2dd4ff" strokeOpacity=".2" strokeWidth="1" />
@@ -83,35 +114,41 @@ export function Skydiver({ className = "" }: { className?: string }) {
       </g>
 
       {/* Plush curved tail with cream tip anchored cleanly behind the coat */}
-      <path
-        d="M156 266 C206 270, 236 234, 224 196 C219 177, 199 182, 200 202 C200 228, 186 254, 156 258 Z"
-        fill="url(#sk-tail)"
-        stroke="rgba(255, 245, 210, 0.42)"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      <path d="M223 196 C221 182, 207 179, 200 188 C205 198, 214 201, 223 196 Z" fill="#fffdf6" />
-      <path d="M180 256 C202 246, 215 224, 214 204" fill="none" stroke="#fff7df" strokeOpacity=".28" strokeWidth="2" strokeLinecap="round" />
+      <g className="sk-tail">
+        <path
+          d="M156 266 C206 270, 236 234, 224 196 C219 177, 199 182, 200 202 C200 228, 186 254, 156 258 Z"
+          fill="url(#sk-tail)"
+          stroke="rgba(255, 245, 210, 0.42)"
+          strokeWidth="1.2"
+          strokeLinejoin="round"
+        />
+        <path d="M223 196 C221 182, 207 179, 200 188 C205 198, 214 201, 223 196 Z" fill="#fffdf6" />
+        <path d="M180 256 C202 246, 215 224, 214 204" fill="none" stroke="#fff7df" strokeOpacity=".28" strokeWidth="2" strokeLinecap="round" />
+      </g>
 
       {/* Dual-layer flowing champagne-gold silk scarf ribbons */}
       <g>
-        <path
-          d="M124 156 C82 164, 54 198, 44 236 C66 230, 90 212, 118 178 Z"
-          fill="url(#sk-gold)"
-          stroke="rgba(255, 255, 255, 0.5)"
-          strokeWidth="1.1"
-        />
-        <path d="M114 166 C88 180, 66 204, 55 224" fill="none" stroke="#fffdf0" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M44 236 L40 242 M49 233 L46 240 M55 230 L53 237" stroke="url(#sk-gold-soft)" strokeWidth="1.3" strokeLinecap="round" />
+        <g className="sk-scarf-l">
+          <path
+            d="M124 156 C82 164, 54 198, 44 236 C66 230, 90 212, 118 178 Z"
+            fill="url(#sk-gold)"
+            stroke="rgba(255, 255, 255, 0.5)"
+            strokeWidth="1.1"
+          />
+          <path d="M114 166 C88 180, 66 204, 55 224" fill="none" stroke="#fffdf0" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M44 236 L40 242 M49 233 L46 240 M55 230 L53 237" stroke="url(#sk-gold-soft)" strokeWidth="1.3" strokeLinecap="round" />
+        </g>
 
-        <path
-          d="M176 156 C218 164, 246 198, 256 236 C234 230, 210 212, 182 178 Z"
-          fill="url(#sk-gold)"
-          stroke="rgba(255, 255, 255, 0.5)"
-          strokeWidth="1.1"
-        />
-        <path d="M186 166 C212 180, 234 204, 245 224" fill="none" stroke="#fffdf0" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round" />
-        <path d="M256 236 L260 242 M251 233 L254 240 M245 230 L247 237" stroke="url(#sk-gold-soft)" strokeWidth="1.3" strokeLinecap="round" />
+        <g className="sk-scarf-r">
+          <path
+            d="M176 156 C218 164, 246 198, 256 236 C234 230, 210 212, 182 178 Z"
+            fill="url(#sk-gold)"
+            stroke="rgba(255, 255, 255, 0.5)"
+            strokeWidth="1.1"
+          />
+          <path d="M186 166 C212 180, 234 204, 245 224" fill="none" stroke="#fffdf0" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round" />
+          <path d="M256 236 L260 242 M251 233 L254 240 M245 230 L247 237" stroke="url(#sk-gold-soft)" strokeWidth="1.3" strokeLinecap="round" />
+        </g>
       </g>
 
       {/* Tailored hind legs & soft rounded paws permanently locked into coat hem */}
@@ -223,15 +260,17 @@ export function Skydiver({ className = "" }: { className?: string }) {
       <path d="M123 103 Q131 99 138 103" fill="none" stroke="rgba(22, 37, 71, 0.28)" strokeWidth="1.5" strokeLinecap="round" />
       <path d="M162 103 Q169 99 177 103" fill="none" stroke="rgba(22, 37, 71, 0.28)" strokeWidth="1.5" strokeLinecap="round" />
 
-      {/* Serene jewel-like eyes with amber lower crescent & pearl/cyan catchlights */}
-      <circle cx="131" cy="113" r="7.2" fill="url(#sk-eye)" />
-      <circle cx="169" cy="113" r="7.2" fill="url(#sk-eye)" />
-      <path d="M126 116.5 A6 6 0 0 0 136 116.5" fill="none" stroke="#e3c567" strokeOpacity=".42" strokeWidth="1.3" strokeLinecap="round" />
-      <path d="M164 116.5 A6 6 0 0 0 174 116.5" fill="none" stroke="#e3c567" strokeOpacity=".42" strokeWidth="1.3" strokeLinecap="round" />
-      <circle cx="128.6" cy="109.8" r="2.5" fill="#ffffff" />
-      <circle cx="166.6" cy="109.8" r="2.5" fill="#ffffff" />
-      <circle cx="133.4" cy="115.6" r="1.35" fill="#7be3ff" />
-      <circle cx="171.4" cy="115.6" r="1.35" fill="#7be3ff" />
+      {/* Serene jewel-like eyes with natural blink, amber crescent & pearl/cyan catchlights */}
+      <g className="sk-eyes">
+        <circle cx="131" cy="113" r="7.2" fill="url(#sk-eye)" />
+        <circle cx="169" cy="113" r="7.2" fill="url(#sk-eye)" />
+        <path d="M126 116.5 A6 6 0 0 0 136 116.5" fill="none" stroke="#e3c567" strokeOpacity=".42" strokeWidth="1.3" strokeLinecap="round" />
+        <path d="M164 116.5 A6 6 0 0 0 174 116.5" fill="none" stroke="#e3c567" strokeOpacity=".42" strokeWidth="1.3" strokeLinecap="round" />
+        <circle cx="128.6" cy="109.8" r="2.5" fill="#ffffff" />
+        <circle cx="166.6" cy="109.8" r="2.5" fill="#ffffff" />
+        <circle cx="133.4" cy="115.6" r="1.35" fill="#7be3ff" />
+        <circle cx="171.4" cy="115.6" r="1.35" fill="#7be3ff" />
+      </g>
 
       {/* Delicate obsidian-navy nose & calm smile */}
       <path d="M146 123 Q150 120 154 123 L150 128 Z" fill="#17274a" />
