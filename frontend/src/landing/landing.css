@@ -1,3 +1,12 @@
+@property --ce-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes ce-beam-spin {
+  to { --ce-angle: 360deg; }
+}
+
 /* SignalDesk welcome page. Everything is scoped under .ld so the dashboard styles are untouched. */
 .ld {
   --ld-bg: #06090f;
@@ -18,6 +27,59 @@
   font-family: "Inter Variable", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   overflow-x: clip;
   position: relative;
+}
+/* Linear / Raycast architectural film grain overlay — kills dark-mode gradient banding */
+.ld::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  pointer-events: none;
+  opacity: 0.032;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+/* Architectural dot-grid backdrop on lower proof & FAQ bands for tactile depth */
+.ld-nums,
+.ld-faq {
+  position: relative;
+  background-image: radial-gradient(rgba(164, 193, 221, 0.11) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+/* Traveling conic Border Beam on flagship cards & mobile dock */
+.ld-scard-4,
+.ld-mob-dock,
+.ld-nums .ld-num:first-of-type {
+  position: relative;
+  border-color: transparent !important;
+}
+.ld-scard-4::before,
+.ld-mob-dock::before,
+.ld-nums .ld-num:first-of-type::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: conic-gradient(
+    from var(--ce-angle),
+    rgba(255, 255, 255, 0.08) 0deg,
+    rgba(255, 255, 255, 0.08) 245deg,
+    rgba(45, 212, 255, 0.72) 295deg,
+    rgba(227, 197, 103, 0.88) 330deg,
+    rgba(255, 255, 255, 0.08) 360deg
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  animation: ce-beam-spin 7.5s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ld-scard-4::before,
+  .ld-mob-dock::before,
+  .ld-nums .ld-num:first-of-type::before {
+    animation: none;
+  }
 }
 .ld *, .ld *::before, .ld *::after { box-sizing: border-box; }
 .ld h1, .ld h2, .ld h3, .ld h4, .ld h5, .ld p { margin: 0; }
