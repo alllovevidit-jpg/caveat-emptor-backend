@@ -127,6 +127,71 @@ function ScreenRisk() {
     </div>
   );
 }
+function ScreenMood() {
+  return (
+    <div className="ld-scr">
+      <div className="ld-scr-h"><b>Market Mood</b><i>Live</i></div>
+      <div className="ld-mini-gauge">
+        <svg viewBox="0 0 140 82" aria-hidden="true">
+          <defs>
+            <linearGradient id="ld-mg" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stopColor="#ff5d5d" />
+              <stop offset="50%" stopColor="#ffb84d" />
+              <stop offset="100%" stopColor="#3ddc97" />
+            </linearGradient>
+          </defs>
+          <path d="M16 70 A54 54 0 0 1 124 70" fill="none" stroke="rgba(164,193,221,0.16)" strokeWidth="10" strokeLinecap="round" />
+          <path d="M16 70 A54 54 0 0 1 124 70" fill="none" stroke="url(#ld-mg)" strokeWidth="8" strokeLinecap="round" />
+          <line x1="70" y1="70" x2="96" y2="30" stroke="#f4f5f7" strokeWidth="2.4" strokeLinecap="round" />
+          <circle cx="70" cy="70" r="4.5" fill="#0c121c" stroke="#f4f5f7" strokeWidth="2" />
+        </svg>
+        <strong>64<small>/100</small></strong>
+        <span className="ld-mg-pill">Greed</span>
+      </div>
+      <div className="ld-kv"><span>Breadth A/D</span><strong>62% ↑</strong></div>
+      <div className="ld-kv"><span>Above SMA 50</span><strong>58%</strong></div>
+      <div className="ld-kv"><span>India VIX</span><strong>Calm</strong></div>
+    </div>
+  );
+}
+function ScreenScorecard() {
+  const pillars: [string, number, string][] = [["Momentum", 82, "up"], ["Trend", 76, "up"], ["52W & RS", 74, "up"], ["Risk Stab.", 68, "up"]];
+  return (
+    <div className="ld-scr">
+      <div className="ld-scr-h"><b>Scorecard</b><i>Grade A</i></div>
+      <div className="ld-ring">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="40" className="ld-ring-bg" />
+          <circle cx="50" cy="50" r="40" className="ld-ring-fg" pathLength="100" strokeDasharray="78 100" />
+        </svg>
+        <span>Setup<strong>78</strong></span>
+      </div>
+      {pillars.map(([k, v, cls]) => (
+        <div className="ld-bar" key={k}>
+          <em>{k}</em>
+          <span><u className={cls} style={{ width: `${v}%` }} /></span>
+        </div>
+      ))}
+      <div className="ld-verdict" style={{ padding: "7px 10px" }}>
+        <small>Est. 1D 95% VaR</small>
+        <strong>−1.85% · Moderate Risk</strong>
+      </div>
+    </div>
+  );
+}
+function ScreenSmartMoney() {
+  return (
+    <div className="ld-scr">
+      <div className="ld-scr-h"><b>Smart Money</b><i>Flow</i></div>
+      <div className="ld-verdict"><small>Accumulation</small><strong>2.6× vol · near high</strong></div>
+      <div className="ld-bar"><em>Banks</em><span><u className="up" style={{ width: "74%" }} /></span></div>
+      <div className="ld-bar"><em>Auto</em><span><u className="up" style={{ width: "61%" }} /></span></div>
+      <div className="ld-bar"><em>IT</em><span><u className="dn" style={{ width: "38%" }} /></span></div>
+      <div className="ld-kv"><span>FII / DII</span><strong>NSE EOD</strong></div>
+      <div className="ld-kv"><span>OI / PCR</span><strong>1.14</strong></div>
+    </div>
+  );
+}
 /** The hero phone: its rows light up as each floating tile lands in it. */
 function ScreenDesk() {
   return (
@@ -1034,14 +1099,24 @@ function Landing() {
               </div>
             ))}
           </div>
+          <span className="ld-cta-eyebrow">NIFTY 500 · Free · Zero Trackers</span>
           <h2 className="ld-split"><Split text={CTA.title[0]} /> <span className="ld-serif"><Split text={CTA.title[1]} /></span></h2>
-          <Link className="ld-btn ld-reveal" to="/desk" onClick={enter}>{CTA.cta}</Link>
+          <p className="ld-cta-sub ld-reveal">
+            Market Mood, 1-Card Stock Scorecards, Plain-English Scans &amp; Smart Money Flow — built on one calm, fast surface.
+          </p>
+          <div className="ld-cta-actions ld-reveal">
+            <Link className="ld-btn" to="/desk" onClick={enter}>{CTA.cta}</Link>
+            <a className="ld-btn-walkthrough" href="/pro/">
+              <span className="ld-wk-dot" aria-hidden="true" />
+              <span>Claim Founding Access (₹0)</span>
+            </a>
+          </div>
           <div className="ld-fan" aria-hidden="true">
-            <Phone><ScreenBreadth /></Phone>
+            <Phone><ScreenMood /></Phone>
             <Phone><ScreenSignal /></Phone>
-            <Phone><ScreenRisk /></Phone>
-            <Phone><ScreenSignal /></Phone>
+            <Phone className="ld-fan-center"><ScreenScorecard /></Phone>
             <Phone><ScreenBreadth /></Phone>
+            <Phone><ScreenSmartMoney /></Phone>
           </div>
         </section>
       </main>
