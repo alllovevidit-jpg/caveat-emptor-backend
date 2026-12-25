@@ -76,9 +76,8 @@ export function computeCompositeMomentum(
     add(rsiScore, mh != null ? 10 : 15);
   }
   if (mh != null && Number.isFinite(mh)) {
-    // Normalize MACD histogram relative to price (%)
-    const mhPct = (mh / price) * 100;
-    add(50 + mhPct * 40, rsi != null ? 5 : 15);
+    // backend analytics.py already emits macdHist as % of price (m / last * 100)
+    add(50 + mh * 40, rsi != null ? 5 : 15);
   }
 
   // 5. Volume-confirmed session impulse (10%)
