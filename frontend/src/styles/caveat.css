@@ -182,7 +182,7 @@ main#main-content h1[tabindex="-1"]:focus {
   }
 }
 .principle-card, .privacy-card, .hm-guide-card, .ov-b-cell { border-radius: var(--radius-lg); transition: transform 0.35s var(--ease-spring), border-color 0.25s, box-shadow 0.35s; }
-.modal-backdrop { background: rgba(3, 6, 12, 0.82); }
+.modal-backdrop { background: rgba(3, 6, 12, 0.88); }
 .drawer { border-radius: var(--radius-xl) 0 0 var(--radius-xl); background: var(--surface-1); border-left: 1px solid var(--line-strong); }
 .dock-inner { border-radius: var(--radius-xl); }
 
