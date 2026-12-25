@@ -3,6 +3,29 @@ html.has-js .ce-seo-fallback {
   display: none !important;
 }
 
+/* Bespoke dark-mode selection & ultra-slim precision scrollbar */
+::selection {
+  background: rgba(45, 212, 255, 0.26);
+  color: #f4f5f7;
+}
+
+@media (pointer: fine) {
+  ::-webkit-scrollbar {
+    width: 7px;
+    height: 7px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #06090f;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.26);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(227, 197, 103, 0.5);
+  }
+}
+
 *,
 *::before,
 *::after {
