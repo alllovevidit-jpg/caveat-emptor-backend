@@ -155,7 +155,7 @@
 .ld-vig { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at center, transparent 42%, rgba(3, 6, 12, 0.78) 100%); }
 .ld-flash { position: absolute; inset: 0; z-index: 20; background: radial-gradient(circle at 50% 55%, #0d2036 0%, var(--ld-bg) 58%); opacity: 0; pointer-events: none; }
 
-.ld-mob-deck, .ld-id-deck, .ld-stack-sec, .ld-mob-marquee, .ld-mob-seam-beam { display: none; }
+.ld-mob-deck, .ld-id-deck, .ld-stack-sec, .ld-mob-marquee, .ld-mob-seam-beam, .ld-mob-dock { display: none; }
 .ld-ticks { position: absolute; z-index: 2; top: 78px; left: 0; right: 0; display: flex; flex-direction: column; gap: 6px; overflow: hidden; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
 .ld-tick-row { overflow: hidden; }
 .ld-tick-track { display: flex; width: max-content; will-change: transform; }

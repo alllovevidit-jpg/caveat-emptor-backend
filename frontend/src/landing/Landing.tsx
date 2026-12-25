@@ -1224,6 +1224,15 @@ function Landing() {
         </div>
         <div className="ld-foot-word" aria-hidden="true">Caveat Emptor</div>
       </footer>
+
+      {/* Mobile-only persistent bottom action dock */}
+      <div className="ld-mob-dock" aria-label="Quick launch">
+        <div className="ld-mob-dock-txt">
+          <strong>NIFTY 500 Desk</strong>
+          <small>Free · Zero Trackers</small>
+        </div>
+        <Link className="ld-btn" to="/desk" onClick={enter}>Open desk</Link>
+      </div>
     </div>
   );
 }
