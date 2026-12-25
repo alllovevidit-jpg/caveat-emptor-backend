@@ -1,0 +1,27 @@
+{
+  "status": "success",
+  "data": {
+    "NSE_EQ:RELIANCE": {
+      "instrument_token": "NSE_EQ|INE002A01018",
+      "last_price": 1350.5,
+      "net_change": 12.5,
+      "volume": 4500000,
+      "timestamp": "2026-12-24T15:29:59+05:30",
+      "ohlc": { "open": 1340.0, "high": 1355.0, "low": 1335.0, "close": 1338.0 }
+    },
+    "NSE_EQ:TCS": {
+      "instrument_token": "NSE_EQ|INE467B01029",
+      "last_price": 4120.0,
+      "net_change": -25.0,
+      "volume": 1950000,
+      "timestamp": "2026-12-24T15:29:59+05:30",
+      "ohlc": { "open": 4150.0, "high": 4165.0, "low": 4105.0, "close": 4145.0 }
+    },
+    "NSE_INDEX:Nifty 50": {
+      "instrument_token": "NSE_INDEX|Nifty 50",
+      "last_price": 25500.25,
+      "net_change": 35.05,
+      "ohlc": { "open": 25480.0, "high": 25520.0, "low": 25440.0, "close": 25465.2 }
+    }
+  }
+}

@@ -124,6 +124,12 @@ ${hasNum(snap?.sma20) ? `<tr><th>SMA (20)</th><td>₹${snap.sma20.toFixed(2)} ($
 ${hasNum(snap?.sma50) ? `<tr><th>SMA (50)</th><td>₹${snap.sma50.toFixed(2)} (${snap.close >= snap.sma50 ? "Price above" : "Price below"})</td></tr>` : ""}
 ${hasNum(snap?.rsi14) ? `<tr><th>RSI (14)</th><td>${snap.rsi14.toFixed(2)}</td></tr>` : ""}
 ${hasNum(snap?.atr14) ? `<tr><th>ATR (14)</th><td>₹${snap.atr14.toFixed(2)}</td></tr>` : ""}
+${hasNum(snap?.atr14) && hasNum(snap?.close) && snap.close > 0 ? (() => {
+  const atrPct = (snap.atr14 / snap.close) * 100;
+  const tier = atrPct < 1.8 ? "Low" : atrPct < 3.0 ? "Moderate" : atrPct < 4.5 ? "High" : "Extreme";
+  const var95 = atrPct * 1.15;
+  return `<tr><th>Volatility Risk Tier</th><td>${tier} (ATR ${atrPct.toFixed(2)}%/day)</td></tr><tr><th>Est. 1-Day 95% Move Risk</th><td>±${var95.toFixed(2)}%</td></tr>`;
+})() : ""}
 ${hasNum(snap?.h52) && hasNum(snap?.l52) ? `<tr><th>52-Week Range</th><td>₹${snap.l52.toFixed(2)} – ₹${snap.h52.toFixed(2)}</td></tr>` : ""}
 ${volRatio ? `<tr><th>Volume vs 20D Avg</th><td>${volRatio}×</td></tr>` : ""}
 </table>

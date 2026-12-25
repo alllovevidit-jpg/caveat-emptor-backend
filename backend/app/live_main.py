@@ -1342,15 +1342,25 @@ async def analytics_loop() -> None:
 
 async def backtest_loop() -> None:
     """Re-runs the signal backtest on the candles the analytics loop has cached. CPU work runs off the event loop."""
+    if os.getenv("BACKTEST_OFFLOAD_DISABLED", "").lower() in ("1", "true", "yes"):
+        log.info("backtest_loop disabled via BACKTEST_OFFLOAD_DISABLED (external worker mode)")
+        while True:
+            hub.workers.setdefault("backtest", {})["last_heartbeat_at"] = time.time()
+            await asyncio.sleep(3600)
     while True:
         hub.workers.setdefault("backtest", {})["last_heartbeat_at"] = time.time()
         await asyncio.sleep(60)
         minimum_coverage = max(20, int(len(STOCK_KEYS_FOR_HISTORY) * 0.9))
         if hub.analytics_updated_at == 0 or len(history.candle_cache) < minimum_coverage:
             continue
+        # Separate heavy compute from live market-hour spikes once a baseline backtest exists
+        if hub.backtest is not None and is_market_open():
+            await asyncio.sleep(300)
+            continue
         try:
             snapshot = dict(history.candle_cache)
             hub.backtest = await asyncio.to_thread(run_backtest, snapshot)
+            _response_cache.pop("backtest", None)
             log.info("backtest: %s", hub.backtest["verdict_text"][:120])
         except Exception:  # noqa: BLE001
             log.exception("backtest crashed")
@@ -1695,9 +1705,36 @@ app.add_middleware(
 )
 
 
+_response_cache: Dict[str, Tuple[float, bytes]] = {}
+_http_metrics: Dict[str, Dict[str, float]] = {}
+
+
+def _record_http_metric(path: str, status_code: int, elapsed_ms: float) -> None:
+    bucket = path if path in ("/health", "/diagnostics", "/api/v1/backtest", "/api/v1/market/status") else (
+        "/api/v1/market/lookup" if path.startswith("/api/v1/market/lookup") else (
+            "/api/v1/mcp" if path.startswith("/api/v1/mcp") else "other"
+        )
+    )
+    m = _http_metrics.get(bucket)
+    if m is None:
+        m = {"requests": 0.0, "errors_4xx": 0.0, "errors_5xx": 0.0, "total_ms": 0.0, "max_ms": 0.0}
+        _http_metrics[bucket] = m
+    m["requests"] += 1.0
+    if 400 <= status_code < 500:
+        m["errors_4xx"] += 1.0
+    elif status_code >= 500:
+        m["errors_5xx"] += 1.0
+    m["total_ms"] += elapsed_ms
+    if elapsed_ms > m["max_ms"]:
+        m["max_ms"] = elapsed_ms
+
+
 @app.middleware("http")
 async def security_headers_middleware(request: Request, call_next: Callable[[Request], Awaitable[Response]]) -> Response:
+    t0 = time.perf_counter()
     response = await call_next(request)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    _record_http_metric(request.url.path, response.status_code, elapsed_ms)
     response.headers.setdefault("X-Content-Type-Options", "nosniff")
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
@@ -1883,15 +1920,135 @@ async def diagnostics(request: Request) -> Dict[str, Any]:
         },
         "fyers_recovery": hub.fyers_recovery,
         "jobs": jobs,
+        "http_metrics": {
+            k: {
+                "requests": int(v["requests"]),
+                "errors_4xx": int(v["errors_4xx"]),
+                "errors_5xx": int(v["errors_5xx"]),
+                "avg_ms": round(v["total_ms"] / v["requests"], 2) if v["requests"] else 0.0,
+                "max_ms": round(v["max_ms"], 2),
+            }
+            for k, v in _http_metrics.items()
+        },
+        "providers": {
+            "upstox": upstox.stats(),
+        },
     }
 
 
 @app.get("/api/v1/backtest", dependencies=[Depends(require_key)])
-async def get_backtest(request: Request) -> Dict[str, Any]:
+async def get_backtest(request: Request) -> Response:
     limiter.check(_client_id(request), "backtest", 20)
     if hub.backtest is None:
         raise HTTPException(status_code=503, detail="The backtest is still waiting for price history to load. Try again in a few minutes.")
-    return hub.backtest
+    now = time.time()
+    cached = _response_cache.get("backtest")
+    if cached and now - cached[0] < 30.0:
+        return Response(content=cached[1], media_type="application/json", headers={"X-Cache": "HIT"})
+    body = json.dumps(hub.backtest, separators=(",", ":")).encode("utf-8")
+    _response_cache["backtest"] = (now, body)
+    return Response(content=body, media_type="application/json", headers={"X-Cache": "MISS"})
+
+
+# --------------------------------------------------------------------------- #
+# Read-only MCP tool manifest & runner (AI-agent discovery, zero auth leak)
+# --------------------------------------------------------------------------- #
+
+_MCP_TOOLS = [
+    {
+        "name": "get_market_breadth",
+        "description": "Current NIFTY 500 advance/decline breadth, index closes, and quote freshness.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "get_top_movers",
+        "description": "Top NIFTY 500 session gainers or losers with source and IST timestamp.",
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "side": {"type": "string", "enum": ["gainers", "losers"], "default": "gainers"},
+                "limit": {"type": "integer", "minimum": 1, "maximum": 25, "default": 10},
+            },
+        },
+    },
+    {
+        "name": "get_stock_analytics",
+        "description": "Quote + technical indicators (RSI, SMA20/50, ATR, rs63, er10, Risk Tier, 1D VaR95) for an NSE ticker.",
+        "inputSchema": {
+            "type": "object",
+            "required": ["symbol"],
+            "properties": {"symbol": {"type": "string"}},
+        },
+    },
+    {
+        "name": "get_backtest_summary",
+        "description": "Summary of Caveat Emptor's look-ahead-free walk-forward backtest net of Indian statutory costs.",
+        "inputSchema": {"type": "object", "properties": {}},
+    },
+]
+
+
+@app.get("/api/v1/mcp/tools")
+async def mcp_tools(request: Request) -> Dict[str, Any]:
+    limiter.check(_client_id(request), "mcp", 60)
+    return {"name": "caveat-emptor-mcp", "version": "1.0.0", "readOnly": True, "tools": _MCP_TOOLS}
+
+
+@app.post("/api/v1/mcp/call")
+async def mcp_call(request: Request) -> Dict[str, Any]:
+    limiter.check(_client_id(request), "mcp", 40)
+    payload = await request.json()
+    tool_name = str(payload.get("name") or "").strip()
+    args = payload.get("arguments") if isinstance(payload.get("arguments"), dict) else {}
+
+    if tool_name == "get_market_breadth":
+        eqs = [t for k, t in hub.latest.items() if k.endswith(".NS") and t.get("ltp", 0) > 0]
+        adv = sum(1 for t in eqs if float(t.get("chp") or 0) > 0.005)
+        dec = sum(1 for t in eqs if float(t.get("chp") or 0) < -0.005)
+        return {
+            "source": hub.source(),
+            "freshness": hub.freshness_state(),
+            "total": len(eqs),
+            "advancing": adv,
+            "declining": dec,
+            "adRatio": round(adv / dec, 2) if dec > 0 else None,
+            "disclaimer": "Educational data only, not investment advice.",
+        }
+    if tool_name == "get_top_movers":
+        side = "losers" if args.get("side") == "losers" else "gainers"
+        lim = max(1, min(25, int(args.get("limit") or 10)))
+        eqs = [
+            {"symbol": k[:-3], "ltp": t.get("ltp"), "changePct": t.get("chp"), "src": t.get("src"), "ts": t.get("t")}
+            for k, t in hub.latest.items()
+            if k.endswith(".NS") and t.get("ltp", 0) > 0
+        ]
+        eqs.sort(key=lambda x: float(x["changePct"] or 0), reverse=(side == "gainers"))
+        return {"side": side, "items": eqs[:lim], "disclaimer": "Educational data only, not investment advice."}
+    if tool_name == "get_stock_analytics":
+        raw = str(args.get("symbol") or "").strip().upper().removesuffix(".NS")
+        if not SYMBOL_RE.match(raw):
+            raise HTTPException(status_code=400, detail="Invalid NSE ticker.")
+        key = f"{raw}.NS"
+        tick = hub.latest.get(key)
+        ana = hub.analytics.get(key)
+        if not tick and not ana:
+            raise HTTPException(status_code=404, detail=f"No cached data for {raw}.")
+        return {
+            "symbol": raw,
+            "quote": tick,
+            "analytics": {k: v for k, v in (ana or {}).items() if k != "hist"},
+            "disclaimer": "Educational data only, not investment advice.",
+        }
+    if tool_name == "get_backtest_summary":
+        if hub.backtest is None:
+            raise HTTPException(status_code=503, detail="Backtest still loading.")
+        return {
+            "stocks": hub.backtest.get("stocks"),
+            "verdict_text": hub.backtest.get("verdict_text"),
+            "cost_breakdown": hub.backtest.get("cost_breakdown"),
+            "caveats": hub.backtest.get("caveats"),
+        }
+    raise HTTPException(status_code=404, detail=f"Unknown tool: {tool_name}")
 
 
 @app.get("/api/v1/market/news/{symbol}", dependencies=[Depends(require_key)])

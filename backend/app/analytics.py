@@ -319,6 +319,26 @@ def relative_strength_63(candles: Sequence[Candle], bench: Sequence[Candle]) -> 
     return (s_now / s_prev - 1.0) * 100.0 - (b_now / b_prev - 1.0) * 100.0
 
 
+def risk_tier_from_vol(ann_vol: Optional[float]) -> Optional[str]:
+    """RMS-inspired volatility risk band from annualized volatility (%)."""
+    if ann_vol is None:
+        return None
+    if ann_vol < 22.0:
+        return "Low"
+    if ann_vol < 35.0:
+        return "Moderate"
+    if ann_vol < 50.0:
+        return "High"
+    return "Extreme"
+
+
+def est_var95_1d_pct(ann_vol: Optional[float]) -> Optional[float]:
+    """Parametric 1-day 95% Value-at-Risk estimate (% of position) from annualized volatility."""
+    if ann_vol is None or ann_vol <= 0:
+        return None
+    return (ann_vol / (252.0 ** 0.5)) * 1.6449
+
+
 def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optional[Dict[str, Any]]:
     if len(candles) < MIN_ANALYTIC_CANDLES:
         return None
@@ -328,6 +348,7 @@ def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optio
     r30 = None
     if len(closes) > 21 and closes[-22] > 0:
         r30 = (last / closes[-22] - 1.0) * 100.0
+    ann_v = annual_vol(closes)
 
     def rnd(x: Optional[float], d: int = 2) -> Optional[float]:
         return None if x is None else round(x, d)
@@ -343,7 +364,9 @@ def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optio
         "r30": rnd(r30),
         "mh": rnd(None if (m := macd_hist(closes)) is None else m / last * 100.0, 3),
         "pb": rnd(bollinger_pctb(closes), 3),
-        "v": rnd(annual_vol(closes), 1),
+        "v": rnd(ann_v, 1),
+        "rt": risk_tier_from_vol(ann_v),
+        "v95": rnd(est_var95_1d_pct(ann_v), 2),
         "r6": rnd((last / closes[-127] - 1.0) * 100.0 if len(closes) > 126 and closes[-127] > 0 else None),
         "rs63": rnd(relative_strength_63(candles, bench)),
         "er10": rnd(efficiency_ratio(closes, 10), 3),
