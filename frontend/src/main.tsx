@@ -7,6 +7,7 @@ import "./styles/components.css";
 import "./styles/terminal.css";
 import "./styles/motion.css";
 import "./styles/caveat.css";
+import "./styles/insights-suite.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";

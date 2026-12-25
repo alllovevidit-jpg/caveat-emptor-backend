@@ -6,9 +6,11 @@ import { useCommodities, useFnoOi, useMarketNews } from "../hooks/useMarketModul
 import { dirClass, dirOf, fmtCompact, fmtCrore, fmtCurrency, fmtDirPct, fmtINR, fmtNum, istTimestamp, tickerOf, timeAgo } from "../lib/format";
 import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
 import { computeScreenerEntries } from "../lib/screenerBoards";
+import { computeMarketMood } from "../lib/marketMood";
 import { heatmapStepClass, squarify } from "../lib/treemap";
 import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "../types/market";
 import { ExternalLink } from "./Button";
+import { MarketMoodGauge } from "./MarketMoodGauge";
 import { PriceChart, type ChartMode } from "./PriceChart";
 import { Badge, Button, Card, Popover, SectionHeader, Sparkline, StatusPill, Tabs } from "./ui";
 import { DeskHero } from "./DeskHero";
@@ -248,6 +250,22 @@ export function OverviewWorkspace({
     return ref.slice(-30);
   }, [analytics]);
 
+  const marketMood = useMemo(
+    () =>
+      computeMarketMood({
+        advances,
+        declines,
+        unchanged,
+        aboveSma50,
+        aboveSma20,
+        smaTotal,
+        indiaVixQuote: quotes["INDIAVIX"],
+        rows,
+        analytics,
+      }),
+    [advances, declines, unchanged, aboveSma50, aboveSma20, smaTotal, quotes, rows, analytics],
+  );
+
   return (
     <div className="ov-wrap">
       <DeskHero />
@@ -256,6 +274,13 @@ export function OverviewWorkspace({
           Ordered Home Terminal
          ================================================================= */}
       <div id="home-terminal" className="sd-home-terminal">
+        {/* Flagship 1-glance NIFTY 500 Market Mood Gauge */}
+        <MarketMoodGauge
+          mood={marketMood}
+          asOfLabel={asOfLabel}
+          onOpenScreener={() => onNavigate("screener")}
+        />
+
         {/* Block 1: All 7 Benchmark Index Cards + Active Chart */}
         <section className="sd-home-block" aria-label="Benchmark indices">
           <SectionHeader

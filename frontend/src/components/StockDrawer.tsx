@@ -6,11 +6,13 @@ import { useDialogFocus } from "../hooks/useMotion";
 import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtINR, fmtNum, istClock, tickerOf, timeAgo } from "../lib/format";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
-import type { Analytics, FeedState, PortfolioRow, Quote, Signal, Stock } from "../types/market";
+import { computeStockScorecard } from "../lib/marketMood";
+import type { Analytics, FeedState, PortfolioRow, Quote, Row, Signal, Stock } from "../types/market";
 import { ScoreRing, StarIcon, Stat, VerdictChip } from "./BrandPrimitives";
 import { Button, ExternalLink } from "./Button";
 import { PanelErrorBoundary } from "./PanelErrorBoundary";
 import { PriceChart, type ChartMode } from "./PriceChart";
+import { StockScorecard } from "./StockScorecard";
 
 function RsiGauge({ rsi }: { rsi: number }) {
   return (
@@ -166,6 +168,16 @@ export function StockDrawer({
 
   const sizing = signal && quote ? sizePosition(riskBudget, quote.ltp, signal.stop, signal.atr, quote.volume) : null;
   const drawerFresh = classifyQuoteFreshness(quote, feed, nowMs);
+  const scorecard = useMemo(() => {
+    const pseudoRow: Row = {
+      stock,
+      quote,
+      price: quote?.ltp ?? 0,
+      pct: quote?.changePct ?? 0,
+      signal,
+    };
+    return computeStockScorecard(pseudoRow, ana, sectorAvgPct);
+  }, [stock, quote, signal, ana, sectorAvgPct]);
 
   return (
     <>
@@ -331,6 +343,8 @@ export function StockDrawer({
                 ? " The market is closed, so intraday ticks begin after 09:15 IST."
                 : ""}
           </p>
+
+          {live && <StockScorecard ticker={tickerOf(stock.symbol)} card={scorecard} />}
 
           {live && (
             <div className="drawer-context" aria-label="Contextual research notes">

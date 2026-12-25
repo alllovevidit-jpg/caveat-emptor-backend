@@ -10,6 +10,8 @@ import {
   type ScreenerBoard,
   type ScreenerEntry,
 } from "../lib/screenerBoards";
+import { applyNlFilters, parseNlQuery } from "../lib/nlScreener";
+import { NaturalScreenerBar } from "./NaturalScreenerBar";
 
 const LS_SAVED_SCREENS = "signaldesk.savedScreens.v1";
 
@@ -92,12 +94,39 @@ export const ScreenerBoards = memo(function ScreenerBoards({
   const [limit, setLimit] = useState(50);
   const [sortBy, setSortBy] = useState<BoardSortKey>("metric");
   const [sortAsc, setSortAsc] = useState(false);
+  const [nlQuery, setNlQuery] = useState("");
+  const [disabledChipIds, setDisabledChipIds] = useState<Set<string>>(() => new Set());
+
+  const handleNlChange = (next: string) => {
+    setNlQuery(next);
+    setDisabledChipIds(new Set());
+    setLimit(50);
+  };
+
+  const handleToggleNlChip = (chipId: string) => {
+    setDisabledChipIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(chipId)) next.delete(chipId);
+      else next.add(chipId);
+      return next;
+    });
+  };
+
+  const activeNlChips = useMemo(
+    () => parseNlQuery(nlQuery).filter((c) => !disabledChipIds.has(c.id)),
+    [nlQuery, disabledChipIds],
+  );
+
+  const nlFilteredRows = useMemo(
+    () => (activeNlChips.length > 0 ? applyNlFilters(filteredRows, analytics, activeNlChips) : filteredRows),
+    [filteredRows, analytics, activeNlChips],
+  );
 
   const sectorAvgs = useMemo(() => computeSectorAverages(allRows), [allRows]);
 
   const entries = useMemo(
-    () => computeScreenerEntries(filteredRows, analytics, sectorAvgs),
-    [filteredRows, analytics, sectorAvgs],
+    () => computeScreenerEntries(nlFilteredRows, analytics, sectorAvgs),
+    [nlFilteredRows, analytics, sectorAvgs],
   );
 
   const rotationRows = useMemo(
@@ -246,6 +275,17 @@ export const ScreenerBoards = memo(function ScreenerBoards({
         <span className="sc-asof">{asOfText}</span>
       </div>
 
+      {board !== "rotation" && (
+        <NaturalScreenerBar
+          value={nlQuery}
+          onChange={handleNlChange}
+          disabledIds={disabledChipIds}
+          onToggleChip={handleToggleNlChip}
+          matchCount={nlFilteredRows.length}
+          totalCount={filteredRows.length}
+        />
+      )}
+
       {savedScreens.length > 0 && (
         <div className="sc-saved-row" aria-label="Saved screens">
           <span className="sc-saved-label">Saved:</span>
@@ -284,10 +324,11 @@ export const ScreenerBoards = memo(function ScreenerBoards({
         <div className="sc-formula-box" role="region" aria-label="Screener formulas">
           <div className="sc-formula-grid">
             <div>
-              <strong>Momentum score</strong>
+              <strong>Momentum score (0–100)</strong>
               <p>
-                <code>Day % × clamp(Volume / 20d Avg Vol, 0.2, 5.0)</code>. Highlights directional price moves
-                accompanied by elevated session volume.
+                Risk-adjusted composite: <code>35%</code> 6M/30D return ÷ volatility, <code>20%</code> 52W high
+                proximity, <code>20%</code> SMA20/50 trend structure, <code>15%</code> RSI/MACD health, and{" "}
+                <code>10%</code> volume-confirmed session impulse.
               </p>
             </div>
             <div>
@@ -320,7 +361,51 @@ export const ScreenerBoards = memo(function ScreenerBoards({
 
       {/* Board content */}
       {board === "all" ? (
-        children
+        activeNlChips.length > 0 ? (
+          <div className="sc-table-wrap">
+            {nlFilteredRows.length === 0 ? (
+              <div className="ce-empty-note">
+                No stocks match all active filters. Try muting a chip or clearing the plain-English scan.
+              </div>
+            ) : (
+              <table className="sc-table">
+                <thead>
+                  <tr>
+                    <th>Stock</th>
+                    <th>Sector</th>
+                    <th className="num">Price</th>
+                    <th className="num">Day %</th>
+                    <th className="num">Momentum</th>
+                    <th className="num">RSI(14)</th>
+                    <th className="num">Vol vs 20d</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entries.slice(0, 80).map((e) => {
+                    const sym = tickerOf(e.row.stock.symbol);
+                    const d = dirOf(e.row.pct ?? 0);
+                    return (
+                      <tr key={e.row.stock.symbol} onClick={() => onOpen(e.row.stock.symbol)} style={{ cursor: "pointer" }}>
+                        <td>
+                          <strong>{sym}</strong>
+                          <div className="muted small">{e.row.stock.name}</div>
+                        </td>
+                        <td className="muted small">{e.sectorName}</td>
+                        <td className="num">{fmtCurrency(e.row.price)}</td>
+                        <td className={`num ${dirClass(d)}`}>{fmtDirPct(e.row.pct)}</td>
+                        <td className="num">{e.momentumScore != null ? `${e.momentumScore.toFixed(0)}/100` : "—"}</td>
+                        <td className="num">{e.rsi != null ? fmtNum(e.rsi, 1) : "—"}</td>
+                        <td className="num">{e.volRatio != null ? `${fmtNum(e.volRatio, 2)}×` : "—"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            )}
+          </div>
+        ) : (
+          children
+        )
       ) : board === "rotation" ? (
         <div className="sc-table-wrap">
           <table className="sc-table">
