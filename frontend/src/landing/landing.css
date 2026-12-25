@@ -482,7 +482,8 @@ html.lenis-stopped { overflow: hidden; }
     --ah: 24vh;
     --u: min(1vw, 1.35vh);
   }
-  .ld-ticks { top: 62px; opacity: 0.65; }
+  /* Hide distracting marquee behind hero copy on mobile so text is razor-sharp */
+  .ld-ticks { display: none; }
   .ld-word span { font-size: 15vw; }
   .ld-copy {
     top: 74px;
@@ -512,8 +513,8 @@ html.lenis-stopped { overflow: hidden; }
     left: calc(var(--ax) + var(--mx) * 0.84vw - var(--s) / 2);
     top: calc(var(--ay) + var(--my) * 0.52vh - var(--s) * 0.53);
   }
-  .ld-tile-in { padding: 7px 8px; border-radius: 14px; }
-  .ld-tile-in b { font-size: 10.5px; }
+  .ld-tile-in { padding: 6px 7px; border-radius: 13px; overflow: hidden; }
+  .ld-tile-in b { font-size: 9px; letter-spacing: -0.01em; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ld-tile-in small { display: none; }
   .ld-hphone {
     --pw: min(168px, 43vw);
@@ -523,7 +524,7 @@ html.lenis-stopped { overflow: hidden; }
   .ld-cap {
     left: 20px;
     right: 20px;
-    bottom: 68px;
+    bottom: 92px;
     max-width: none;
     gap: 8px;
     text-align: center;

@@ -3048,6 +3048,64 @@
     gap: 8px;
   }
 
+  /* Screener toolbar: keep [Table | Cards | Heatmap] cleanly inside card bounds */
+  .view-switch,
+  .toolbar-controls,
+  .screener-toolbar .seg,
+  .toolbar .seg {
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .view-switch button,
+  .toolbar .seg button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+
+  /* Portfolio mobile: stack header cleanly & compact 2-column KPI grid */
+  .pf-head,
+  .portfolio-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .pf-kpis,
+  .portfolio-kpis,
+  .kpi-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  /* Markets index card footers: clean single-line layout */
+  .mk-idx-foot {
+    flex-wrap: wrap;
+    gap: 4px 6px;
+    font-size: 11px;
+  }
+
+  .mk-idx-foot a,
+  .mk-idx-foot button {
+    white-space: nowrap;
+    font-size: 11px;
+  }
+
+  /* Mobile tape: smooth horizontal scroll without harsh mid-number clip */
+  .t-tape {
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .t-tape::-webkit-scrollbar {
+    display: none;
+  }
+
+  .t-tape-btn {
+    flex-shrink: 0;
+  }
+
   .mk-mover-sym {
     min-width: 0;
     overflow: hidden;

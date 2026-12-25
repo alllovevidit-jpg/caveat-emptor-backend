@@ -274,7 +274,9 @@ export function TopMoversPage({
                   </div>
                   <div className="tm-m-bot">
                     <div className="tm-reasons">
-                      {e.volRatio !== null && <Badge>{fmtNum(e.volRatio, 1)}× vol</Badge>}
+                      {e.volRatio !== null && !e.reasons.some((r) => r.includes("vol")) && (
+                        <Badge>{fmtNum(e.volRatio, 1)}× vol</Badge>
+                      )}
                       {e.reasons.map((r) => (
                         <Badge key={r}>{r}</Badge>
                       ))}

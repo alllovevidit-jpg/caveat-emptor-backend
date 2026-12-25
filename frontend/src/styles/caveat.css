@@ -94,6 +94,10 @@ body::before {
 .t-top-link:hover { background: linear-gradient(180deg, rgba(227, 197, 103, 0.14), rgba(45, 212, 255, 0.05)); color: var(--gold); box-shadow: inset 0 1px 0 rgba(227, 197, 103, 0.32); }
 .t-top-link-on { background: linear-gradient(155deg, rgba(45, 212, 255, 0.2), rgba(227, 197, 103, 0.14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(227, 197, 103, 0.38); }
 
+@media (max-width: 767px) {
+  .t-top-links { display: none !important; }
+}
+
 /* Animated instrument glyphs inside Quick Terminal */
 @keyframes tg-needle-sway { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(12deg); } }
 @keyframes tg-hand-tick { to { transform: rotate(360deg); } }
