@@ -21,6 +21,20 @@ import { installEasterEggs } from "./lib/easter.ts";
 document.documentElement.classList.add("has-js");
 installEasterEggs();
 
+// Auto-recover once if a user's open tab requests a stale JS chunk right after a Vercel deploy.
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  try {
+    const key = "ce.preloadReloaded";
+    if (!sessionStorage.getItem(key)) {
+      sessionStorage.setItem(key, "1");
+      window.location.reload();
+    }
+  } catch {
+    window.location.reload();
+  }
+});
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
     <BrowserRouter>

@@ -434,7 +434,7 @@ function Landing() {
 
       const buildHero = (desktop: boolean) => {
         const tl = gsap.timeline({
-          defaults: { ease: "none", force3D: true },
+          defaults: { ease: "none" },
           scrollTrigger: { trigger: hero, start: "top top", end: desktop ? "+=440%" : "+=320%", pin: true, scrub: desktop ? 0.35 : 0.45, anticipatePin: 1, invalidateOnRefresh: desktop },
         });
         const cx = (e: HTMLElement) => e.offsetLeft + e.offsetWidth / 2;
