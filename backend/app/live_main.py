@@ -273,10 +273,19 @@ MAX_EXTRA = 30
 
 FYERS_APP_ID = os.getenv("FYERS_APP_ID", "").strip()
 FYERS_ACCESS_TOKEN = os.getenv("FYERS_ACCESS_TOKEN", "").strip()
-CORS_ORIGINS = [
-    o.strip()
-    for o in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+_DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://caveat-emptor-nse.vercel.app",
+    "https://signaldesk-nse.vercel.app",
+    "https://market-mind-backend-nine.vercel.app",
 ]
+_env_cors = [
+    o.strip().rstrip("/")
+    for o in os.getenv("CORS_ORIGINS", "").split(",")
+    if o.strip()
+]
+CORS_ORIGINS = list(dict.fromkeys([*_env_cors, *_DEFAULT_CORS_ORIGINS]))
 API_KEY = os.getenv("MARKETMIND_API_KEY", "").strip()
 MAX_CLIENTS = int(os.getenv("MAX_CLIENTS", "100"))
 BACKTEST_REFRESH_SECONDS = float(os.getenv("BACKTEST_REFRESH_SECONDS", str(6 * 3600)))
