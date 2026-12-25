@@ -168,10 +168,89 @@
     display: none !important;
   }
 
-  /* Remove negative desktop margin pull-up meant for the pinned hero */
+  /* Tactile iOS sheet-over-card styling for "How it reads" section */
   .ld-steps {
-    margin-top: 0 !important;
-    padding-top: 48px !important;
+    margin-top: -12px !important;
+    padding-top: 44px !important;
+    border-radius: 28px 28px 0 0 !important;
+    background: linear-gradient(180deg, rgba(16, 26, 44, 0.98), var(--ld-bg) 34%) !important;
+    border-top: 1px solid rgba(227, 197, 103, 0.34) !important;
+    box-shadow: 0 -20px 48px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.14) !important;
+    position: relative !important;
+    z-index: 4 !important;
+    will-change: transform !important;
+  }
+
+  /* Live kinetic marquee strip inside mobile hero */
+  .ld-mob-marquee {
+    display: block !important;
+    width: calc(100% + 32px) !important;
+    margin: 10px -16px 0 !important;
+    overflow: hidden !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+    padding: 8px 0 !important;
+    order: 3 !important;
+    background: rgba(10, 18, 30, 0.65) !important;
+  }
+
+  .ld-mob-marquee-track {
+    display: flex !important;
+    width: max-content !important;
+    font-size: 11px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.08em !important;
+    text-transform: uppercase !important;
+    color: rgba(244, 245, 247, 0.68) !important;
+    animation: ce-mob-marquee 18s linear infinite !important;
+    will-change: transform !important;
+  }
+
+  .ld-mob-marquee-track b {
+    color: var(--ld-gold) !important;
+    margin: 0 8px !important;
+  }
+
+  @keyframes ce-mob-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+
+  /* Expanding luminous seam beam separating hero and "How it reads" */
+  .ld-mob-seam-beam {
+    display: block !important;
+    width: 100% !important;
+    height: 2px !important;
+    margin-top: 8px !important;
+    border-radius: 999px !important;
+    background: linear-gradient(90deg, transparent, var(--ld-accent), var(--ld-gold), var(--ld-up), transparent) !important;
+    box-shadow: 0 0 18px rgba(45, 212, 255, 0.65) !important;
+    transform: scaleX(0.18);
+    transform-origin: center !important;
+    opacity: 0.4;
+    order: 4 !important;
+  }
+
+  .ld-mob-tile {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    padding: 9px 10px !important;
+    border-radius: 13px !important;
+    background: linear-gradient(155deg, rgba(255, 255, 255, 0.09), rgba(12, 20, 34, 0.92)) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 20px -10px rgba(0, 0, 0, 0.5) !important;
+    min-width: 0 !important;
+    transition: border-color 0.35s ease, box-shadow 0.35s ease, transform 0.22s ease !important;
+  }
+
+  .ld-mob-tile.is-lit {
+    border-color: rgba(61, 220, 151, 0.42) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 10px 24px -10px rgba(61, 220, 151, 0.22) !important;
+  }
+
+  .ld-mob-tile:active {
+    transform: scale(0.96) !important;
   }
 
   /* Mobile-only luxury 6-module animated checklist deck inside the hero */

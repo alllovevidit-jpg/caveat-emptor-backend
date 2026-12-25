@@ -534,26 +534,65 @@ function Landing() {
           .to({}, { duration: 0.3 }, 13.4);
       };
       mm.add("(min-width: 900px)", () => buildHero(true));
-      // Mobile (< 900px): silky unpinned scroll-linked parallax + staggered checklist deck (zero dead scroll, zero overlaps).
+      // Mobile (< 900px): Apple-grade iOS sheet-over-card scroll transition + live kinetic cascade (zero dead scroll, zero overlaps).
       mm.add("(max-width: 899px)", () => {
-        const mobTl = gsap.timeline({
+        // 1. Hero card recedes smoothly in depth as user swipes up into "How it reads"
+        const mobHeroTl = gsap.timeline({
           defaults: { ease: "none" },
-          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.35 },
+          scrollTrigger: { trigger: hero, start: "top top", end: "bottom top", scrub: 0.25 },
         });
-        mobTl
-          .to(actor, { y: -42, scale: 0.9, rotate: -3 }, 0)
-          .to(all(".ld-copy"), { y: -22, autoAlpha: 0.35 }, 0);
+        mobHeroTl
+          .to(actor, { y: -56, scale: 0.82, rotate: -6 }, 0)
+          .to(all(".ld-copy"), { y: -30, autoAlpha: 0.2 }, 0)
+          .to(all(".ld-mob-seam-beam"), { scaleX: 1, opacity: 1 }, 0.15)
+          .to(hero, { scale: 0.94, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 }, 0.2);
 
+        // 2. "How it reads" sheet rises over the receding hero with luminous entrance
+        const howEl = all(".ld-steps")[0];
+        if (howEl) {
+          gsap.fromTo(
+            howEl,
+            { y: 52, scale: 0.97 },
+            {
+              y: 0,
+              scale: 1,
+              ease: "none",
+              scrollTrigger: { trigger: howEl, start: "top 96%", end: "top 40%", scrub: 0.28 },
+            },
+          );
+        }
+
+        // 3. Phone showcase inside #how rotates smoothly into upright focus on scroll
+        const stepPhone = all(".ld-steps-r .ld-phone")[0];
+        if (stepPhone) {
+          gsap.fromTo(
+            stepPhone,
+            { y: 56, rotate: -7, scale: 0.9, autoAlpha: 0.65 },
+            {
+              y: 0,
+              rotate: 0,
+              scale: 1,
+              autoAlpha: 1,
+              ease: "none",
+              scrollTrigger: { trigger: stepPhone, start: "top 95%", end: "top 42%", scrub: 0.3 },
+            },
+          );
+        }
+
+        // 4. Staggered kinetic wave lighting up all 6 mobile feature checklist cards
         const mobCards = all(".ld-mob-tile");
         if (mobCards.length) {
           gsap.from(mobCards, {
-            y: 28,
-            scale: 0.95,
+            y: 34,
+            scale: 0.9,
             autoAlpha: 0,
-            duration: 0.65,
+            duration: 0.58,
             stagger: 0.08,
-            ease: "power3.out",
-            scrollTrigger: { trigger: ".ld-mob-deck", start: "top 86%", once: true },
+            ease: "back.out(1.4)",
+            scrollTrigger: { trigger: ".ld-mob-deck", start: "top 92%", once: true },
+          });
+          mobCards.forEach((c, idx) => {
+            gsap.delayedCall(0.35 + idx * 0.18, () => c.classList.add("is-lit"));
           });
         }
       });
@@ -938,6 +977,15 @@ function Landing() {
               </div>
             ))}
           </div>
+
+          {/* Mobile-only live ticker marquee & luminous horizon seam beam */}
+          <div className="ld-mob-marquee" aria-hidden="true">
+            <div className="ld-mob-marquee-track">
+              <span>NIFTY 500 <b>•</b> Market Mood <b>•</b> Stock Scorecard <b>•</b> Plain-English Scan <b>•</b> Smart Money <b>•</b> Paper Risk <b>•</b>&nbsp;</span>
+              <span>NIFTY 500 <b>•</b> Market Mood <b>•</b> Stock Scorecard <b>•</b> Plain-English Scan <b>•</b> Smart Money <b>•</b> Paper Risk <b>•</b>&nbsp;</span>
+            </div>
+          </div>
+          <div className="ld-mob-seam-beam" aria-hidden="true" />
 
           <div className="ld-copy">
             <span className="ld-chip">{HERO.chip}</span>
