@@ -1,3 +1,8 @@
+/* Hide raw SEO fallback text once JS is active so users never see it flash on load */
+html.has-js .ce-seo-fallback {
+  display: none !important;
+}
+
 *,
 *::before,
 *::after {
