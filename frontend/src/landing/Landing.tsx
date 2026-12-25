@@ -4,7 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Skydiver } from "./Skydiver";
-import { MobileInteractiveDeck } from "./MobileInteractiveDeck";
+import { MobileCardStack } from "./MobileCardStack";
 import { TILES, type Glyph } from "./tileData";
 import { TileGlyph } from "./TileGlyph";
 import { CAPS, CHAPTERS, CTA, DECK, FAQ, FOOT, HERO, INDICES, PROOF, STATEMENT, STEPS } from "./copy";
@@ -580,22 +580,23 @@ function Landing() {
           );
         }
 
-        // 4. Staggered kinetic wave lighting up all 6 mobile feature checklist cards
-        const mobCards = all(".ld-mob-tile");
-        if (mobCards.length) {
-          gsap.from(mobCards, {
-            y: 34,
-            scale: 0.9,
-            autoAlpha: 0,
-            duration: 0.58,
-            stagger: 0.08,
-            ease: "back.out(1.4)",
-            scrollTrigger: { trigger: ".ld-mob-deck", start: "top 92%", once: true },
-          });
-          mobCards.forEach((c, idx) => {
-            gsap.delayedCall(0.35 + idx * 0.18, () => c.classList.add("is-lit"));
-          });
-        }
+        // 4. Sticky stacked wallet cards scale down softly into depth as each next card glides over them
+        const stackCards = all(".ld-scard");
+        stackCards.forEach((card, i) => {
+          if (i < stackCards.length - 1) {
+            gsap.to(card, {
+              scale: 0.92 - (stackCards.length - 2 - i) * 0.015,
+              opacity: 0.62,
+              ease: "none",
+              scrollTrigger: {
+                trigger: stackCards[i + 1],
+                start: "top 88%",
+                end: "top 24%",
+                scrub: 0.25,
+              },
+            });
+          }
+        });
       });
 
       /* ---- Pointer: depth parallax, magnetic buttons, centered spotlight + precision cursor ring ---- */
@@ -959,9 +960,6 @@ function Landing() {
           <div className="ld-ticks">{tickerRow(0)}{tickerRow(3)}</div>
           <div className="ld-word" aria-hidden="true"><span>Caveat Emptor</span></div>
 
-          {/* Mobile-only interactive preview terminal — users actually play with Mood, Scorecard, Scan & Flow */}
-          <MobileInteractiveDeck onEnter={enter} />
-
           {/* Mobile-only live ticker marquee & luminous horizon seam beam */}
           <div className="ld-mob-marquee" aria-hidden="true">
             <div className="ld-mob-marquee-track">
@@ -1043,6 +1041,9 @@ function Landing() {
           <div className="ld-flash" aria-hidden="true" />
           <div className="ld-welcome" aria-hidden="true"><span>{CAPS.welcome[0]}</span><strong>{CAPS.welcome[1]}</strong></div>
         </section>
+
+        {/* Mobile-only Sticky Stacked Wallet Cards (Apple Wallet / Revolut scroll pattern) */}
+        <MobileCardStack onEnter={enter} />
 
         {/* ---------------- II · Clarity ---------------- */}
         <section className="ld-steps" id="how">
