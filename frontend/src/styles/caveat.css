@@ -78,13 +78,17 @@ main#main-content h1[tabindex="-1"]:focus {
 .t-tape-btn { border-radius: var(--radius-pill); padding: 4px 12px; }
 .t-tape-btn:hover { background: var(--accent-soft); }
 .t-tape-btn-on { background: var(--grad-soft); border-color: var(--border-accent); }
-.t-cmd-row { padding: 10px 20px; min-height: 66px; gap: 14px; }
-.t-cmd-left { gap: 10px; flex: 1 1 auto; min-width: 0; }
+.t-header { width: 100%; max-width: 100vw; box-sizing: border-box; overflow-x: clip; }
+.t-tape-row { width: 100%; max-width: 100%; box-sizing: border-box; }
+.t-cmd-row { width: 100%; max-width: 100%; box-sizing: border-box; padding: 8px 16px; min-height: 62px; gap: 10px; }
+.t-cmd-left { gap: 8px; flex: 1 1 auto; min-width: 0; overflow: visible; }
 .t-top-links {
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 4px;
+  padding: 3px;
+  flex-shrink: 1;
+  min-width: 0;
   border-radius: var(--radius-pill);
   border: 1px solid rgba(255, 255, 255, 0.16);
   background: linear-gradient(155deg, rgba(255, 255, 255, 0.09), rgba(45, 212, 255, 0.04) 45%, rgba(12, 21, 34, 0.85));
@@ -93,7 +97,7 @@ main#main-content h1[tabindex="-1"]:focus {
     inset 0 -1px 2px rgba(0, 0, 0, 0.32),
     0 8px 20px -8px rgba(0, 0, 0, 0.45);
 }
-.t-top-link { border-radius: var(--radius-pill); padding: 6px 10px; transition: background 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s, box-shadow 0.22s; }
+.t-top-link { border-radius: var(--radius-pill); padding: 5px 9px; font-size: 12.5px; white-space: nowrap; transition: background 0.22s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s, box-shadow 0.22s; }
 .t-top-link:hover { background: linear-gradient(180deg, rgba(227, 197, 103, 0.14), rgba(45, 212, 255, 0.05)); color: var(--gold); box-shadow: inset 0 1px 0 rgba(227, 197, 103, 0.32); }
 .t-top-link-on { background: linear-gradient(155deg, rgba(45, 212, 255, 0.2), rgba(227, 197, 103, 0.14)); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.34), inset 0 0 0 1px rgba(227, 197, 103, 0.38); }
 
@@ -112,19 +116,27 @@ main#main-content h1[tabindex="-1"]:focus {
 .cx-qt-glyph .tg-ring-sweep { animation: tg-ring-breathe 3.8s ease-in-out infinite; }
 .cx-qt-glyph .tg-bar { animation: tg-bar-wave 2.4s ease-in-out infinite; }
 .cx-qt-glyph .tg-pulse { transform-box: fill-box; transform-origin: center; animation: tg-pulse-dot 2.6s ease-in-out infinite; }
-.t-search-trigger { border-radius: var(--radius-pill); padding: 0 12px; min-width: 40px; flex: 0 1 200px; max-width: 240px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(13, 22, 35, 0.85)); border-color: rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
+.t-search-trigger { border-radius: var(--radius-pill); padding: 0 12px; min-width: 36px; flex: 0 1 180px; max-width: 220px; background: linear-gradient(160deg, rgba(255, 255, 255, 0.08), rgba(13, 22, 35, 0.85)); border-color: rgba(255, 255, 255, 0.16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2); }
 .t-search-trigger:hover { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft), inset 0 1px 0 rgba(255, 255, 255, 0.28); }
-.t-cmd-actions { position: relative; z-index: 1; flex-shrink: 0; }
-@media (max-width: 1420px) {
+.t-cmd-actions { position: relative; z-index: 2; flex-shrink: 0; display: flex; align-items: center; gap: 6px; }
+.t-ctrl-btn { padding: 5px 9px !important; font-size: 12px !important; white-space: nowrap; }
+.t-portfolio-cta { padding: 6px 12px !important; font-size: 12px !important; white-space: nowrap; }
+/* Zero-overlap breakpoints across every laptop resolution (1280px, 1366px, 1440px, 1536px) */
+@media (max-width: 1620px) {
   .t-search-trigger kbd { display: none; }
-  .t-search-trigger { flex: 0 1 150px; }
+  .t-search-trigger span { display: none; }
+  .t-search-trigger { flex: 0 0 36px; width: 36px; padding: 0; justify-content: center; }
+}
+@media (max-width: 1480px) {
+  .t-lookup-anchor { display: none; }
+  .t-top-link { padding: 5px 7px; font-size: 12px; }
 }
 @media (max-width: 1320px) {
-  .t-search-trigger span { display: none; }
-  .t-search-trigger { flex: 0 0 38px; width: 38px; padding: 0; justify-content: center; }
+  .t-cmd-actions .t-ctrl-btn:nth-of-type(2) { display: none; }
 }
-@media (max-width: 1200px) {
-  .t-lookup-anchor { display: none; }
+@media (max-width: 1180px) {
+  .t-cmd-actions .icon-btn:last-of-type { display: none; }
+  .brand-sub { display: none; }
 }
 .t-more-menu, .t-mega-menu, .t-lookup-popover {
   border-radius: var(--radius-xl);
