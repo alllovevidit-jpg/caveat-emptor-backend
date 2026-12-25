@@ -6,6 +6,7 @@ import { useClock } from "../hooks/useClock";
 import { apiGet } from "../hooks/useMarketSocket";
 import { ago, dirClass, dirOf, fmtDirPct, fmtINR, istTimestamp } from "../lib/format";
 import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
+import { triggerHaptic } from "../lib/haptics";
 import type { ConnStatus, DataHealthResponse, FeedState, Quote, ThemeMode, WorkspaceView } from "../types/market";
 import { BrandLogo, NavIcon, type NavIconName } from "./BrandPrimitives";
 
@@ -506,7 +507,7 @@ export function MobileBottomBar({
             to={item.to}
             className={`t-mobile-dock-btn ${active ? "t-mobile-dock-on" : ""}`}
             aria-current={active ? "page" : undefined}
-            onClick={() => setMobileMoreOpen(false)}
+            onClick={() => { triggerHaptic("select"); setMobileMoreOpen(false); }}
           >
             <NavIcon name={item.icon} size={16} />
             <span>{item.label}</span>
@@ -519,7 +520,7 @@ export function MobileBottomBar({
           className={`t-mobile-dock-btn ${mobileMoreOpen || view === "workbench" || view === "screener" || view === "portfolio" || view === "research" || view === "about" || view === "ipo" ? "t-mobile-dock-on" : ""}`}
           aria-expanded={mobileMoreOpen}
           aria-haspopup="menu"
-          onClick={() => setMobileMoreOpen((v) => !v)}
+          onClick={() => { triggerHaptic("select"); setMobileMoreOpen((v) => !v); }}
         >
           <NavIcon name="more" size={16} />
           <span>More</span>
@@ -562,6 +563,9 @@ export function MobileBottomBar({
             <Link to="/privacy" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
               Privacy
             </Link>
+            <a href="/pro/" role="menuitem" onClick={() => { triggerHaptic("light"); setMobileMoreOpen(false); }}>
+              Founding Access (Free)
+            </a>
           </div>
         )}
       </div>

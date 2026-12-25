@@ -7,6 +7,7 @@ import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirCurrency, fmtDirPct, fm
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
 import { computeStockScorecard } from "../lib/marketMood";
+import { triggerHaptic } from "../lib/haptics";
 import type { Analytics, FeedState, PortfolioRow, Quote, Row, Signal, Stock } from "../types/market";
 import { ScoreRing, StarIcon, Stat, VerdictChip } from "./BrandPrimitives";
 import { Button, ExternalLink } from "./Button";
@@ -105,6 +106,34 @@ export function StockDrawer({
   const drawerRef = useRef<HTMLElement | null>(null);
   useDialogFocus(drawerRef, true);
 
+  // Phase 5: Native swipe-down-to-dismiss bottom sheet physics on mobile
+  const dragStartY = useRef<number | null>(null);
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const onGrabStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    dragStartY.current = e.touches[0]?.clientY ?? null;
+    setIsDragging(true);
+  };
+  const onGrabMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (dragStartY.current == null) return;
+    const dy = (e.touches[0]?.clientY ?? 0) - dragStartY.current;
+    if (dy > 0) {
+      // Gentle rubber-band damping past 160px
+      setDragY(dy < 160 ? dy : 160 + (dy - 160) * 0.3);
+    }
+  };
+  const onGrabEnd = () => {
+    if (dragStartY.current == null) return;
+    if (dragY > 92) {
+      triggerHaptic("light");
+      onClose();
+    }
+    dragStartY.current = null;
+    setIsDragging(false);
+    setDragY(0);
+  };
+
   const live = Boolean(quote);
   const dir = dirOf(quote?.changePct ?? 0);
   const hist = useMemo(() => ana?.hist ?? [], [ana?.hist]);
@@ -185,11 +214,22 @@ export function StockDrawer({
       <aside
         ref={drawerRef}
         tabIndex={-1}
-        className="drawer"
+        className={`drawer${isDragging ? " is-dragging" : ""}`}
+        style={dragY > 0 ? { transform: `translateY(${dragY}px)` } : undefined}
         role="dialog"
         aria-modal="true"
         aria-labelledby="drawer-stock-title"
       >
+        <div
+          className="ce-sheet-grab-zone"
+          onTouchStart={onGrabStart}
+          onTouchMove={onGrabMove}
+          onTouchEnd={onGrabEnd}
+          onTouchCancel={onGrabEnd}
+          aria-hidden="true"
+        >
+          <span className="ce-sheet-grab-pill" />
+        </div>
         <div className="drawer-bar">
           <div className="drawer-nav">
             <Button variant="icon" size="sm" onClick={() => onStep(-1)} aria-label="Previous stock" title="Previous stock (←)">

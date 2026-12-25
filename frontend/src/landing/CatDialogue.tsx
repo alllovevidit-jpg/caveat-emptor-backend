@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { triggerHaptic } from "../lib/haptics";
 
 const QUIPS = [
   "Can’t predict Nifty. Brought receipts.",
@@ -31,6 +32,7 @@ export function CatDialogue() {
 
   const nextRandom = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
+    triggerHaptic("select");
     let pick = idx;
     while (pick === idx && QUIPS.length > 1) {
       pick = Math.floor(Math.random() * QUIPS.length);

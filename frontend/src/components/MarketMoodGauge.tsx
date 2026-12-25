@@ -1,5 +1,7 @@
 import { memo, useState } from "react";
 import type { MarketMoodResult } from "../lib/marketMood";
+import { triggerHaptic } from "../lib/haptics";
+import { RollingNumber } from "./RollingNumber";
 
 function toneColor(score: number | null): string {
   if (score == null) return "var(--muted)";
@@ -34,6 +36,7 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
   const accent = toneColor(mood.score);
 
   const handleCopy = async () => {
+    triggerHaptic("light");
     try {
       await navigator.clipboard.writeText(mood.shareText);
       setCopied(true);
@@ -66,7 +69,7 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
             type="button"
             className="ce-pill-btn"
             aria-expanded={showMethod}
-            onClick={() => setShowMethod((v) => !v)}
+            onClick={() => { triggerHaptic("select"); setShowMethod((v) => !v); }}
           >
             Formula
           </button>
@@ -153,7 +156,7 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
 
           <div className="ce-gauge-readout">
             <span className="ce-gauge-score num" style={{ color: accent }}>
-              {mood.score != null ? mood.score : "—"}
+              {mood.score != null ? <RollingNumber value={mood.score} /> : "—"}
               <small>/100</small>
             </span>
             <span className={`ce-zone-badge ce-zone-${mood.tone}`}>{mood.zone}</span>

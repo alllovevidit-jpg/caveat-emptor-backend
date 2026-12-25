@@ -1,5 +1,7 @@
 import { memo, useState } from "react";
 import type { StockScorecardResult } from "../lib/marketMood";
+import { triggerHaptic } from "../lib/haptics";
+import { RollingNumber } from "./RollingNumber";
 
 function barColor(score: number): string {
   if (score < 40) return "var(--down)";
@@ -31,6 +33,7 @@ export const StockScorecard = memo(function StockScorecard({
   const offset = circ * (1 - card.total / 100);
 
   const handleCopy = async () => {
+    triggerHaptic("light");
     try {
       await navigator.clipboard.writeText(card.shareText);
       setCopied(true);
@@ -60,7 +63,7 @@ export const StockScorecard = memo(function StockScorecard({
             />
           </svg>
           <span className="ce-sc-score num" style={{ color: accent }}>
-            {card.total}
+            <RollingNumber value={card.total} />
           </span>
         </div>
 

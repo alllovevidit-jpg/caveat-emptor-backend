@@ -52,6 +52,7 @@ import { lookupSymbol, useBacktest, useMarketSocket } from "./hooks/useMarketSoc
 import { usePersistentState } from "./hooks/useMotion";
 import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, fmtPct, istDate, tickerOf } from "./lib/format";
 import { parseScreenerBoard, type ScreenerBoard } from "./lib/screenerBoards";
+import { runViewTransition } from "./lib/viewTransition";
 import {
   average,
   computeSignal,
@@ -367,7 +368,7 @@ function CaveatEmptorApp() {
   const navigateWorkspace = useCallback(
     (next: WorkspaceView, anchor?: string) => {
       pendingAnchorRef.current = anchor ?? null;
-      navigate(routePathFor(next, anchor, workbenchSymbol));
+      runViewTransition(() => navigate(routePathFor(next, anchor, workbenchSymbol)));
     },
     [navigate, workbenchSymbol],
   );
