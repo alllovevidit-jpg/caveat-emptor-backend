@@ -16,11 +16,22 @@
     />
     <meta name="robots" content="index, follow" />
     <meta name="google-site-verification" content="NTaJDFm_lm-D629ovu0nkRXlTAiKS2Hgf1y1938L9iI" />
+    <meta name="application-name" content="Caveat Emptor" />
+    <meta name="apple-mobile-web-app-title" content="Caveat Emptor" />
+    <meta
+      name="keywords"
+      content="Caveat Emptor, NIFTY 500, NSE market breadth, advance decline ratio India, Indian stock screener, sector heatmap India, momentum stocks NSE, unusual volume stocks NSE, near 52 week high stocks India, ATR position size calculator, STT brokerage calculator India, GST stamp duty calculator, Indian stock backtesting, paper trading portfolio India, technical analysis NSE, RSI SMA ATR MACD, quote provenance"
+    />
     <link rel="canonical" href="__SITE_URL__/" />
     <meta name="theme-color" content="#070b12" />
     <meta name="author" content="Vidit Pandey, Vedant Shekhar Tripathi" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png" />
+    <link rel="icon" type="image/png" sizes="144x144" href="/favicon-144.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <link rel="alternate" type="application/rss+xml" title="Caveat Emptor Daily Recaps &amp; Guides" href="/feed.xml" />
@@ -54,30 +65,63 @@
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
-        "@type": "WebApplication",
-        "name": "Caveat Emptor",
-        "applicationCategory": "FinanceApplication",
-        "operatingSystem": "Web",
-        "inLanguage": "en-IN",
-        "description": "Indian stock-market research workspace tracking NIFTY 500 breadth, rule-based technical indicators, backtest evidence, and quote source provenance. Research only, not investment advice.",
-        "isAccessibleForFree": true,
-        "offers": {
-          "@type": "Offer",
-          "price": "0",
-          "priceCurrency": "INR"
-        },
-        "author": [
+        "@graph": [
           {
-            "@type": "Person",
-            "name": "Vidit Pandey",
-            "sameAs": [
-              "https://github.com/alllovevidit-jpg",
-              "https://www.linkedin.com/in/vidit-pandey-095194309/"
-            ]
+            "@type": "WebSite",
+            "name": "Caveat Emptor",
+            "alternateName": ["Caveat Emptor NSE", "Caveat Emptor Research Desk"],
+            "url": "__SITE_URL__/"
           },
           {
-            "@type": "Person",
-            "name": "Vedant Shekhar Tripathi"
+            "@type": "Organization",
+            "name": "Caveat Emptor",
+            "url": "__SITE_URL__/",
+            "logo": {
+              "@type": "ImageObject",
+              "url": "__SITE_URL__/icon-512.png",
+              "width": 512,
+              "height": 512
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Caveat Emptor",
+            "url": "__SITE_URL__/",
+            "applicationCategory": "FinanceApplication",
+            "operatingSystem": "Web",
+            "inLanguage": "en-IN",
+            "description": "Free Indian stock-market research desk tracking NIFTY 500 breadth, advance-decline ratio, sector heatmap, momentum & volume screener, ATR position size calculator, STT/GST brokerage calculator, honest backtests, and quote source provenance. Research only, not investment advice.",
+            "isAccessibleForFree": true,
+            "featureList": [
+              "NIFTY 500 market breadth & advance-decline ratio",
+              "Interactive sector rotation heatmap",
+              "Risk-adjusted composite momentum score (0-100)",
+              "Unusual volume & 52-week high/low scanner",
+              "ATR(14) position size calculator (INR)",
+              "NSE delivery STT, GST, stamp duty & brokerage calculator",
+              "Walk-forward signal backtesting with Indian statutory costs",
+              "Browser-local paper trading portfolio",
+              "Source-stamped quote provenance with IST timestamps"
+            ],
+            "offers": {
+              "@type": "Offer",
+              "price": "0",
+              "priceCurrency": "INR"
+            },
+            "author": [
+              {
+                "@type": "Person",
+                "name": "Vidit Pandey",
+                "sameAs": [
+                  "https://github.com/alllovevidit-jpg",
+                  "https://www.linkedin.com/in/vidit-pandey-095194309/"
+                ]
+              },
+              {
+                "@type": "Person",
+                "name": "Vedant Shekhar Tripathi"
+              }
+            ]
           }
         ]
       }
