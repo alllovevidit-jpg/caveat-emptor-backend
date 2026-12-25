@@ -670,11 +670,14 @@ export const StockHeatmap = memo(function StockHeatmap({
                     pos52: live.pos52,
                   });
                   const sym = tickerOf(row.stock.symbol);
-                  const showTicker = t.w >= 28 && t.h >= 16;
-                  const showMetric = t.w >= 46 && t.h >= 30;
-                  const showBadgeAndPrice = t.w >= 76 && t.h >= 58;
-                  const showCompanyName = t.w >= 112 && t.h >= 84;
-                  const tileFontPx = t.w < 46 ? 9.5 : t.w < 64 ? 10.5 : 12;
+                  const canFitFullTicker =
+                    t.h >= 18 && (t.w >= 54 || (sym.length <= 6 && t.w >= 44) || (sym.length <= 4 && t.w >= 32));
+                  const showMiniLogo = !canFitFullTicker && t.w >= 16 && t.h >= 11;
+                  const miniLabel = t.w >= 24 && t.h >= 14 ? sym.slice(0, 2) : sym.slice(0, 1);
+                  const showMetric = t.w >= 48 && t.h >= 32;
+                  const showPrice = t.w >= 78 && t.h >= 56;
+                  const showCompanyName = t.w >= 116 && t.h >= 82;
+                  const tileFontPx = t.w < 46 ? 9 : t.w < 68 ? 10.5 : 12;
                   const metricText =
                     colorMode === "vol"
                       ? live.volRatio != null
@@ -722,25 +725,21 @@ export const StockHeatmap = memo(function StockHeatmap({
                       }
                       onBlur={() => setTooltip((prev) => (prev?.entry.id === live.id ? null : prev))}
                     >
-                      {showBadgeAndPrice && (
-                        <span
-                          className="hm-tile-badge"
-                          aria-hidden="true"
-                          style={{ background: `hsla(${avatarHue(sym)}, 58%, 36%, 0.92)` }}
-                        >
-                          {sym.slice(0, 2)}
-                        </span>
-                      )}
-                      {showTicker && (
+                      {canFitFullTicker && (
                         <span className="hm-tile-sym" style={{ fontSize: tileFontPx }}>
                           {sym}
+                        </span>
+                      )}
+                      {showMiniLogo && (
+                        <span className="hm-tile-mini" aria-hidden="true">
+                          {miniLabel}
                         </span>
                       )}
                       {showCompanyName && (
                         <span className="hm-tile-co">{row.stock.name}</span>
                       )}
                       {showMetric && <span className="hm-tile-pct">{metricText}</span>}
-                      {showBadgeAndPrice && row.price != null && (
+                      {showPrice && row.price != null && (
                         <span className="hm-tile-px">{fmtCurrency(row.price)}</span>
                       )}
                     </button>
