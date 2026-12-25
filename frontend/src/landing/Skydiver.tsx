@@ -9,7 +9,7 @@ export function Skydiver({ className = "" }: { className?: string }) {
       className={className}
       viewBox="0 0 300 430"
       role="img"
-      aria-label="Caveat Emptor tailored cat mascot wearing a midnight-navy overcoat with CE champagne-gold crest"
+      aria-label="Caveat Emptor tailored cat mascot wearing a midnight-navy overcoat with AM monogram"
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
@@ -173,23 +173,24 @@ export function Skydiver({ className = "" }: { className?: string }) {
       <circle cx="150" cy="166.5" r="2.1" fill="#7be3ff" />
       <circle cx="149.1" cy="165.5" r=".8" fill="#ffffff" />
 
-      {/* Signature CE (Caveat Emptor) precision embroidered crest */}
+      {/* Signature AM embroidered monogram on the tailored navy chest */}
       <g>
         <path
-          d="M147 195 H139 L134.5 200 V214 L139 219 H147"
+          d="M132 221 L141 187 L149.5 217"
           fill="none"
           stroke="#fffdf7"
-          strokeWidth="3.2"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
+          strokeWidth="3.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
+        <line x1="135.5" y1="208" x2="146" y2="208" stroke="#7be3ff" strokeWidth="2.6" strokeLinecap="round" />
         <path
-          d="M153 195 H165.5 M153 207 H163 M153 219 H165.5 M153 195 V219"
+          d="M150.5 217 L155.5 187 L161.5 204 L167.5 187 L171.5 221"
           fill="none"
           stroke="url(#sk-gold)"
-          strokeWidth="3.1"
-          strokeLinecap="square"
-          strokeLinejoin="miter"
+          strokeWidth="3.8"
+          strokeLinecap="round"
+          strokeLinejoin="round"
         />
       </g>
 

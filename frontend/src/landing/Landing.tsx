@@ -189,7 +189,7 @@ function Landing() {
 
     /* ---- Smooth scrolling only on desktop fine-pointer; mobile uses native 120Hz touch scroll ---- */
     const lenis = isDesktopFine
-      ? new Lenis({ lerp: 0.16, wheelMultiplier: 1.05, smoothWheel: true })
+      ? new Lenis({ lerp: 0.11, wheelMultiplier: 0.92, smoothWheel: true })
       : null;
     lenisRef.current = lenis;
     const tick = (time: number) => lenis?.raf(time * 1000);
@@ -470,10 +470,10 @@ function Landing() {
         const ring = all(".ld-cursor-ring")[0];
         if (glow) gsap.set(glow, { xPercent: -50, yPercent: -50 });
         if (ring) gsap.set(ring, { xPercent: -50, yPercent: -50 });
-        const gx = glow ? gsap.quickTo(glow, "x", { duration: 0.55, ease: "power3" }) : null;
-        const gy = glow ? gsap.quickTo(glow, "y", { duration: 0.55, ease: "power3" }) : null;
-        const rx = ring ? gsap.quickTo(ring, "x", { duration: 0.22, ease: "power3" }) : null;
-        const ry = ring ? gsap.quickTo(ring, "y", { duration: 0.22, ease: "power3" }) : null;
+        const gx = glow ? gsap.quickTo(glow, "x", { duration: 0.42, ease: "power3.out" }) : null;
+        const gy = glow ? gsap.quickTo(glow, "y", { duration: 0.42, ease: "power3.out" }) : null;
+        const rx = ring ? gsap.quickTo(ring, "x", { duration: 0.14, ease: "power3.out" }) : null;
+        const ry = ring ? gsap.quickTo(ring, "y", { duration: 0.14, ease: "power3.out" }) : null;
         let glowShown = false;
         const move = (e: PointerEvent) => {
           const nx = e.clientX / window.innerWidth - 0.5;
@@ -523,7 +523,7 @@ function Landing() {
             b.removeEventListener("pointerleave", onLeave);
           });
         });
-        all(".ld-tile-in, .ld-nav button, .ld-qa button, .ld-skip-intro, .ld-hero-pillars > div, .ld-dcard").forEach((elItem) => {
+        all(".ld-tile-in, .ld-nav button, .ld-qa button, .ld-skip-intro, .ld-hero-pillars > div, .ld-dcard, .ld-btn-walkthrough").forEach((elItem) => {
           const onEnter = () => { if (ring) ring.classList.add("is-hover"); };
           const onMoveItem = (e: PointerEvent) => {
             const r = (elItem as HTMLElement).getBoundingClientRect();
@@ -789,8 +789,10 @@ function Landing() {
             <p>{HERO.sub}</p>
             <div className="ld-cta-row">
               <Link className="ld-btn" to="/desk" onClick={enter}>{HERO.cta}</Link>
-              <button type="button" className="ld-btn ld-btn-ghost ld-btn-sm" onClick={() => go("how")}>
-                See how it reads
+              <button type="button" className="ld-btn-walkthrough" onClick={() => go("how")}>
+                <span className="ld-wk-dot" aria-hidden="true" />
+                <span>Take the walkthrough</span>
+                <span className="ld-wk-arrow" aria-hidden="true">↓</span>
               </button>
             </div>
             <div className="ld-hero-pillars" aria-label="Core capabilities">
