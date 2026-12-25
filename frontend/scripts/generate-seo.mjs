@@ -697,6 +697,7 @@ ${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></d
     <div class="ce-field"><label for="stt-sell">Sell Price (₹)</label><input id="stt-sell" type="number" min="0" step="0.05" value="1050"></div>
     <div class="ce-field"><label for="stt-qty">Quantity (Shares)</label><input id="stt-qty" type="number" min="1" step="1" value="100"></div>
     <div class="ce-field"><label for="stt-brok">Brokerage (% per leg)</label><input id="stt-brok" type="number" min="0" max="5" step="0.01" value="0"></div>
+    <div class="ce-field"><label for="stt-dp">DP Charge (₹ sell side)</label><input id="stt-dp" type="number" min="0" max="100" step="0.01" value="15.93"></div>
   </div>
   <div class="ce-out">
     <div class="ce-stat primary"><span>Net P&amp;L (after charges)</span><strong id="stt-out-net">—</strong></div>
@@ -711,8 +712,9 @@ ${faqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></d
     <tr><th>SEBI Turnover Fee</th><td id="stt-out-sebi">—</td></tr>
     <tr><th>Stamp Duty (0.015% buy)</th><td id="stt-out-stamp">—</td></tr>
     <tr><th>GST (18%)</th><td id="stt-out-gst">—</td></tr>
+    <tr><th>DP Charge (sell side, incl. GST)</th><td id="stt-out-dp">—</td></tr>
   </table>
-  <p class="note" style="margin-top:12px">Indicative statutory rates for educational estimates only; excludes broker-specific DP charges and slippage.</p>
+  <p class="note" style="margin-top:12px">Indicative statutory rates for educational estimates only; default DP charge ₹15.93 (editable).</p>
 </div>
 <h2>Frequently Asked Questions</h2>
 ${sttFaqs.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join("")}

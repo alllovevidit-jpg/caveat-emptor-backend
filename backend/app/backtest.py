@@ -44,11 +44,15 @@ def indian_cost_breakdown(
     sebi_pct: float = 0.0002,
     gst_rate: float = 0.18,
     stamp_duty_pct: float = 0.015,
+    dp_pct: float = 0.01593,
     slippage_pct: float = 0.05,
 ) -> Dict[str, float]:
-    """Configurable round-trip Indian equity delivery transaction cost breakdown (in %)."""
+    """Configurable round-trip Indian equity delivery transaction cost breakdown (in %).
+
+    Includes typical sell-side DP charge (₹15.93 on a ₹1,00,000 position ≈ 0.01593% incl. GST).
+    """
     gst_pct = (brokerage_pct + exchange_pct + sebi_pct) * gst_rate
-    total = brokerage_pct + stt_pct + exchange_pct + sebi_pct + gst_pct + stamp_duty_pct + slippage_pct
+    total = brokerage_pct + stt_pct + exchange_pct + sebi_pct + gst_pct + stamp_duty_pct + dp_pct + slippage_pct
     return {
         "brokerage_pct": round(brokerage_pct, 4),
         "stt_pct": round(stt_pct, 4),
@@ -56,13 +60,15 @@ def indian_cost_breakdown(
         "sebi_pct": round(sebi_pct, 5),
         "gst_pct": round(gst_pct, 4),
         "stamp_duty_pct": round(stamp_duty_pct, 4),
+        "dp_pct": round(dp_pct, 5),
         "slippage_pct": round(slippage_pct, 4),
         "total_pct": round(total, 4),
     }
 
 
 DEFAULT_COST_BREAKDOWN = indian_cost_breakdown()
-DEFAULT_COST_PCT = DEFAULT_COST_BREAKDOWN["total_pct"]  # ~0.308% round-trip Indian market costs + slippage
+DEFAULT_COST_PCT = DEFAULT_COST_BREAKDOWN["total_pct"]  # ~0.324% round-trip Indian delivery costs + DP + slippage
+MAX_CLEAN_DAY_MOVE_PCT = 35.0  # Guard against unadjusted stock splits / bad prints
 
 BUY = ("STRONG BUY", "ACCUMULATE")
 VERDICTS = ("STRONG BUY", "ACCUMULATE", "HOLD", "SELL / BOOK PROFIT")
@@ -159,11 +165,17 @@ def simulate_trade(
     if last < i + 1:
         return None
     for j in range(i + 1, last + 1):
-        _, _, high, low = candles[j][:4]
+        bar = candles[j]
+        _, _, high, low = bar[:4]
+        bar_open = float(bar[4]) if len(bar) >= 5 and bar[4] is not None and float(bar[4]) > 0 else None
+        # Realistic overnight gap-through-stop fill at the opening print
+        if j > i + 1 and bar_open is not None and bar_open <= stop:
+            return ((bar_open / entry - 1.0) * 100.0 - cost_pct, "gap_stop")
         if low <= stop:
             return (-STOP_PCT * 100 - cost_pct, "stop")
         if high >= target:
-            return (TARGET_PCT * 100 - cost_pct, "target")
+            target_fill = max(target, bar_open) if (j > i + 1 and bar_open is not None and bar_open >= target) else target
+            return ((target_fill / entry - 1.0) * 100.0 - cost_pct, "target")
     if last - i < TRADE_DAYS:
         return None  # not enough future to judge a full trade
     return ((candles[last][1] / entry - 1) * 100 - cost_pct, "time")
@@ -195,16 +207,22 @@ def run_backtest(
             continue
         closes = [c[1] for c in candles]
         days = [_ist_day(c[0]) for c in candles]
+        bad = [False] * len(closes)
+        for idx in range(1, len(closes)):
+            if closes[idx - 1] > 0 and abs((closes[idx] / closes[idx - 1] - 1.0) * 100.0) > MAX_CLEAN_DAY_MOVE_PCT:
+                bad[idx] = True
         stocks_used += 1
         for i in range(MIN_BARS - 1, len(candles) - 1):
+            if any(bad[max(0, i - 5) : i + 2]):
+                continue
             res = score_at(closes, i)
             if res is None:
                 continue
             _, verdict = res
             for h in horizons:
-                if i + h < len(candles) and closes[i] > 0:
+                if i + h < len(candles) and closes[i] > 0 and not any(bad[i + 1 : i + h + 1]):
                     obs[h].append((days[i], verdict, (closes[i + h] / closes[i] - 1.0) * 100.0))
-            if verdict in BUY:
+            if verdict in BUY and not any(bad[i + 1 : min(len(candles), i + TRADE_DAYS + 1)]):
                 t = simulate_trade(candles, i, cost_pct)
                 if t is not None:
                     trades.append(t)

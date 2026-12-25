@@ -289,6 +289,36 @@ def beta_vs(candles: Sequence[Candle], bench: Sequence[Candle], window: int = 12
     return cov / var_b
 
 
+def efficiency_ratio(closes: Sequence[float], n: int = 10) -> Optional[float]:
+    """Kaufman Efficiency Ratio (0 = choppy/sideways, 1 = clean directional trend)."""
+    if len(closes) < n + 1:
+        return None
+    net = abs(closes[-1] - closes[-(n + 1)])
+    path = sum(abs(closes[i] - closes[i - 1]) for i in range(len(closes) - n, len(closes)))
+    if path == 0:
+        return 0.0
+    return net / path
+
+
+def relative_strength_63(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optional[float]:
+    """63-session relative strength vs benchmark (stock ROC63 - benchmark ROC63, in %)."""
+    if len(candles) < 64 or len(bench) < 64:
+        return None
+    b_by_day = {_ist_day(c[0]): c[1] for c in bench}
+    aligned = [
+        (c[1], b_by_day[_ist_day(c[0])])
+        for c in candles
+        if _ist_day(c[0]) in b_by_day
+    ]
+    if len(aligned) < 64:
+        return None
+    s_now, b_now = aligned[-1]
+    s_prev, b_prev = aligned[-64]
+    if s_prev <= 0 or b_prev <= 0:
+        return None
+    return (s_now / s_prev - 1.0) * 100.0 - (b_now / b_prev - 1.0) * 100.0
+
+
 def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optional[Dict[str, Any]]:
     if len(candles) < MIN_ANALYTIC_CANDLES:
         return None
@@ -315,6 +345,8 @@ def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optio
         "pb": rnd(bollinger_pctb(closes), 3),
         "v": rnd(annual_vol(closes), 1),
         "r6": rnd((last / closes[-127] - 1.0) * 100.0 if len(closes) > 126 and closes[-127] > 0 else None),
+        "rs63": rnd(relative_strength_63(candles, bench)),
+        "er10": rnd(efficiency_ratio(closes, 10), 3),
         "ch": rnd(chandelier_stop(candles)),
         "hist": [[int(c[0]), round(c[1], 2)] for c in candles[-HIST_POINTS:]],
     }
