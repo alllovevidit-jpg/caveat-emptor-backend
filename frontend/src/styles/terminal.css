@@ -3064,18 +3064,55 @@
   }
 
   /* Portfolio mobile: stack header cleanly & compact 2-column KPI grid */
-  .pf-head,
-  .portfolio-head {
+  #portfolio .modal-head,
+  .modal .modal-head {
     flex-direction: column;
     align-items: flex-start;
     gap: 8px;
   }
 
-  .pf-kpis,
-  .portfolio-kpis,
-  .kpi-row {
+  #portfolio .modal-head h1,
+  .modal .modal-head h2 {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    font-size: 20px;
+    line-height: 1.2;
+  }
+
+  #portfolio .tiles,
+  .modal .tiles {
+    display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 8px;
+  }
+
+  #portfolio .mtile,
+  .modal .mtile {
+    padding: 10px 11px;
+    min-width: 0;
+  }
+
+  #portfolio .mtile-value,
+  .modal .mtile-value {
+    font-size: 14px;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+  }
+
+  #portfolio .add-row,
+  .modal .add-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  #portfolio .add-row input:first-of-type,
+  .modal .add-row input:first-of-type,
+  #portfolio .add-row .btn,
+  .modal .add-row .btn {
+    grid-column: 1 / -1;
   }
 
   /* Markets index card footers: clean single-line layout */

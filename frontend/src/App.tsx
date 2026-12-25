@@ -15,6 +15,7 @@ import { useGridColumns } from "./hooks/useGridColumns";
 import { WindowedSectorGrid } from "./components/WindowedScreener";
 
 import { OverviewWorkspace } from "./components/OverviewWorkspace";
+import { PortfolioModal } from "./components/PortfolioModal";
 const TopMoversPage = lazy(() => import("./components/TopMoversPage").then((m) => ({ default: m.TopMoversPage })));
 const NewsPage = lazy(() => import("./components/NewsPage").then((m) => ({ default: m.NewsPage })));
 const MarketsPage = lazy(() => import("./components/MarketsPage").then((m) => ({ default: m.MarketsPage })));
@@ -22,7 +23,6 @@ const StockHeatmap = lazy(() => import("./components/StockHeatmap").then((m) => 
 const ScreenerBoards = lazy(() => import("./components/ScreenerBoards").then((m) => ({ default: m.ScreenerBoards })));
 const WorkbenchView = lazy(() => import("./components/WorkbenchView").then((m) => ({ default: m.WorkbenchView })));
 const SystemHealthView = lazy(() => import("./components/SystemHealthView").then((m) => ({ default: m.SystemHealthView })));
-const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TrackRecordPanel = lazy(() => import("./components/TrackRecordPanel").then((m) => ({ default: m.TrackRecordPanel })));
 const IpoCentre = lazy(() => import("./components/IpoCentre").then((m) => ({ default: m.IpoCentre })));
 
