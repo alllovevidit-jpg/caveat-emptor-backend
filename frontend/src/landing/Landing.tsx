@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Skydiver } from "./Skydiver";
+import { CatDialogue } from "./CatDialogue";
 import { MobileCardStack } from "./MobileCardStack";
 import { TILES, type Glyph } from "./tileData";
 import { TileGlyph } from "./TileGlyph";
@@ -1012,6 +1013,7 @@ function Landing() {
           </div>
 
           <div className="ld-actor">
+            <CatDialogue />
             <div className="ld-actor-pop">
               <div className="ld-actor-in"><Skydiver className="ld-skydiver" /></div>
             </div>
