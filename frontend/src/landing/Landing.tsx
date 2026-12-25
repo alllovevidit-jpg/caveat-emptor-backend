@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
+import { Fragment, useId, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
@@ -51,26 +51,30 @@ function Words({ text, accent = false }: { text: string; accent?: boolean }): Re
 }
 
 function Logo() {
+  const uid = useId().replace(/:/g, "");
+  const bgId = `ld-bg-${uid}`;
+  const platId = `ld-plat-${uid}`;
+  const lId = `ld-l-${uid}`;
   return (
-    <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true">
+    <svg viewBox="0 0 64 64" width="32" height="32" aria-hidden="true" style={{ display: "block", flexShrink: 0 }}>
       <defs>
-        <linearGradient id="ld-bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+        <linearGradient id={bgId} x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#121c2c" />
           <stop offset="1" stopColor="#070b12" />
         </linearGradient>
-        <linearGradient id="ld-plat" x1="14" y1="14" x2="42" y2="50" gradientUnits="userSpaceOnUse">
+        <linearGradient id={platId} x1="14" y1="14" x2="42" y2="50" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#f4f5f7" />
           <stop offset="1" stopColor="#94a3b8" />
         </linearGradient>
-        <linearGradient id="ld-l" x1="28" y1="46" x2="50" y2="18" gradientUnits="userSpaceOnUse">
+        <linearGradient id={lId} x1="28" y1="46" x2="50" y2="18" gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor="#2dd4ff" />
           <stop offset="1" stopColor="#e3c567" />
         </linearGradient>
       </defs>
-      <rect x="2" y="2" width="60" height="60" rx="14" fill="url(#ld-bg)" stroke="rgba(255,255,255,0.16)" strokeWidth="1.25" />
+      <rect x="2" y="2" width="60" height="60" rx="14" fill={`url(#${bgId})`} stroke="rgba(255,255,255,0.18)" strokeWidth="1.5" />
       {/* Architectural C-caliper + ascending precision bars */}
-      <path d="M36 17 H22 L15 24 V40 L22 47 H36" fill="none" stroke="url(#ld-plat)" strokeWidth="3.6" strokeLinecap="square" strokeLinejoin="miter" />
-      <path d="M32 32 H49 M37 23 H49 M37 41 H49" fill="none" stroke="url(#ld-l)" strokeWidth="3.6" strokeLinecap="square" />
+      <path d="M36 17 H22 L15 24 V40 L22 47 H36" fill="none" stroke={`url(#${platId})`} strokeWidth="4" strokeLinecap="square" strokeLinejoin="miter" />
+      <path d="M32 32 H49 M37 23 H49 M37 41 H49" fill="none" stroke={`url(#${lId})`} strokeWidth="4" strokeLinecap="square" />
     </svg>
   );
 }
