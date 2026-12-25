@@ -4,6 +4,7 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Skydiver } from "./Skydiver";
+import { MobileInteractiveDeck } from "./MobileInteractiveDeck";
 import { TILES, type Glyph } from "./tileData";
 import { TileGlyph } from "./TileGlyph";
 import { CAPS, CHAPTERS, CTA, DECK, FAQ, FOOT, HERO, INDICES, PROOF, STATEMENT, STEPS } from "./copy";
@@ -958,25 +959,8 @@ function Landing() {
           <div className="ld-ticks">{tickerRow(0)}{tickerRow(3)}</div>
           <div className="ld-word" aria-hidden="true"><span>Caveat Emptor</span></div>
 
-          {/* Mobile-only animated 6-module feature checklist deck */}
-          <div className="ld-mob-deck" aria-label="Included research modules">
-            {[
-              { title: "Market Mood", sub: "4-pillar 0–100 gauge" },
-              { title: "Stock Scorecard", sub: "Grade A–D + VaR" },
-              { title: "Breadth Map", sub: "NIFTY 500 sectors" },
-              { title: "English Scan", sub: "Instant NL filters" },
-              { title: "Smart Money", sub: "Flow & FII/DII" },
-              { title: "Paper Risk", sub: "Browser-local ATR" },
-            ].map((item) => (
-              <div className="ld-mob-tile" key={item.title}>
-                <i aria-hidden="true">✓</i>
-                <div>
-                  <strong>{item.title}</strong>
-                  <small>{item.sub}</small>
-                </div>
-              </div>
-            ))}
-          </div>
+          {/* Mobile-only interactive preview terminal — users actually play with Mood, Scorecard, Scan & Flow */}
+          <MobileInteractiveDeck onEnter={enter} />
 
           {/* Mobile-only live ticker marquee & luminous horizon seam beam */}
           <div className="ld-mob-marquee" aria-hidden="true">
