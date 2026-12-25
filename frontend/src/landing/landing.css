@@ -71,8 +71,11 @@
 .ld-burger { display: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--ld-line); font-size: 14px; }
 
 /* ---------- Buttons ---------- */
-.ld-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 28px; border-radius: 999px; font-weight: 600; font-size: 16px; color: #04141c; background: linear-gradient(135deg, var(--ld-accent), #7be3ff); box-shadow: 0 0 0 0 rgba(45, 212, 255, 0.5), 0 10px 30px rgba(45, 212, 255, 0.18); transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s; }
+.ld-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 16px 28px; border-radius: 999px; font-weight: 600; font-size: 16px; color: #04141c; background: linear-gradient(135deg, var(--ld-accent), #8ae8ff 65%, #f7e7a6); box-shadow: 0 0 0 0 rgba(45, 212, 255, 0.5), 0 12px 32px rgba(45, 212, 255, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.72); transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease; }
+.ld-btn::before { content: ""; position: absolute; inset: 0; background: linear-gradient(110deg, transparent 20%, rgba(255, 255, 255, 0.45) 50%, transparent 80%); transform: translateX(-120%); animation: ld-btn-sheen 5.2s cubic-bezier(0.2, 0.8, 0.2, 1) infinite; pointer-events: none; }
 .ld-btn::after { content: "→"; transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1); }
+@keyframes ld-btn-sheen { 0%, 62% { transform: translateX(-120%); } 100% { transform: translateX(120%); } }
+@media (prefers-reduced-motion: reduce) { .ld-btn::before { animation: none; display: none; } }
 @media (hover: hover) and (pointer: fine) {
   .ld-btn:hover { box-shadow: 0 0 0 6px rgba(45, 212, 255, 0.14), 0 14px 36px rgba(45, 212, 255, 0.28); }
   .ld-btn:hover::after { transform: translateX(4px); }
@@ -83,8 +86,9 @@
 }
 .ld-btn-sm { padding: 10px 18px; font-size: 14px; }
 .ld-btn-sm::after { display: none; }
-.ld-btn-ghost { background: transparent; color: var(--ld-ink); border: 1px solid var(--ld-line); box-shadow: none; }
-.ld-btn-ghost:hover { background: var(--ld-card-2); box-shadow: none; }
+.ld-btn-ghost { background: rgba(12, 18, 28, 0.65); color: var(--ld-ink); border: 1px solid var(--ld-line); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12); }
+.ld-btn-ghost::before { display: none; }
+.ld-btn-ghost:hover { background: var(--ld-card-2); border-color: rgba(227, 197, 103, 0.42); box-shadow: none; }
 
 .ld-eyebrow { font-size: 13px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ld-gold); font-weight: 600; }
 .ld-fine { font-size: 12px; line-height: 1.6; color: var(--ld-muted); max-width: 780px; }
@@ -186,7 +190,9 @@
 
 .ld-actor { --ah: 66vh; position: absolute; z-index: 3; left: calc(var(--ax) - var(--ah) * 0.3488); top: calc(var(--ay) - var(--ah) / 2); height: var(--ah); aspect-ratio: 300 / 430; will-change: transform; }
 .ld-actor-pop, .ld-actor-in { width: 100%; height: 100%; }
-.ld-skydiver { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 30px 50px rgba(45, 212, 255, 0.22)); }
+.ld-skydiver { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 28px 46px rgba(45, 212, 255, 0.24)) drop-shadow(0 8px 22px rgba(227, 197, 103, 0.12)); animation: ld-mascot-float 5.6s ease-in-out infinite; will-change: transform; }
+@keyframes ld-mascot-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-9px); } }
+@media (prefers-reduced-motion: reduce) { .ld-skydiver { animation: none; } }
 
 .ld-tiles { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
 .ld-tile { --s: calc(var(--tw) * var(--ts, 1) * var(--u)); position: absolute; left: calc(var(--ax) + var(--tx) * var(--xs) * var(--u) - var(--s) / 2); top: calc(var(--ay) + var(--ty) * var(--ys) * var(--u) - var(--s) * 0.53); will-change: transform; }
@@ -202,13 +208,13 @@
   flex-direction: column;
   justify-content: space-between;
   gap: 2%;
-  background: linear-gradient(155deg, rgba(255, 255, 255, 0.13), rgba(45, 212, 255, 0.06) 40%, rgba(13, 24, 42, 0.88));
-  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: linear-gradient(155deg, rgba(255, 255, 255, 0.14), rgba(227, 197, 103, 0.06) 28%, rgba(45, 212, 255, 0.06) 52%, rgba(10, 19, 34, 0.92));
+  border: 1px solid rgba(255, 255, 255, 0.24);
   box-shadow:
-    0 22px 50px rgba(0, 0, 0, 0.48),
-    inset 0 1px 1px rgba(255, 255, 255, 0.42),
-    inset 0 -1px 2px rgba(0, 0, 0, 0.35),
-    inset 0 0 16px rgba(125, 211, 252, 0.08);
+    0 24px 54px rgba(0, 0, 0, 0.52),
+    inset 0 1px 1px rgba(255, 255, 255, 0.48),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.38),
+    inset 0 0 18px rgba(125, 211, 252, 0.09);
   transition: border-color 0.25s ease, box-shadow 0.28s ease, transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .ld-tile-in::before {

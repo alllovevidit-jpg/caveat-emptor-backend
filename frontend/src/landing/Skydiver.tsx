@@ -1,7 +1,7 @@
 /**
- * Unified, studio-polished Midnight-Navy & Apricot-Champagne Cat avatar for Caveat Emptor.
- * Single locked SVG coordinate space — limbs, paws, scarf, and tail never detach or separate
- * during scroll, idle bobbing, or responsive scaling.
+ * Luxury editorial Midnight-Navy & Apricot-Champagne Cat mascot for Caveat Emptor.
+ * Single locked SVG coordinate space (300x430) — limbs, paws, scarf, ears, and tail
+ * never detach or drift during scroll choreography, idle bobbing, or responsive scaling.
  */
 export function Skydiver({ className = "" }: { className?: string }) {
   return (
@@ -9,163 +9,236 @@ export function Skydiver({ className = "" }: { className?: string }) {
       className={className}
       viewBox="0 0 300 430"
       role="img"
-      aria-label="Caveat Emptor tailored Cat avatar with AM monogram"
+      aria-label="Caveat Emptor tailored cat mascot wearing a midnight-navy overcoat with CE champagne-gold crest"
       xmlns="http://www.w3.org/2000/svg"
     >
       <defs>
-        <radialGradient id="sk-aura" cx="50%" cy="46%" r="48%">
-          <stop offset="0" stopColor="#2dd4ff" stopOpacity=".2" />
-          <stop offset=".58" stopColor="#e3c567" stopOpacity=".09" />
+        <radialGradient id="sk-aura" cx="50%" cy="46%" r="50%">
+          <stop offset="0" stopColor="#2dd4ff" stopOpacity=".24" />
+          <stop offset=".48" stopColor="#e3c567" stopOpacity=".12" />
+          <stop offset=".8" stopColor="#7c5cff" stopOpacity=".05" />
           <stop offset="1" stopColor="#06090f" stopOpacity="0" />
         </radialGradient>
-        <radialGradient id="sk-head" cx="42%" cy="28%" r="76%">
-          <stop offset="0" stopColor="#fff6e3" />
-          <stop offset=".6" stopColor="#f0c88e" />
-          <stop offset="1" stopColor="#c48d4e" />
+        <radialGradient id="sk-head" cx="40%" cy="24%" r="78%">
+          <stop offset="0" stopColor="#fffaf0" />
+          <stop offset=".48" stopColor="#f5d4a0" />
+          <stop offset=".82" stopColor="#d8a263" />
+          <stop offset="1" stopColor="#ad7439" />
         </radialGradient>
-        <linearGradient id="sk-coat" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2e4b85" />
-          <stop offset=".52" stopColor="#14254a" />
-          <stop offset="1" stopColor="#081126" />
+        <radialGradient id="sk-head-sheen" cx="35%" cy="18%" r="48%">
+          <stop offset="0" stopColor="#ffffff" stopOpacity=".46" />
+          <stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id="sk-ear-inner" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff6ea" />
+          <stop offset="1" stopColor="#e7b6a4" />
+        </linearGradient>
+        <linearGradient id="sk-coat" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#2f4d86" />
+          <stop offset=".42" stopColor="#132347" />
+          <stop offset=".82" stopColor="#091328" />
+          <stop offset="1" stopColor="#050b18" />
+        </linearGradient>
+        <linearGradient id="sk-lapel" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#203866" />
+          <stop offset="1" stopColor="#0b162e" />
         </linearGradient>
         <linearGradient id="sk-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#fff5d1" />
-          <stop offset=".52" stopColor="#e3c567" />
-          <stop offset="1" stopColor="#ad812c" />
+          <stop offset="0" stopColor="#fff9df" />
+          <stop offset=".4" stopColor="#f0d57d" />
+          <stop offset=".75" stopColor="#cf9f42" />
+          <stop offset="1" stopColor="#94681c" />
+        </linearGradient>
+        <linearGradient id="sk-gold-soft" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stopColor="#fff7d6" />
+          <stop offset="1" stopColor="#d4ab4e" />
         </linearGradient>
         <linearGradient id="sk-tail" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#f3cd95" />
-          <stop offset="1" stopColor="#b57b3e" />
+          <stop offset="0" stopColor="#f6d59e" />
+          <stop offset=".68" stopColor="#d19857" />
+          <stop offset="1" stopColor="#9c642b" />
+        </linearGradient>
+        <radialGradient id="sk-eye" cx="38%" cy="32%" r="72%">
+          <stop offset="0" stopColor="#253659" />
+          <stop offset=".5" stopColor="#0d1527" />
+          <stop offset="1" stopColor="#050912" />
+        </radialGradient>
+        <linearGradient id="sk-orbit" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e3c567" stopOpacity=".5" />
+          <stop offset=".5" stopColor="#2dd4ff" stopOpacity=".3" />
+          <stop offset="1" stopColor="#e3c567" stopOpacity="0" />
         </linearGradient>
       </defs>
 
-      {/* Soft ambient sky halo */}
-      <circle cx="150" cy="202" r="136" fill="url(#sk-aura)" />
+      {/* Ambient luminous halo */}
+      <circle cx="150" cy="198" r="142" fill="url(#sk-aura)" />
 
-      {/* Plush curved tail seamlessly anchored behind the coat */}
+      {/* Precision chronometer orbital rings */}
+      <g opacity=".72">
+        <circle cx="150" cy="186" r="118" fill="none" stroke="url(#sk-orbit)" strokeWidth="1" strokeDasharray="10 8" />
+        <path d="M56 130 A110 110 0 0 1 244 130" fill="none" stroke="#e3c567" strokeOpacity=".24" strokeWidth="1" />
+        <path d="M72 260 A106 106 0 0 0 228 260" fill="none" stroke="#2dd4ff" strokeOpacity=".2" strokeWidth="1" />
+        <circle cx="56" cy="130" r="2.2" fill="#e3c567" fillOpacity=".7" />
+        <circle cx="244" cy="130" r="2.2" fill="#2dd4ff" fillOpacity=".7" />
+      </g>
+
+      {/* Plush curved tail with cream tip anchored cleanly behind the coat */}
       <path
-        d="M156 266 C204 268, 232 234, 222 198 C218 180, 200 184, 200 202 C200 226, 186 254, 156 258 Z"
+        d="M156 266 C206 270, 236 234, 224 196 C219 177, 199 182, 200 202 C200 228, 186 254, 156 258 Z"
         fill="url(#sk-tail)"
-        stroke="rgba(255, 243, 201, 0.35)"
+        stroke="rgba(255, 245, 210, 0.42)"
         strokeWidth="1.2"
         strokeLinejoin="round"
       />
-      <path d="M221 198 C219 185, 207 182, 201 190 C205 198, 213 201, 221 198 Z" fill="#fffdf8" />
+      <path d="M223 196 C221 182, 207 179, 200 188 C205 198, 214 201, 223 196 Z" fill="#fffdf6" />
+      <path d="M180 256 C202 246, 215 224, 214 204" fill="none" stroke="#fff7df" strokeOpacity=".28" strokeWidth="2" strokeLinecap="round" />
 
-      {/* Flowing champagne-gold silk scarf ribbons */}
-      <path
-        d="M124 156 C86 164, 58 196, 48 232 C68 227, 90 210, 118 178 Z"
-        fill="url(#sk-gold)"
-        stroke="rgba(255, 255, 255, 0.44)"
-        strokeWidth="1.1"
-      />
-      <path d="M114 166 C90 178, 68 202, 59 220" fill="none" stroke="#fff9e2" strokeOpacity=".65" strokeWidth="1.4" strokeLinecap="round" />
-      <path
-        d="M176 156 C214 164, 242 196, 252 232 C232 227, 210 210, 182 178 Z"
-        fill="url(#sk-gold)"
-        stroke="rgba(255, 255, 255, 0.44)"
-        strokeWidth="1.1"
-      />
-      <path d="M186 166 C210 178, 232 202, 241 220" fill="none" stroke="#fff9e2" strokeOpacity=".65" strokeWidth="1.4" strokeLinecap="round" />
-
-      {/* Hind legs & soft rounded paws permanently locked into coat hem */}
-      <path
-        d="M126 254 C122 278, 122 298, 128 308 C133 313, 142 312, 144 303 C146 292, 145 274, 143 254 Z"
-        fill="url(#sk-head)"
-        stroke="#162547"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      <path d="M132 308 V302 M138 308 V302" stroke="rgba(22,37,71,0.34)" strokeWidth="1.2" strokeLinecap="round" />
-      <path
-        d="M157 254 C155 274, 154 292, 156 303 C158 312, 167 313, 172 308 C178 298, 178 278, 174 254 Z"
-        fill="url(#sk-head)"
-        stroke="#162547"
-        strokeWidth="1.2"
-        strokeLinejoin="round"
-      />
-      <path d="M162 308 V302 M168 308 V302" stroke="rgba(22,37,71,0.34)" strokeWidth="1.2" strokeLinecap="round" />
-
-      {/* Tailored midnight-navy coat body */}
-      <path
-        d="M150 144 C178 144, 192 174, 186 226 C182 264, 168 282, 150 282 C132 282, 118 264, 114 226 C108 174, 122 144, 150 144 Z"
-        fill="url(#sk-coat)"
-        stroke="rgba(165, 228, 255, 0.38)"
-        strokeWidth="1.5"
-      />
-      {/* Tailored coat seams & champagne hem piping */}
-      <path d="M124 166 Q128 216 132 268 M176 166 Q172 216 168 268" fill="none" stroke="rgba(255,255,255,0.1)" strokeWidth="1.2" strokeLinecap="round" />
-      <path d="M120 262 Q150 270 180 262" fill="none" stroke="rgba(227, 197, 103, 0.34)" strokeWidth="1.4" strokeLinecap="round" />
-
-      {/* Attached coat sleeves & front paws */}
-      <path d="M116 166 C104 186, 106 208, 118 218 C124 222, 130 214, 126 204 C122 194, 120 182, 122 172 Z" fill="url(#sk-coat)" stroke="rgba(165, 228, 255, 0.3)" strokeWidth="1.2" />
-      <circle cx="121" cy="214" r="7.5" fill="url(#sk-head)" stroke="#162547" strokeWidth="1.1" />
-      <path d="M184 166 C196 186, 194 208, 182 218 C176 222, 170 214, 174 204 C178 194, 180 182, 178 172 Z" fill="url(#sk-coat)" stroke="rgba(165, 228, 255, 0.3)" strokeWidth="1.2" />
-      <circle cx="179" cy="214" r="7.5" fill="url(#sk-head)" stroke="#162547" strokeWidth="1.1" />
-
-      {/* Champagne-gold collar + jewel clasp */}
-      <path d="M118 154 Q150 174 182 154" fill="none" stroke="url(#sk-gold)" strokeWidth="6.2" strokeLinecap="round" />
-      <path d="M122 153 Q150 171 178 153" fill="none" stroke="#fff9e2" strokeOpacity=".55" strokeWidth="1.2" strokeLinecap="round" />
-      <circle cx="150" cy="166" r="4" fill="#0d1a36" stroke="url(#sk-gold)" strokeWidth="1.7" />
-      <circle cx="150" cy="166" r="1.6" fill="#7be3ff" />
-
-      {/* Balanced, crisp AM embroidery on the navy chest */}
+      {/* Dual-layer flowing champagne-gold silk scarf ribbons */}
       <g>
         <path
-          d="M132 220 L141 186 L149.5 216"
+          d="M124 156 C82 164, 54 198, 44 236 C66 230, 90 212, 118 178 Z"
+          fill="url(#sk-gold)"
+          stroke="rgba(255, 255, 255, 0.5)"
+          strokeWidth="1.1"
+        />
+        <path d="M114 166 C88 180, 66 204, 55 224" fill="none" stroke="#fffdf0" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M44 236 L40 242 M49 233 L46 240 M55 230 L53 237" stroke="url(#sk-gold-soft)" strokeWidth="1.3" strokeLinecap="round" />
+
+        <path
+          d="M176 156 C218 164, 246 198, 256 236 C234 230, 210 212, 182 178 Z"
+          fill="url(#sk-gold)"
+          stroke="rgba(255, 255, 255, 0.5)"
+          strokeWidth="1.1"
+        />
+        <path d="M186 166 C212 180, 234 204, 245 224" fill="none" stroke="#fffdf0" strokeOpacity=".72" strokeWidth="1.6" strokeLinecap="round" />
+        <path d="M256 236 L260 242 M251 233 L254 240 M245 230 L247 237" stroke="url(#sk-gold-soft)" strokeWidth="1.3" strokeLinecap="round" />
+      </g>
+
+      {/* Tailored hind legs & soft rounded paws permanently locked into coat hem */}
+      <path
+        d="M126 254 C122 278, 122 299, 128 309 C133 314, 142 313, 144 304 C146 292, 145 274, 143 254 Z"
+        fill="url(#sk-head)"
+        stroke="#162547"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path d="M132 309 V303 M138 309 V303" stroke="rgba(22,37,71,0.34)" strokeWidth="1.2" strokeLinecap="round" />
+      <path
+        d="M157 254 C155 274, 154 292, 156 304 C158 313, 167 314, 172 309 C178 299, 178 278, 174 254 Z"
+        fill="url(#sk-head)"
+        stroke="#162547"
+        strokeWidth="1.2"
+        strokeLinejoin="round"
+      />
+      <path d="M162 309 V303 M168 309 V303" stroke="rgba(22,37,71,0.34)" strokeWidth="1.2" strokeLinecap="round" />
+
+      {/* Bespoke midnight-navy double-breasted coat body */}
+      <path
+        d="M150 144 C180 144, 194 174, 188 228 C184 266, 170 284, 150 284 C130 284, 116 266, 112 228 C106 174, 120 144, 150 144 Z"
+        fill="url(#sk-coat)"
+        stroke="rgba(165, 228, 255, 0.45)"
+        strokeWidth="1.4"
+      />
+      {/* Specular shoulder rim lights */}
+      <path d="M122 156 Q116 178 115 206" fill="none" stroke="#9be8ff" strokeOpacity=".34" strokeWidth="1.6" strokeLinecap="round" />
+      <path d="M178 156 Q184 178 185 206" fill="none" stroke="#f7e7a6" strokeOpacity=".32" strokeWidth="1.6" strokeLinecap="round" />
+
+      {/* Tailored satin notch lapels */}
+      <path d="M132 156 L149 180 L138 190 L125 166 Z" fill="url(#sk-lapel)" stroke="rgba(227, 197, 103, 0.36)" strokeWidth="1" strokeLinejoin="round" />
+      <path d="M168 156 L151 180 L162 190 L175 166 Z" fill="url(#sk-lapel)" stroke="rgba(227, 197, 103, 0.36)" strokeWidth="1" strokeLinejoin="round" />
+
+      {/* Crisp champagne pocket square hint */}
+      <path d="M165 202 L173 197 L176 203 Z" fill="url(#sk-gold-soft)" opacity=".9" />
+      <line x1="164" y1="203" x2="177" y2="203" stroke="rgba(227, 197, 103, 0.55)" strokeWidth="1.1" strokeLinecap="round" />
+
+      {/* Double-breasted gold crest buttons */}
+      <circle cx="139" cy="236" r="2.7" fill="url(#sk-gold)" />
+      <circle cx="161" cy="236" r="2.7" fill="url(#sk-gold)" />
+      <circle cx="140" cy="252" r="2.7" fill="url(#sk-gold)" />
+      <circle cx="160" cy="252" r="2.7" fill="url(#sk-gold)" />
+
+      {/* Tailored seam & champagne-gold hem piping */}
+      <path d="M120 264 Q150 272 180 264" fill="none" stroke="url(#sk-gold)" strokeOpacity=".42" strokeWidth="1.6" strokeLinecap="round" />
+
+      {/* Attached coat sleeves & soft front paws */}
+      <path d="M115 166 C103 188, 105 210, 118 220 C124 224, 130 216, 126 205 C122 194, 120 182, 122 172 Z" fill="url(#sk-coat)" stroke="rgba(165, 228, 255, 0.36)" strokeWidth="1.2" />
+      <circle cx="121" cy="215" r="7.8" fill="url(#sk-head)" stroke="#162547" strokeWidth="1.1" />
+      <path d="M185 166 C197 188, 195 210, 182 220 C176 224, 170 216, 174 205 C178 194, 180 182, 178 172 Z" fill="url(#sk-coat)" stroke="rgba(165, 228, 255, 0.36)" strokeWidth="1.2" />
+      <circle cx="179" cy="215" r="7.8" fill="url(#sk-head)" stroke="#162547" strokeWidth="1.1" />
+
+      {/* Champagne-gold silk collar + diamond-sapphire clasp */}
+      <path d="M116 154 Q150 175 184 154" fill="none" stroke="url(#sk-gold)" strokeWidth="6.8" strokeLinecap="round" />
+      <path d="M120 152.5 Q150 172 180 152.5" fill="none" stroke="#fffdf0" strokeOpacity=".65" strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="150" cy="166.5" r="5" fill="#0b1833" stroke="url(#sk-gold)" strokeWidth="1.9" />
+      <circle cx="150" cy="166.5" r="2.1" fill="#7be3ff" />
+      <circle cx="149.1" cy="165.5" r=".8" fill="#ffffff" />
+
+      {/* Signature CE (Caveat Emptor) precision embroidered crest */}
+      <g>
+        <path
+          d="M147 195 H139 L134.5 200 V214 L139 219 H147"
           fill="none"
           stroke="#fffdf7"
-          strokeWidth="3.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          strokeWidth="3.2"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
         />
-        <line x1="135.5" y1="207" x2="146" y2="207" stroke="#7be3ff" strokeWidth="2.6" strokeLinecap="round" />
         <path
-          d="M150.5 216 L155.5 186 L161.5 203 L167.5 186 L171.5 220"
+          d="M153 195 H165.5 M153 207 H163 M153 219 H165.5 M153 195 V219"
           fill="none"
           stroke="url(#sk-gold)"
-          strokeWidth="3.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
+          strokeWidth="3.1"
+          strokeLinecap="square"
+          strokeLinejoin="miter"
         />
       </g>
 
-      {/* Soft, gently rounded cat ears */}
-      <path d="M108 106 C100 76, 102 58, 110 56 C118 54, 130 68, 140 82 Z" fill="url(#sk-head)" stroke="rgba(255, 243, 201, 0.45)" strokeWidth="1.2" />
-      <path d="M192 106 C200 76, 198 58, 190 56 C182 54, 170 68, 160 82 Z" fill="url(#sk-head)" stroke="rgba(255, 243, 201, 0.45)" strokeWidth="1.2" />
-      <path d="M112 96 C108 76, 109 66, 114 65 C119 64, 126 73, 132 82 Z" fill="#fff6e3" opacity=".9" />
-      <path d="M188 96 C192 76, 191 66, 186 65 C181 64, 174 73, 168 82 Z" fill="#fff6e3" opacity=".9" />
+      {/* Sculpted cat ears with velvety inner-ear gradient */}
+      <path d="M106 108 C98 75, 101 55, 110 53 C119 51, 132 66, 142 82 Z" fill="url(#sk-head)" stroke="rgba(255, 245, 210, 0.52)" strokeWidth="1.25" />
+      <path d="M194 108 C202 75, 199 55, 190 53 C181 51, 168 66, 158 82 Z" fill="url(#sk-head)" stroke="rgba(255, 245, 210, 0.52)" strokeWidth="1.25" />
+      <path d="M111 97 C107 75, 109 64, 114 63 C119 62, 127 72, 134 82 Z" fill="url(#sk-ear-inner)" opacity=".92" />
+      <path d="M189 97 C193 75, 191 64, 186 63 C181 62, 173 72, 166 82 Z" fill="url(#sk-ear-inner)" opacity=".92" />
 
-      {/* Warm cream rounded cat head */}
+      {/* Warm cream sculpted cat head + soft studio top-light sheen */}
       <path
-        d="M150 76 C182 76, 200 94, 196 120 C192 142, 172 154, 150 154 C128 154, 108 142, 104 120 C100 94, 118 76, 150 76 Z"
+        d="M150 75 C183 75, 202 93, 198 120 C193 143, 173 155, 150 155 C127 155, 107 143, 102 120 C98 93, 117 75, 150 75 Z"
         fill="url(#sk-head)"
-        stroke="rgba(255, 243, 201, 0.48)"
+        stroke="rgba(255, 245, 210, 0.58)"
         strokeWidth="1.4"
       />
+      <ellipse cx="144" cy="96" rx="34" ry="18" fill="url(#sk-head-sheen)" />
+
+      {/* Subtle forehead editorial stripe hints */}
+      <path d="M150 82 V90 M142 84 L144 90 M158 84 L156 90" stroke="rgba(173, 116, 57, 0.28)" strokeWidth="2" strokeLinecap="round" />
 
       {/* Soft ivory muzzle cushion */}
-      <ellipse cx="150" cy="130" rx="22" ry="13" fill="#fffaf0" fillOpacity=".82" />
+      <ellipse cx="150" cy="131" rx="23" ry="13.5" fill="#fffcf3" fillOpacity=".86" />
 
-      {/* Subtle warm cheek glow */}
-      <ellipse cx="117" cy="126" rx="7" ry="4" fill="#e89b8e" fillOpacity=".24" />
-      <ellipse cx="183" cy="126" rx="7" ry="4" fill="#e89b8e" fillOpacity=".24" />
+      {/* Delicate warm cheek glow */}
+      <ellipse cx="116" cy="126" rx="7.5" ry="4.2" fill="#e89485" fillOpacity=".24" />
+      <ellipse cx="184" cy="126" rx="7.5" ry="4.2" fill="#e89485" fillOpacity=".24" />
 
-      {/* Serene, warm dark-espresso eyes with crisp pearl + cyan glints */}
-      <circle cx="131" cy="113" r="6.6" fill="#10182b" />
-      <circle cx="169" cy="113" r="6.6" fill="#10182b" />
-      <circle cx="128.8" cy="110" r="2.3" fill="#ffffff" />
-      <circle cx="166.8" cy="110" r="2.3" fill="#ffffff" />
-      <circle cx="133.2" cy="116" r="1.3" fill="#7be3ff" />
-      <circle cx="171.2" cy="116" r="1.3" fill="#7be3ff" />
+      {/* Confident, refined brow lines */}
+      <path d="M123 103 Q131 99 138 103" fill="none" stroke="rgba(22, 37, 71, 0.28)" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M162 103 Q169 99 177 103" fill="none" stroke="rgba(22, 37, 71, 0.28)" strokeWidth="1.5" strokeLinecap="round" />
 
-      {/* Delicate obsidian-navy nose & calm wholesome smile */}
+      {/* Serene jewel-like eyes with amber lower crescent & pearl/cyan catchlights */}
+      <circle cx="131" cy="113" r="7.2" fill="url(#sk-eye)" />
+      <circle cx="169" cy="113" r="7.2" fill="url(#sk-eye)" />
+      <path d="M126 116.5 A6 6 0 0 0 136 116.5" fill="none" stroke="#e3c567" strokeOpacity=".42" strokeWidth="1.3" strokeLinecap="round" />
+      <path d="M164 116.5 A6 6 0 0 0 174 116.5" fill="none" stroke="#e3c567" strokeOpacity=".42" strokeWidth="1.3" strokeLinecap="round" />
+      <circle cx="128.6" cy="109.8" r="2.5" fill="#ffffff" />
+      <circle cx="166.6" cy="109.8" r="2.5" fill="#ffffff" />
+      <circle cx="133.4" cy="115.6" r="1.35" fill="#7be3ff" />
+      <circle cx="171.4" cy="115.6" r="1.35" fill="#7be3ff" />
+
+      {/* Delicate obsidian-navy nose & calm smile */}
       <path d="M146 123 Q150 120 154 123 L150 128 Z" fill="#17274a" />
-      <path d="M142 131 Q146 135 150 130 Q154 135 158 131" fill="none" stroke="#17274a" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M142 131.5 Q146 135.5 150 130 Q154 135.5 158 131.5" fill="none" stroke="#17274a" strokeWidth="1.85" strokeLinecap="round" strokeLinejoin="round" />
 
-      {/* Minimalist soft whiskers */}
-      <path d="M112 122 L94 119 M112 129 L94 131" stroke="rgba(22, 37, 71, 0.3)" strokeWidth="1.4" strokeLinecap="round" />
-      <path d="M188 122 L206 119 M188 129 L206 131" stroke="rgba(22, 37, 71, 0.3)" strokeWidth="1.4" strokeLinecap="round" />
+      {/* Crisp minimalist whiskers */}
+      <path d="M111 122 L92 118.5 M111 129 L92 131.5" stroke="rgba(22, 37, 71, 0.34)" strokeWidth="1.45" strokeLinecap="round" />
+      <path d="M189 122 L208 118.5 M189 129 L208 131.5" stroke="rgba(22, 37, 71, 0.34)" strokeWidth="1.45" strokeLinecap="round" />
     </svg>
   );
 }
