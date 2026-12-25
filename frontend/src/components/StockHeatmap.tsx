@@ -162,7 +162,7 @@ export const StockHeatmap = memo(function StockHeatmap({
     const update = () => {
       const w = Math.max(280, Math.round(el.clientWidth));
       const vh = typeof window !== "undefined" ? window.innerHeight : 900;
-      const h = w < 520 ? 580 : w < 900 ? 680 : Math.max(540, Math.round(vh - 250));
+      const h = w < 520 ? 520 : w < 900 ? 640 : Math.max(540, Math.round(vh - 250));
       setStageSize((prev) => (prev.width === w && prev.height === h ? prev : { width: w, height: h }));
     };
     update();
