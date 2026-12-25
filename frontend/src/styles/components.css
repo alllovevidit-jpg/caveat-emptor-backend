@@ -4027,17 +4027,18 @@
 .hm-stage {
   position: relative;
   width: 100%;
-  border-radius: var(--radius-md);
-  background: var(--bg-2, #070b12);
-  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg, 14px);
+  background: #060a11;
+  border: 1px solid rgba(212, 175, 106, 0.2);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.04);
   overflow: hidden;
 }
 
 .hm-sec-box {
   position: absolute;
   box-sizing: border-box;
-  border: 1px solid var(--border-strong);
-  background: var(--surface);
+  border: 1px solid rgba(7, 11, 18, 0.9);
+  background: #0a1019;
   overflow: hidden;
 }
 
@@ -4046,24 +4047,28 @@
   top: 0;
   left: 0;
   right: 0;
-  height: 24px;
+  height: 22px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
-  padding: 0 7px;
+  padding: 0 8px;
   border: 0;
-  border-bottom: 1px solid var(--border);
-  background: var(--surface-2);
-  color: var(--text-strong);
-  font-size: 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(13, 21, 33, 0.96);
+  color: #cbd5e1;
+  font-size: 10.5px;
   font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   text-align: left;
   cursor: pointer;
+  transition: color 140ms ease, background-color 140ms ease;
 }
 
 .hm-sec-head-link:hover {
-  color: var(--accent);
+  color: #f3d9a4;
+  background: rgba(212, 175, 106, 0.1);
 }
 
 .hm-sec-title {
@@ -4075,9 +4080,11 @@
 .hm-sec-meta {
   flex-shrink: 0;
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 10px;
   font-weight: 500;
-  color: var(--text-soft);
+  letter-spacing: 0;
+  text-transform: none;
+  color: #94a3b8;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
@@ -4085,24 +4092,23 @@
   position: absolute;
   box-sizing: border-box;
   container-type: size;
-  padding: 3px 4px;
-  border-radius: 3px;
-  border: 1.5px solid #070b12;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  padding: 3px 5px;
+  border-radius: 2px;
+  border: 1px solid rgba(6, 10, 17, 0.85);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 1px;
   text-align: center;
   overflow: hidden;
   cursor: pointer;
   transition:
-    background-color 450ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 320ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 140ms cubic-bezier(0.16, 1, 0.3, 1),
     border-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
-    filter 140ms cubic-bezier(0.16, 1, 0.3, 1);
+    box-shadow 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @container (max-width: 48px) {
@@ -4132,68 +4138,58 @@
 }
 
 .hm-tile:hover {
-  filter: brightness(1.12);
-  border-color: rgba(255, 255, 255, 0.88);
-  transform: scale(1.035);
-  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6);
+  filter: brightness(1.18) saturate(1.08);
+  border-color: rgba(243, 217, 164, 0.85);
+  box-shadow: inset 0 0 0 1px rgba(243, 217, 164, 0.45), 0 6px 20px rgba(0, 0, 0, 0.55);
   z-index: 12;
 }
 
 .hm-tile:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #f3d9a4;
   outline-offset: -2px;
-  z-index: 3;
+  z-index: 12;
 }
 
 .hm-tile-active {
-  outline: 2px solid var(--accent);
+  outline: 2px solid #f3d9a4;
   outline-offset: -2px;
-  z-index: 2;
+  z-index: 6;
 }
 
 .hm-tile-sym {
   font-size: 12px;
   font-weight: 700;
-  line-height: 1.1;
+  letter-spacing: 0.015em;
+  line-height: 1.12;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   max-width: 100%;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .hm-tile-pct {
   font-family: var(--mono);
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
-  line-height: 1.1;
+  line-height: 1.12;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   font-variant-numeric: tabular-nums lining-nums;
+  opacity: 0.95;
 }
 
 .hm-tile-badge {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  background: rgba(7, 11, 18, 0.24);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  margin-bottom: 1px;
+  display: none;
 }
 
 .hm-tile-px {
   font-family: var(--mono);
-  font-size: 12px;
-  opacity: 0.85;
-  line-height: 1.1;
+  font-size: 10.5px;
+  opacity: 0.78;
+  line-height: 1.12;
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4203,13 +4199,13 @@
 
 .hm-tooltip {
   position: absolute;
-  width: 260px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
-  z-index: 10;
+  width: 272px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(10, 16, 26, 0.97);
+  border: 1px solid rgba(212, 175, 106, 0.38);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(255, 255, 255, 0.04);
+  z-index: 30;
   pointer-events: none;
   font-size: 12px;
 }
