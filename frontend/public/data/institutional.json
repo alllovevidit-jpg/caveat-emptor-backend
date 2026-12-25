@@ -1,9 +1,268 @@
 {
-  "available": false,
+  "available": true,
   "stale": false,
-  "asOf": null,
-  "updatedAt": null,
+  "asOf": "24-Dec-2026",
+  "updatedAt": "2026-12-25T19:21:04.396698+00:00",
   "source": "NSE India",
-  "fiiDii": [],
-  "largeDeals": []
+  "fiiDii": [
+    {
+      "category": "DII",
+      "date": "24-Dec-2026",
+      "buyValue": 14492.91,
+      "sellValue": 12281.71,
+      "netValue": 2211.2
+    },
+    {
+      "category": "FII/FPI",
+      "date": "24-Dec-2026",
+      "buyValue": 7177.25,
+      "sellValue": 9032.4,
+      "netValue": -1855.15
+    }
+  ],
+  "largeDeals": [
+    {
+      "type": "BULK",
+      "symbol": "AFIL",
+      "client": "STELLANT SECURITIES (INDIA) LIMITED",
+      "side": "BUY",
+      "qty": 3487671.0,
+      "price": 7.34,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "AIRPRO",
+      "client": "KAMLADEVI N GANNA",
+      "side": "BUY",
+      "qty": 123600.0,
+      "price": 57.86,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "GOLDMINE STOCKS PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 79879.0,
+      "price": 888.86,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "DIPAN MEHTA COMMODITIES PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 128682.0,
+      "price": 886.98,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "ELIXIR WEALTH MANAGEMENT PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 82453.0,
+      "price": 916.43,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "SIXTH SENSE SECURITIES PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 203000.0,
+      "price": 853.7,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 249070.0,
+      "price": 929.14,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "RAMESHCHANDRA VINAYCHAND SHAH",
+      "side": "BUY",
+      "qty": 117000.0,
+      "price": 850.15,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "ARHAM SHARE PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 90754.0,
+      "price": 891.34,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 95425.0,
+      "price": 922.65,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "MADHUSILICA PVT.LTD.",
+      "side": "BUY",
+      "qty": 177000.0,
+      "price": 850.84,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "PURE BROKING PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 78690.0,
+      "price": 883.17,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "GRT STRATEGIC VENTURES LLP",
+      "side": "BUY",
+      "qty": 81898.0,
+      "price": 912.32,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "IRAGE BROKING SERVICES LLP",
+      "side": "BUY",
+      "qty": 69955.0,
+      "price": 927.61,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APPLCONTNR",
+      "client": "PLUTUS WEALTH MANAGEMENT LLP",
+      "side": "BUY",
+      "qty": 184426.0,
+      "price": 911.79,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "DIVISLAB",
+      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "side": "BUY",
+      "qty": 68025.0,
+      "price": 12888.0,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "DMART",
+      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "side": "BUY",
+      "qty": 91382.0,
+      "price": 3414.0,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "M&MFIN",
+      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "side": "BUY",
+      "qty": 1273502.0,
+      "price": 254.05,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "RELIANCE",
+      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "side": "BUY",
+      "qty": 337692.0,
+      "price": 1225.2,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "TITAN",
+      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "side": "BUY",
+      "qty": 108905.0,
+      "price": 4802.9,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "ZOTA",
+      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "side": "BUY",
+      "qty": 489571.0,
+      "price": 1371.6,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "DIVISLAB",
+      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "side": "SELL",
+      "qty": 68025.0,
+      "price": 12888.0,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "DMART",
+      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "side": "SELL",
+      "qty": 91382.0,
+      "price": 3414.0,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "M&MFIN",
+      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "side": "SELL",
+      "qty": 1273502.0,
+      "price": 254.05,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "RELIANCE",
+      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "side": "SELL",
+      "qty": 337692.0,
+      "price": 1225.2,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "TITAN",
+      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "side": "SELL",
+      "qty": 108905.0,
+      "price": 4802.9,
+      "date": "24-Dec-2026"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "ZOTA",
+      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "side": "SELL",
+      "qty": 489571.0,
+      "price": 1371.6,
+      "date": "24-Dec-2026"
+    }
+  ]
 }
