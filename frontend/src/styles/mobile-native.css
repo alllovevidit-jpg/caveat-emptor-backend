@@ -304,10 +304,10 @@
     will-change: transform, opacity !important;
   }
 
-  .ld-scard-1 { top: 68px !important; z-index: 1 !important; background: linear-gradient(160deg, #101c30 0%, #0a101b 100%) !important; }
-  .ld-scard-2 { top: 82px !important; z-index: 2 !important; background: linear-gradient(160deg, #112233 0%, #0a111c 100%) !important; }
-  .ld-scard-3 { top: 96px !important; z-index: 3 !important; background: linear-gradient(160deg, #1a1a2a 0%, #0b1019 100%) !important; }
-  .ld-scard-4 { top: 110px !important; z-index: 4 !important; background: linear-gradient(160deg, #0f2424 0%, #091017 100%) !important; }
+  .ld-scard-1 { top: 64px !important; z-index: 1 !important; background: #0f1b2e !important; }
+  .ld-scard-2 { top: 78px !important; z-index: 2 !important; background: #102033 !important; }
+  .ld-scard-3 { top: 92px !important; z-index: 3 !important; background: #181a2c !important; }
+  .ld-scard-4 { top: 106px !important; z-index: 4 !important; background: #0d2122 !important; }
 
   .ld-scard-top {
     display: flex !important;

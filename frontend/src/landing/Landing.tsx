@@ -585,13 +585,13 @@ function Landing() {
           );
         }
 
-        // 4. Sticky stacked wallet cards scale down softly into depth as each next card glides over them
+        // 4. Sticky stacked wallet cards stay 100% solid opaque — dim via brightness + scale (no translucent bleed-through)
         const stackCards = all(".ld-scard");
         stackCards.forEach((card, i) => {
           if (i < stackCards.length - 1) {
             gsap.to(card, {
-              scale: 0.92 - (stackCards.length - 2 - i) * 0.015,
-              opacity: 0.62,
+              scale: 0.93 - (stackCards.length - 2 - i) * 0.016,
+              filter: "brightness(0.62)",
               ease: "none",
               scrollTrigger: {
                 trigger: stackCards[i + 1],
