@@ -199,7 +199,7 @@
 .ld-fine { font-size: 12px; line-height: 1.6; color: var(--ld-muted); max-width: 780px; }
 
 /* ---------- Hero: tiles -> phone -> dive ---------- */
-.ld-hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; contain: layout style; --ax: 73%; --ay: 53%; --u: min(1vw, 1.55vh); --xs: 0.55; --ys: 0.56; --ts: 0.8; }
+.ld-hero { position: relative; height: 100svh; min-height: 560px; overflow: hidden; isolation: isolate; contain: layout style; --ax: 73%; --ay: 54%; --u: min(1vw, 1.55vh); --xs: 0.72; --ys: 0.70; --ts: 0.78; }
 .ld-sky { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
 .ld-sky-base { position: absolute; inset: 0; background: radial-gradient(60% 55% at 68% 42%, rgba(45, 212, 255, 0.2), transparent 70%), radial-gradient(45% 50% at 12% 82%, rgba(124, 92, 255, 0.22), transparent 70%), linear-gradient(180deg, #050912 0%, #0a1628 55%, #0e2238 100%); }
 .ld-haze { position: absolute; inset: 0; opacity: 0; background: radial-gradient(90% 60% at 50% 100%, rgba(150, 225, 255, 0.5), transparent 70%), radial-gradient(60% 40% at 50% 0%, rgba(124, 92, 255, 0.28), transparent 70%); }
@@ -297,40 +297,72 @@
 .ld-actor { --ah: 66vh; position: absolute; z-index: 3; left: calc(var(--ax) - var(--ah) * 0.3488); top: calc(var(--ay) - var(--ah) / 2); height: var(--ah); aspect-ratio: 300 / 430; will-change: transform; }
 .ld-cat-say {
   position: absolute;
-  top: 4%;
-  right: 82%;
-  z-index: 8;
-  width: clamp(190px, 18vw, 250px);
-  padding: 11px 14px;
-  border-radius: 16px 16px 4px 16px;
+  bottom: 92%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9;
+  width: max-content;
+  max-width: min(260px, 76vw);
+  padding: 7px 12px;
+  border-radius: 999px;
   background: linear-gradient(155deg, rgba(16, 25, 42, 0.96), rgba(9, 14, 24, 0.98));
-  border: 1px solid rgba(227, 197, 103, 0.48);
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
+  border: 1px solid rgba(227, 197, 103, 0.52);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   text-align: left;
   cursor: pointer;
   pointer-events: auto;
-  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.22s ease;
+  animation: ld-say-pop 0.36s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ld-cat-say::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 8px;
+  height: 8px;
+  background: #0b1220;
+  border-right: 1px solid rgba(227, 197, 103, 0.52);
+  border-bottom: 1px solid rgba(227, 197, 103, 0.52);
+  transform: translateX(-50%) rotate(45deg);
+}
+@keyframes ld-say-pop {
+  0% { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.92); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+@keyframes ld-caret-blink {
+  0%, 48% { opacity: 1; }
+  50%, 100% { opacity: 0; }
 }
 .ld-cat-say:hover {
-  transform: translateY(-2px) scale(1.02);
-  border-color: rgba(227, 197, 103, 0.85);
+  border-color: rgba(227, 197, 103, 0.9);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.58), 0 0 18px rgba(227, 197, 103, 0.18);
 }
 .ld-cat-say-text {
-  font-size: 12.5px;
-  font-weight: 500;
-  line-height: 1.4;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.25;
   color: var(--ld-ink);
+  white-space: nowrap;
+}
+.ld-cat-caret {
+  display: inline-block;
+  width: 1.5px;
+  height: 11px;
+  background: var(--ld-gold);
+  margin-left: 2px;
+  vertical-align: -1px;
+  animation: ld-caret-blink 0.9s steps(1) infinite;
 }
 .ld-cat-say-hint {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--ld-gold);
-  opacity: 0.88;
+  opacity: 0.9;
+  line-height: 1;
 }
 .ld-actor-pop, .ld-actor-in { width: 100%; height: 100%; }
 .ld-skydiver { display: block; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 28px 46px rgba(45, 212, 255, 0.24)) drop-shadow(0 8px 22px rgba(227, 197, 103, 0.12)); animation: ld-mascot-float 5.6s ease-in-out infinite; will-change: transform; }

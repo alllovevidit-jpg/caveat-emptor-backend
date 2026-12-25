@@ -1,34 +1,58 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 const QUIPS = [
-  "Relax, I can’t predict Nifty either. I just brought the receipts.",
-  "Your uncle’s WhatsApp tip isn’t a technical indicator.",
-  "Buying high, selling low? Cute hobby. Check RSI first.",
-  "Zero buy calls. Zero paid courses. Just uncomfortably honest data.",
-  "Yes, I wear a bespoke coat to track 500 stocks. Standards.",
-  "Paper-trading losses don’t hurt your wallet. Just your ego.",
+  "Can’t predict Nifty. Brought receipts.",
+  "WhatsApp tips aren’t indicators.",
+  "Try checking RSI before buying the top.",
+  "Zero buy calls. Zero paid courses.",
+  "Bespoke coat. 500 stocks. Standards.",
+  "Paper losses only hurt your ego.",
+  "Red candles? Relax. Breathe.",
+  "No hype. Just math and provenance.",
 ];
 
 export function CatDialogue() {
-  const [idx, setIdx] = useState(0);
+  const [idx, setIdx] = useState(() => Math.floor(Math.random() * QUIPS.length));
+  const [typed, setTyped] = useState(QUIPS[idx]);
+  const [popKey, setPopKey] = useState(0);
 
-  const next = (e: React.MouseEvent<HTMLButtonElement>) => {
+  // Subtle live typewriter reveal whenever the line changes
+  useEffect(() => {
+    const full = QUIPS[idx];
+    let i = 0;
+    setTyped("");
+    const timer = window.setInterval(() => {
+      i += 1;
+      setTyped(full.slice(0, i));
+      if (i >= full.length) window.clearInterval(timer);
+    }, 24);
+    return () => window.clearInterval(timer);
+  }, [idx, popKey]);
+
+  const nextRandom = (e: React.MouseEvent<HTMLButtonElement>) => {
     e.stopPropagation();
-    setIdx((i) => (i + 1) % QUIPS.length);
+    let pick = idx;
+    while (pick === idx && QUIPS.length > 1) {
+      pick = Math.floor(Math.random() * QUIPS.length);
+    }
+    setIdx(pick);
+    setPopKey((k) => k + 1);
   };
 
   return (
     <button
+      key={popKey}
       type="button"
       className="ld-cat-say"
-      onClick={next}
-      aria-label={`Cat says: ${QUIPS[idx]}. Tap for another line.`}
-      title="Tap for another quote"
+      onClick={nextRandom}
+      aria-label={`Cat says: ${QUIPS[idx]}. Tap for a random line.`}
+      title="Tap for a random quip"
     >
-      <span className="ld-cat-say-text">&ldquo;{QUIPS[idx]}&rdquo;</span>
-      <span className="ld-cat-say-hint">
-        {idx + 1}/{QUIPS.length} · tap
+      <span className="ld-cat-say-text">
+        {typed}
+        <i className="ld-cat-caret" aria-hidden="true" />
       </span>
+      <span className="ld-cat-say-hint" aria-hidden="true">↻</span>
     </button>
   );
 }
