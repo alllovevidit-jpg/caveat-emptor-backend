@@ -3170,3 +3170,137 @@
     max-width: 38%;
   }
 }
+
+/* =====================================================================
+   Native Phone-First Overrides (<= 767px ONLY — desktop untouched)
+   ===================================================================== */
+@media (max-width: 767px) {
+  /* 1. Tape row: stack swipeable indices + full-width status pill (no clipping) */
+  .t-tape-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 5px !important;
+    padding: 6px 10px 7px !important;
+    height: auto !important;
+  }
+
+  .t-tape-scroll {
+    width: 100% !important;
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    gap: 6px !important;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 1px;
+  }
+
+  .t-tape-scroll::-webkit-scrollbar {
+    display: none;
+  }
+
+  .t-tape-row > :not(.t-tape-scroll) {
+    align-self: flex-start;
+    max-width: 100%;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 2. Heatmap controls: compact 2-col grid so the treemap sits much higher */
+  .hm-controls-row {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+  }
+
+  .hm-controls-row .ui-seg {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+
+  .hm-controls-row .select-wrap {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 2px !important;
+    padding: 6px 9px !important;
+    border-radius: 10px !important;
+    min-width: 0 !important;
+  }
+
+  .hm-controls-row .select-wrap span {
+    font-size: 9.5px !important;
+    letter-spacing: 0.06em !important;
+    text-transform: uppercase !important;
+    opacity: 0.72;
+  }
+
+  .hm-controls-row .select-wrap select {
+    width: 100% !important;
+    font-size: 13px !important;
+    padding: 0 !important;
+    min-height: 22px !important;
+  }
+
+  /* 3. Segmented controls (Screener Table | Cards | Heatmap): never overflow */
+  .controls-right {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+
+  .controls-right .select-wrap {
+    width: 100% !important;
+    justify-content: space-between !important;
+  }
+
+  .seg,
+  .ui-seg {
+    display: grid !important;
+    grid-auto-flow: column !important;
+    grid-auto-columns: minmax(0, 1fr) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    box-sizing: border-box !important;
+  }
+
+  .seg button,
+  .ui-seg-btn {
+    min-width: 0 !important;
+    padding: 7px 6px !important;
+    font-size: 12px !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* 4. Tab strips (Top Movers / Screener): clean single horizontal swipe row */
+  .ui-tabs,
+  .tm-tabs {
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px !important;
+    padding-bottom: 2px;
+  }
+
+  .ui-tabs::-webkit-scrollbar,
+  .tm-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ui-tab {
+    flex-shrink: 0 !important;
+    white-space: nowrap !important;
+  }
+
+  /* 5. Markets index card footer: crisp uncrowded stack on narrow cards */
+  .mk-idx-foot {
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 3px !important;
+  }
+}
