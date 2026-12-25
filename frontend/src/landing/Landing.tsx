@@ -585,18 +585,18 @@ function Landing() {
           );
         }
 
-        // 4. Sticky stacked wallet cards stay 100% solid opaque — dim via brightness + scale (no translucent bleed-through)
+        // 4. Sticky stacked wallet cards stay crisp & readable — gentle depth dim only after next card climbs halfway over
         const stackCards = all(".ld-scard");
         stackCards.forEach((card, i) => {
           if (i < stackCards.length - 1) {
             gsap.to(card, {
-              scale: 0.93 - (stackCards.length - 2 - i) * 0.016,
-              filter: "brightness(0.62)",
+              scale: 0.95 - (stackCards.length - 2 - i) * 0.012,
+              filter: "brightness(0.84)",
               ease: "none",
               scrollTrigger: {
                 trigger: stackCards[i + 1],
-                start: "top 88%",
-                end: "top 24%",
+                start: "top 58%",
+                end: "top 18%",
                 scrub: 0.25,
               },
             });
