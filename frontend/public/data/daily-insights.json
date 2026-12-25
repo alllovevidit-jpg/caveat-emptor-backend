@@ -2,7 +2,7 @@
   "asOf": "2026-12-24",
   "asOfTimeIst": "15:30 IST",
   "source": "NSE end-of-day files",
-  "generatedAt": "2026-12-24T19:40:02.134Z",
+  "generatedAt": "2026-12-25T19:27:44.151Z",
   "indices": [
     {
       "key": "NIFTY50",
@@ -38,7 +38,7 @@
       "key": "INDIAVIX",
       "label": "India VIX",
       "close": 12.66,
-      "changePct": -3.21
+      "changePct": -3.14
     },
     {
       "key": "NIFTY500",

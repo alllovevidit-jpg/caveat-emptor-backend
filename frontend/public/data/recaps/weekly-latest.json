@@ -1,69 +1,73 @@
 {
   "periodStart": "2026-12-22",
-  "periodEnd": "2026-12-22",
-  "sessionsCovered": 1,
-  "generatedAt": "2026-12-23T11:39:52.777Z",
-  "avgAdvPct": 23.71,
-  "avgAdRatio": 0.31,
+  "periodEnd": "2026-12-24",
+  "sessionsCovered": 3,
+  "generatedAt": "2026-12-25T19:27:44.249Z",
+  "avgAdvPct": 35.73,
+  "avgAdRatio": 0.7,
   "latestBreadth": {
     "total": 502,
-    "adv": 119,
-    "dec": 380,
-    "unch": 3,
-    "adRatio": 0.31,
-    "advPct": 23.71,
-    "pctAboveSma20": 29.38,
-    "pctAboveSma50": 46.37,
-    "nearHigh52Count": 32,
-    "nearLow52Count": 74
+    "adv": 126,
+    "dec": 376,
+    "unch": 0,
+    "adRatio": 0.34,
+    "advPct": 25.1,
+    "pctAboveSma20": 26.16,
+    "pctAboveSma50": 41.94,
+    "nearHigh52Count": 34,
+    "nearLow52Count": 65
   },
   "topSectorsLatest": [
     {
-      "name": "Services",
-      "slug": "services",
-      "count": 14,
-      "avgChangePct": 1.19,
-      "advPct": 64.29
+      "name": "Chemicals",
+      "slug": "chemicals",
+      "count": 26,
+      "avgChangePct": 0.36,
+      "advPct": 30.77
     },
     {
-      "name": "Power",
-      "slug": "power",
-      "count": 19,
-      "avgChangePct": 0.66,
-      "advPct": 31.58
-    },
-    {
-      "name": "Healthcare",
-      "slug": "healthcare",
-      "count": 44,
-      "avgChangePct": 0.2,
-      "advPct": 45.45
-    }
-  ],
-  "bottomSectorsLatest": [
-    {
-      "name": "Textiles",
-      "slug": "textiles",
-      "count": 5,
-      "avgChangePct": -2.65,
-      "advPct": 0
+      "name": "Metals & Mining",
+      "slug": "metals-and-mining",
+      "count": 20,
+      "avgChangePct": 0.19,
+      "advPct": 35
     },
     {
       "name": "Media Entertainment & Publication",
       "slug": "media-entertainment-and-publication",
       "count": 4,
-      "avgChangePct": -2.25,
+      "avgChangePct": 0.08,
+      "advPct": 25
+    }
+  ],
+  "bottomSectorsLatest": [
+    {
+      "name": "Information Technology",
+      "slug": "information-technology",
+      "count": 25,
+      "avgChangePct": -2.24,
+      "advPct": 8
+    },
+    {
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": -1.98,
       "advPct": 0
     },
     {
-      "name": "Chemicals",
-      "slug": "chemicals",
-      "count": 26,
-      "avgChangePct": -2.04,
-      "advPct": 0
+      "name": "Consumer Services",
+      "slug": "consumer-services",
+      "count": 23,
+      "avgChangePct": -1.3,
+      "advPct": 13.04
     }
   ],
   "anomalies": [
+    "(2026-12-24) Broad selling pressure: A/D ratio 0.34 (25.1% advancing)",
+    "(2026-12-24) Sector rotation spread of 2.6% between Chemicals and Information Technology",
+    "(2026-12-24) 5+ NIFTY 500 stocks traded above 2.5× 20-day average volume",
+    "(2026-12-23) 5+ NIFTY 500 stocks traded above 2.5× 20-day average volume",
     "(2026-12-22) Broad selling pressure: A/D ratio 0.31 (23.71% advancing)",
     "(2026-12-22) Sector rotation spread of 3.84% between Services and Textiles",
     "(2026-12-22) 5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"

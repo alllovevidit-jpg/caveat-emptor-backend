@@ -8,7 +8,7 @@ Source: NSE end-of-day files · *Descriptive data only, not investment advice.*
 - **Fin Nifty**: 28,273.35 (-0.37%)
 - **Midcap Select**: 14,182.95 (-0.82%)
 - **Nifty IT**: 31,582.50 (-2.38%)
-- **India VIX**: 12.66 (-3.21%)
+- **India VIX**: 12.66 (-3.14%)
 - **Nifty 500**: 23,664.05 (-0.90%)
 
 ## Market Breadth (502 stocks)
