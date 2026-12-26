@@ -1,13 +1,25 @@
 /**
  * Small, harmless surprises for the curious. Nothing here collects or sends data.
- *  - a signed greeting in the browser console, and `caveat()` to print the founders' card
+ *  - a signed greeting in the browser console, and `caveat()` to open the Founders' Blueprint
  *  - the Konami code (up up down down left right left right B A) anywhere on the site
+ *  - 5 clicks on the brand logo anywhere on the site
+ *  - clicking either founder's crest through all 5 prompts
  *  - the tab title changes while you are away, and returns when you do
- *  - /humans.txt, and a note in the page source
  */
 export const FOUNDERS_LINE = "Vidit Pandey & Vedant Shekhar Tripathi";
 
-const KONAMI = ["ArrowUp", "ArrowUp", "ArrowDown", "ArrowDown", "ArrowLeft", "ArrowRight", "ArrowLeft", "ArrowRight", "b", "a"];
+const KONAMI = [
+  "ArrowUp",
+  "ArrowUp",
+  "ArrowDown",
+  "ArrowDown",
+  "ArrowLeft",
+  "ArrowRight",
+  "ArrowLeft",
+  "ArrowRight",
+  "b",
+  "a",
+];
 
 declare global {
   interface Window {
@@ -15,8 +27,8 @@ declare global {
   }
 }
 
-export function triggerFounderMode() {
-  window.dispatchEvent(new CustomEvent("cx:founder-mode"));
+export function triggerFounderMode(source = "V+V Seal") {
+  window.dispatchEvent(new CustomEvent("cx:founder-mode", { detail: { source } }));
 }
 
 export function installEasterEggs() {
@@ -33,9 +45,11 @@ export function installEasterEggs() {
       "font: 700 13px ui-monospace, monospace; color: #3ddc97",
       "font: 13px system-ui, sans-serif; color: #94a7ba"
     );
-  } catch { /* console unavailable */ }
+  } catch {
+    /* console unavailable */
+  }
   window.caveat = () => {
-    triggerFounderMode();
+    triggerFounderMode("Console caveat()");
     return [
       "",
       "   ╭──────────────────────────────────────╮",
@@ -60,7 +74,7 @@ export function installEasterEggs() {
       idx += 1;
       if (idx === KONAMI.length) {
         idx = 0;
-        triggerFounderMode();
+        triggerFounderMode("Konami Code");
       }
     } else {
       idx = k === KONAMI[0] ? 1 : 0;
@@ -75,10 +89,12 @@ export function installEasterEggs() {
     if (!target?.closest(".brand, .ld-brand")) return;
     brandClicks += 1;
     window.clearTimeout(brandTimer);
-    brandTimer = window.setTimeout(() => { brandClicks = 0; }, 1600);
+    brandTimer = window.setTimeout(() => {
+      brandClicks = 0;
+    }, 1600);
     if (brandClicks >= 5) {
       brandClicks = 0;
-      triggerFounderMode();
+      triggerFounderMode("5× Logo Click");
     }
   });
 
