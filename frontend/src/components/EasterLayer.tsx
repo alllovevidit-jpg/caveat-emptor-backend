@@ -156,6 +156,13 @@ export function EasterLayer() {
             </div>
 
             <div className="ce-bp-tabs" role="tablist" aria-label="Blueprint sections">
+              <span
+                className="ce-bp-thumb"
+                style={{
+                  transform: `translateX(${tab === "story" ? 0 : tab === "notes" ? 100 : 200}%)`,
+                }}
+                aria-hidden="true"
+              />
               {([
                 ["story", "Build Story"],
                 ["notes", "Founder Notes"],

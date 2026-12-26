@@ -1,4 +1,4 @@
-import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useLayoutEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { TileGlyph } from "./TileGlyph";
@@ -9,7 +9,7 @@ import "./founders.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
-const RADII = [94, 94, 94];
+const RADII = [78, 78, 78];
 const ANGLES = [-90, 30, 150];
 
 type MatrixFilter = "all" | "vidit" | "vedant";
@@ -25,14 +25,80 @@ function Words({ text }: { text: string }) {
   ));
 }
 
+function MailIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <rect x="2" y="4" width="20" height="16" rx="3" />
+      <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+    </svg>
+  );
+}
+
+function ExtIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M7 17 17 7" />
+      <path d="M8 7h9v9" />
+    </svg>
+  );
+}
+
+function ArrowIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M5 12h14" />
+      <path d="m13 6 6 6-6 6" />
+    </svg>
+  );
+}
+
+/**
+ * Updates CSS spotlight variables cleanly with zero layout thrash and zero 3D tilt,
+ * keeping text razor-sharp and every nested button 100% responsive to clicks.
+ */
+function attachSpotlight(el: HTMLElement | null) {
+  if (!el) return () => {};
+  let raf = 0;
+  let px = 0;
+  let py = 0;
+
+  const commit = () => {
+    raf = 0;
+    el.style.setProperty("--mx", `${px}px`);
+    el.style.setProperty("--my", `${py}px`);
+  };
+
+  const onMove = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    const rect = el.getBoundingClientRect();
+    px = e.clientX - rect.left;
+    py = e.clientY - rect.top;
+    if (!raf) raf = window.requestAnimationFrame(commit);
+  };
+
+  el.addEventListener("pointermove", onMove, { passive: true });
+  return () => {
+    el.removeEventListener("pointermove", onMove);
+    if (raf) window.cancelAnimationFrame(raf);
+  };
+}
+
 function FounderCard({ f, index }: { f: Founder; index: number }) {
   const [ask, setAsk] = useState(0);
   const [explored, setExplored] = useState<number[]>([0]);
   const [burst, setBurst] = useState(false);
   const [tab, setTab] = useState<CardTab>("pillars");
+  const cardRef = useRef<HTMLElement>(null);
   const timer = useRef(0);
 
   const allExplored = explored.length >= f.asks.length;
+
+  const onCardPointerMove = (e: ReactPointerEvent<HTMLElement>) => {
+    if (e.pointerType !== "mouse") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    e.currentTarget.style.setProperty("--mx", `${e.clientX - rect.left}px`);
+    e.currentTarget.style.setProperty("--my", `${e.clientY - rect.top}px`);
+  };
 
   const onPortrait = () => {
     const next = (ask + 1) % f.asks.length;
@@ -46,13 +112,13 @@ function FounderCard({ f, index }: { f: Founder; index: number }) {
       if (updated.length === f.asks.length) {
         window.setTimeout(() => {
           triggerFounderMode(`${f.first}'s Crest (${updated.length}/${f.asks.length})`);
-        }, 280);
+        }, 260);
       }
       return updated;
     });
 
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setBurst(false), 1000);
+    timer.current = window.setTimeout(() => setBurst(false), 760);
   };
 
   const onTab = (next: CardTab) => {
@@ -63,145 +129,166 @@ function FounderCard({ f, index }: { f: Founder; index: number }) {
 
   return (
     <div className="fs-card-wrap" data-i={index}>
-      <article className={`fs-card fs-card--${f.accent}`} aria-label={f.name}>
-        <div className="fs-card-beam" aria-hidden="true" />
+      <article
+        ref={cardRef}
+        className={`fs-card fs-card--${f.accent}`}
+        aria-label={f.name}
+        onPointerMove={onCardPointerMove}
+      >
+        {/* Decorative pointer-events-none lighting layers */}
+        <span className="fs-card-spot" aria-hidden="true" />
+        <span className="fs-card-border" aria-hidden="true" />
 
-        <div className="fs-card-top fs-reveal">
-          <div className="fs-meta-group">
-            <span className="fs-handle">{f.handle}</span>
-            <span className="fs-chapter">{f.chapter}</span>
+        <div className="fs-card-inner">
+          <div className="fs-card-top">
+            <div className="fs-meta-group">
+              <span className="fs-handle">{f.handle}</span>
+              <span className="fs-chapter">{f.chapter}</span>
+            </div>
+            <span className={`fs-pill fs-pill--${f.accent}`}>{f.pill}</span>
           </div>
-          <span className={`fs-pill fs-pill--${f.accent}`}>{f.pill}</span>
-        </div>
 
-        <div className="fs-portrait-row fs-reveal">
-          <button
-            type="button"
-            className={`fs-portrait ${burst ? "is-burst" : ""} ${allExplored ? "is-unlocked" : ""}`}
-            onClick={onPortrait}
-            aria-label={`${f.name}. Press to cycle behind-the-scenes prompts (${explored.length} of ${f.asks.length} discovered).`}
-          >
-            <span className="fs-aura" aria-hidden="true" />
-            <span className="fs-ring-dashed" aria-hidden="true" />
-            <span className="fs-disc" aria-hidden="true">
-              <span className="fs-mono">{f.initials}</span>
-            </span>
-            <span className="fs-orbit" aria-hidden="true">
-              {f.orbit.map((g, i) => (
-                <span
-                  className="fs-orb"
-                  key={g}
-                  style={{ "--a": `${ANGLES[i]}deg`, "--r": `${RADII[i]}px` } as CSSProperties}
-                >
-                  <span className="fs-orb-a">
-                    <span className="fs-orb-b">
-                      <span className="fs-orb-tile">
-                        <TileGlyph kind={g} />
+          <div className="fs-portrait-row">
+            <button
+              type="button"
+              className={`fs-portrait ${burst ? "is-burst" : ""} ${allExplored ? "is-unlocked" : ""}`}
+              onClick={onPortrait}
+              aria-label={`${f.name}. Click to cycle behind-the-scenes prompts (${explored.length} of ${f.asks.length} discovered).`}
+            >
+              <span className="fs-aura" aria-hidden="true" />
+              <span className="fs-ring-dashed" aria-hidden="true" />
+              <span className="fs-disc" aria-hidden="true">
+                <span className="fs-mono">{f.initials}</span>
+              </span>
+              <span className="fs-orbit" aria-hidden="true">
+                {f.orbit.map((g, i) => (
+                  <span
+                    className="fs-orb"
+                    key={g}
+                    style={{ "--a": `${ANGLES[i]}deg`, "--r": `${RADII[i]}px` } as CSSProperties}
+                  >
+                    <span className="fs-orb-a">
+                      <span className="fs-orb-b">
+                        <span className="fs-orb-tile">
+                          <TileGlyph kind={g} />
+                        </span>
                       </span>
                     </span>
                   </span>
-                </span>
-              ))}
-            </span>
-          </button>
+                ))}
+              </span>
+            </button>
 
-          <div className="fs-id">
-            <h3 className="fs-name">{f.name}</h3>
-            <p className="fs-role">{f.role}</p>
-            <div className="fs-sign-row">
-              <svg className="fs-sign" viewBox="0 0 180 50" aria-hidden="true">
-                <path className="fs-sign-path" d={f.signature} pathLength={1} />
-              </svg>
-              <button
-                type="button"
-                className={`fs-crest-hint ${allExplored ? "is-done" : ""}`}
-                onClick={onPortrait}
-                title="Click crest to reveal all founder notes"
-              >
-                {allExplored ? "Blueprint unlocked" : `Tap crest · ${explored.length}/${f.asks.length}`}
-              </button>
+            <div className="fs-id">
+              <h3 className="fs-name">{f.name}</h3>
+              <p className="fs-role">{f.role}</p>
+              <div className="fs-sign-row">
+                <svg className="fs-sign" viewBox="0 0 180 50" aria-hidden="true">
+                  <path className="fs-sign-path" d={f.signature} pathLength={1} />
+                </svg>
+                <button
+                  type="button"
+                  className={`fs-crest-hint ${allExplored ? "is-done" : ""}`}
+                  onClick={onPortrait}
+                >
+                  <span className="fs-crest-dot" aria-hidden="true" />
+                  {allExplored ? "Archive unlocked" : `Tap crest · ${explored.length}/${f.asks.length}`}
+                </button>
+              </div>
             </div>
           </div>
-        </div>
 
-        <p className="fs-bio fs-reveal">{f.bio}</p>
+          <p className="fs-bio">{f.bio}</p>
 
-        <div className="fs-card-tabs fs-reveal" role="tablist" aria-label={`${f.first}'s contributions`}>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "pillars"}
-            className={`fs-tab ${tab === "pillars" ? "is-active" : ""}`}
-            onClick={() => onTab("pillars")}
-          >
-            Core Pillars
-          </button>
-          <button
-            type="button"
-            role="tab"
-            aria-selected={tab === "shipped"}
-            className={`fs-tab ${tab === "shipped" ? "is-active" : ""}`}
-            onClick={() => onTab("shipped")}
-          >
-            Shipped Systems ({f.shipped.length})
-          </button>
-        </div>
+          {/* Sliding segmented control */}
+          <div className="fs-seg" role="tablist" aria-label={`${f.first}'s contributions`}>
+            <span
+              className="fs-seg-thumb"
+              style={{ transform: tab === "pillars" ? "translateX(0%)" : "translateX(100%)" }}
+              aria-hidden="true"
+            />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "pillars"}
+              className={`fs-seg-btn ${tab === "pillars" ? "is-active" : ""}`}
+              onClick={() => onTab("pillars")}
+            >
+              Core Pillars
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "shipped"}
+              className={`fs-seg-btn ${tab === "shipped" ? "is-active" : ""}`}
+              onClick={() => onTab("shipped")}
+            >
+              Shipped Systems ({f.shipped.length})
+            </button>
+          </div>
 
-        {tab === "pillars" ? (
-          <ol className="fs-own" key="pillars">
-            {f.ownership.map((o, i) => (
-              <li key={o.title}>
-                <span className="fs-num">{["I", "II", "III"][i]}</span>
-                <span>
-                  <b>{o.title}</b>
-                  <small>{o.body}</small>
-                </span>
-              </li>
-            ))}
-          </ol>
-        ) : (
-          <div className="fs-shipped" key="shipped">
-            {f.shipped.map((s) => (
-              <div className="fs-shipped-item" key={s.label}>
-                <div className="fs-shipped-head">
-                  <b>{s.label}</b>
-                  <span>{s.tag}</span>
-                </div>
-                <small>{s.detail}</small>
+          <div className="fs-panel-body">
+            {tab === "pillars" ? (
+              <ol className="fs-own" key="pillars">
+                {f.ownership.map((o, i) => (
+                  <li key={o.title}>
+                    <span className="fs-num">{["01", "02", "03"][i]}</span>
+                    <span>
+                      <b>{o.title}</b>
+                      <small>{o.body}</small>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <div className="fs-shipped" key="shipped">
+                {f.shipped.map((s) => (
+                  <div className="fs-shipped-item" key={s.label}>
+                    <div className="fs-shipped-head">
+                      <b>{s.label}</b>
+                      <span>{s.tag}</span>
+                    </div>
+                    <small>{s.detail}</small>
+                  </div>
+                ))}
               </div>
+            )}
+          </div>
+
+          <div className="fs-stack" aria-label={`${f.name} toolkit`}>
+            {f.stack.map((s) => (
+              <span key={s}>{s}</span>
             ))}
           </div>
-        )}
 
-        <div className="fs-stack fs-reveal" aria-label={`${f.name} toolkit`}>
-          {f.stack.map((s) => (
-            <span key={s}>{s}</span>
-          ))}
-        </div>
+          <div className="fs-ask-box" aria-live="polite">
+            <div className="fs-ask-top">
+              <span className="fs-ask-kicker">Ask {f.first} about</span>
+              <span className="fs-ask-idx">{String(ask + 1).padStart(2, "0")} / {String(f.asks.length).padStart(2, "0")}</span>
+            </div>
+            <em key={ask}>{f.asks[ask]}</em>
+          </div>
 
-        <div className="fs-ask-box fs-reveal" aria-live="polite">
-          <span className="fs-ask-kicker">Ask {f.first} about</span>
-          <em key={ask}>{f.asks[ask]}</em>
-        </div>
-
-        <div className="fs-links fs-reveal">
-          {f.links.map((l, i) => (
-            <a
-              key={l.label}
-              className={`fs-btn ${i === 0 ? "fs-btn-primary" : "fs-btn-ghost"}`}
-              href={l.href}
-              {...(l.kind === "ext" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-            >
-              {l.label}
-            </a>
-          ))}
+          <div className="fs-links">
+            {f.links.map((l, i) => (
+              <a
+                key={l.label}
+                className={`fs-btn ${i === 0 ? "fs-btn-primary" : "fs-btn-ghost"}`}
+                href={l.href}
+                {...(l.kind === "ext" ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+              >
+                {l.kind === "mail" ? <MailIcon /> : <ExtIcon />}
+                <span>{l.label}</span>
+              </a>
+            ))}
+          </div>
         </div>
       </article>
     </div>
   );
 }
 
-/** The founders, as a showpiece. `bleed` removes the rounded frame (used on the welcome page). */
+/** The founders, engineered as a crisp, responsive Neo-Dark Bento showcase. */
 export default function FoundersStage({ bleed = false, chapter = "" }: { bleed?: boolean; chapter?: string }) {
   const root = useRef<HTMLElement>(null);
   const [filter, setFilter] = useState<MatrixFilter>("all");
@@ -211,148 +298,107 @@ export default function FoundersStage({ bleed = false, chapter = "" }: { bleed?:
       ? BUILD_MATRIX
       : BUILD_MATRIX.filter((item) => item.owner === filter || item.owner === "both");
 
+  const filterIndex = filter === "all" ? 0 : filter === "vidit" ? 1 : 2;
+
   useLayoutEffect(() => {
     const el = root.current;
-    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      el?.classList.add("fs-static");
-      return;
+    if (!el) return;
+
+    const matrixCleanups: Array<() => void> = [];
+    el.querySelectorAll<HTMLElement>(".fs-matrix-card").forEach((c) => {
+      matrixCleanups.push(attachSpotlight(c));
+    });
+
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      el.classList.add("fs-static");
+      return () => matrixCleanups.forEach((fn) => fn());
     }
+
     const q = gsap.utils.selector(el);
-    const cleanups: Array<() => void> = [];
     const ctx = gsap.context(() => {
       const st = (trigger: Element | string, start: string, extra: object = {}) => ({ trigger, start, ...extra });
 
       gsap.from(q(".fs-eyebrow, .fs-lede"), {
-        y: 26,
+        y: 22,
         autoAlpha: 0,
-        stagger: 0.12,
-        duration: 0.85,
-        ease: "power3.out",
-        scrollTrigger: st(".fs-head", "top 84%"),
-      });
-      gsap.from(q(".fs-title .fs-mask-in"), {
-        yPercent: 118,
-        duration: 1.05,
         stagger: 0.1,
-        ease: "power4.out",
-        scrollTrigger: st(".fs-title", "top 85%"),
-      });
-      gsap.from(q(".fs-ledger > div"), {
-        y: 26,
-        autoAlpha: 0,
-        stagger: 0.06,
         duration: 0.75,
         ease: "power3.out",
-        scrollTrigger: st(".fs-ledger", "top 90%"),
+        clearProps: "transform",
+        scrollTrigger: st(".fs-head", "top 86%"),
       });
-      gsap.from(q(".fs-matrix-shell"), {
-        y: 30,
+      gsap.from(q(".fs-title .fs-mask-in"), {
+        yPercent: 112,
+        duration: 0.95,
+        stagger: 0.08,
+        ease: "power4.out",
+        clearProps: "transform",
+        scrollTrigger: st(".fs-title", "top 86%"),
+      });
+      gsap.from(q(".fs-ledger > div"), {
+        y: 18,
         autoAlpha: 0,
-        duration: 0.85,
+        stagger: 0.05,
+        duration: 0.65,
         ease: "power3.out",
-        scrollTrigger: st(".fs-matrix-shell", "top 88%"),
+        clearProps: "transform",
+        scrollTrigger: st(".fs-ledger", "top 92%"),
       });
-
-      gsap.fromTo(
-        q(".fs-thread-draw"),
-        { strokeDashoffset: 1 },
-        {
-          strokeDashoffset: 0,
-          ease: "none",
-          scrollTrigger: st(".fs-stage", "top 82%", { end: "top 30%", scrub: true }),
-        }
-      );
-      gsap.from(q(".fs-badge"), {
-        scale: 0.6,
+      gsap.from(q(".fs-bridge"), {
+        y: 16,
         autoAlpha: 0,
-        duration: 0.8,
-        ease: "back.out(1.9)",
-        scrollTrigger: st(".fs-stage", "top 68%"),
+        duration: 0.7,
+        ease: "power3.out",
+        clearProps: "transform",
+        scrollTrigger: st(".fs-bridge", "top 90%"),
       });
 
       q(".fs-card-wrap").forEach((wrap, i) => {
-        gsap.fromTo(
-          wrap,
-          { x: i ? 64 : -64, y: 48, autoAlpha: 0 },
-          {
-            x: 0,
-            y: 0,
-            autoAlpha: 1,
-            ease: "power2.out",
-            scrollTrigger: st(wrap, "top 94%", { end: "top 58%", scrub: 0.6 }),
-          }
-        );
+        gsap.from(wrap, {
+          y: 32,
+          autoAlpha: 0,
+          duration: 0.8,
+          delay: i * 0.08,
+          ease: "power3.out",
+          clearProps: "transform",
+          scrollTrigger: st(wrap, "top 90%"),
+        });
         const path = wrap.querySelector(".fs-sign-path");
         if (path) {
           gsap.fromTo(
             path,
             { strokeDashoffset: 1 },
-            { strokeDashoffset: 0, duration: 1.9, ease: "power2.inOut", scrollTrigger: st(wrap, "top 65%") }
+            { strokeDashoffset: 0, duration: 1.8, ease: "power2.inOut", scrollTrigger: st(wrap, "top 78%") }
           );
         }
       });
 
-      gsap.to(q(".fs-ghost-a"), {
-        yPercent: -18,
-        ease: "none",
-        scrollTrigger: st(el, "top bottom", { end: "bottom top", scrub: true }),
-      });
-      gsap.to(q(".fs-ghost-b"), {
-        yPercent: 20,
-        ease: "none",
-        scrollTrigger: st(el, "top bottom", { end: "bottom top", scrub: true }),
-      });
-
       gsap.from(q(".fs-note-line"), {
-        yPercent: 112,
-        duration: 0.95,
+        yPercent: 110,
+        duration: 0.9,
         stagger: 0.1,
         ease: "power4.out",
-        scrollTrigger: st(".fs-note", "top 85%"),
+        clearProps: "transform",
+        scrollTrigger: st(".fs-note", "top 88%"),
       });
       gsap.fromTo(
         q(".fs-note .fs-sign-path"),
         { strokeDashoffset: 1 },
-        { strokeDashoffset: 0, duration: 2.1, ease: "power2.inOut", scrollTrigger: st(".fs-note", "top 75%") }
+        { strokeDashoffset: 0, duration: 2, ease: "power2.inOut", scrollTrigger: st(".fs-note", "top 80%") }
       );
     }, el);
 
-    if (window.matchMedia("(pointer: fine)").matches) {
-      el.querySelectorAll<HTMLElement>(".fs-card").forEach((card) => {
-        const rx = gsap.quickTo(card, "rotationX", { duration: 0.55, ease: "power3" });
-        const ry = gsap.quickTo(card, "rotationY", { duration: 0.55, ease: "power3" });
-        const move = (e: PointerEvent) => {
-          const r = card.getBoundingClientRect();
-          const px = (e.clientX - r.left) / r.width;
-          const py = (e.clientY - r.top) / r.height;
-          ry((px - 0.5) * 6.5);
-          rx(-(py - 0.5) * 5.2);
-          card.style.setProperty("--mx", `${px * 100}%`);
-          card.style.setProperty("--my", `${py * 100}%`);
-        };
-        const leave = () => {
-          rx(0);
-          ry(0);
-        };
-        card.addEventListener("pointermove", move);
-        card.addEventListener("pointerleave", leave);
-        cleanups.push(() => {
-          card.removeEventListener("pointermove", move);
-          card.removeEventListener("pointerleave", leave);
-        });
-      });
-    }
     return () => {
-      cleanups.forEach((c) => c());
+      matrixCleanups.forEach((fn) => fn());
       ctx.revert();
     };
-  }, []);
+  }, [filter]);
 
   return (
     <section ref={root} className={`fs ${bleed ? "fs-bleed" : ""}`} id="founders" aria-labelledby="fs-title">
       <div className="fs-bg" aria-hidden="true">
         <div className="fs-grid-lines" />
-        <i className="fs-aurora" />
+        <i className="fs-ambient-glow" />
         <span className="fs-ghost fs-ghost-a">V</span>
         <span className="fs-ghost fs-ghost-b">V</span>
       </div>
@@ -384,31 +430,41 @@ export default function FoundersStage({ bleed = false, chapter = "" }: { bleed?:
         ))}
       </div>
 
-      <div className="fs-stage">
-        <svg className="fs-thread" viewBox="0 0 1000 130" preserveAspectRatio="none" aria-hidden="true">
-          <defs>
-            <linearGradient id="fs-tg" x1="0" x2="1">
-              <stop offset="0" stopColor="#2dd4ff" />
-              <stop offset="0.5" stopColor="#f4d06f" />
-              <stop offset="1" stopColor="#3ddc97" />
-            </linearGradient>
-          </defs>
-          <path className="fs-thread-base" d="M 250 130 C 250 -24, 750 -24, 750 130" />
-          <path className="fs-thread-draw" d="M 250 130 C 250 -24, 750 -24, 750 130" pathLength={1} />
-        </svg>
+      {/* Integrated architectural bridge replacing the floating sticker pill */}
+      <div className="fs-bridge" aria-label="Founders' Blueprint archive trigger">
+        <div className="fs-bridge-rail fs-bridge-rail--l" aria-hidden="true">
+          <span className="fs-bridge-node fs-bridge-node--cyan" />
+          <span className="fs-bridge-line" />
+        </div>
         <button
           type="button"
-          className="fs-badge"
+          className="fs-blueprint-btn"
           onClick={() => {
             triggerHaptic("medium");
-            triggerFounderMode("V+V Founders' Seal");
+            triggerFounderMode("Founders' Archive");
           }}
-          title="Unlock the Founders' Edition blueprint"
-          aria-label="Open Founders' Edition blueprint easter egg"
+          aria-label="Open Founders' Edition Blueprint archive"
         >
-          <span className="fs-badge-mono">V<i>+</i>V</span>
-          <span className="fs-badge-sub">Blueprint</span>
+          <span className="fs-bp-emblem" aria-hidden="true">
+            <span className="fs-bp-v">V</span>
+            <span className="fs-bp-sep">/</span>
+            <span className="fs-bp-v">V</span>
+          </span>
+          <span className="fs-bp-copy">
+            <strong>Founders&apos; Archive</strong>
+            <small>Build log · notes · triggers</small>
+          </span>
+          <span className="fs-bp-arrow" aria-hidden="true">
+            <ArrowIcon />
+          </span>
         </button>
+        <div className="fs-bridge-rail fs-bridge-rail--r" aria-hidden="true">
+          <span className="fs-bridge-line" />
+          <span className="fs-bridge-node fs-bridge-node--emerald" />
+        </div>
+      </div>
+
+      <div className="fs-stage">
         {FOUNDERS.map((f, i) => (
           <FounderCard key={f.key} f={f} index={i} />
         ))}
@@ -420,11 +476,16 @@ export default function FoundersStage({ bleed = false, chapter = "" }: { bleed?:
             <span className="fs-matrix-kicker">Contribution Ledger · Verified in Repo</span>
             <h3 className="fs-matrix-title">What we actually shipped</h3>
           </div>
-          <div className="fs-matrix-filters" role="group" aria-label="Filter shipped systems by founder">
+          <div className="fs-filter-seg" role="group" aria-label="Filter shipped systems by founder">
+            <span
+              className="fs-filter-thumb"
+              style={{ transform: `translateX(${filterIndex * 100}%)` }}
+              aria-hidden="true"
+            />
             {([
               ["all", "All Systems"],
-              ["vidit", "Vidit · Systems"],
-              ["vedant", "Vedant · Quant & QA"],
+              ["vidit", "Vidit"],
+              ["vedant", "Vedant"],
             ] as const).map(([key, label]) => (
               <button
                 key={key}
@@ -443,6 +504,7 @@ export default function FoundersStage({ bleed = false, chapter = "" }: { bleed?:
         <div className="fs-matrix-grid">
           {visibleMatrix.map((item) => (
             <div key={item.id} className={`fs-matrix-card fs-matrix-card--${item.owner}`}>
+              <span className="fs-mcard-spot" aria-hidden="true" />
               <div className="fs-matrix-top">
                 <span className="fs-matrix-area">{item.area}</span>
                 <span className={`fs-matrix-owner fs-matrix-owner--${item.owner}`}>{item.ownerLabel}</span>
@@ -468,7 +530,7 @@ export default function FoundersStage({ bleed = false, chapter = "" }: { bleed?:
           Engineered from scratch by <strong>Vidit Pandey</strong> &amp; <strong>Vedant Shekhar Tripathi</strong>.
           <br />
           <span className="fs-note-easter">
-            Curious? Tap the <strong>V+V</strong> seal, press both crests through 5/5, or run <code>caveat()</code> in DevTools.
+            Curious? Open <strong>Founders&apos; Archive</strong>, press both crests to 5/5, or run <code>caveat()</code> in DevTools.
           </span>
         </p>
         <svg className="fs-sign fs-sign-lg" viewBox="0 0 180 50" aria-hidden="true">
