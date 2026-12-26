@@ -4,6 +4,7 @@ import { DisclaimerFooter, type NavTarget } from "./components/AboutSection";
 import { AlertBanner } from "./components/AlertBanner";
 import { BrandLogo } from "./components/BrandPrimitives";
 import { CommandPalette } from "./components/CommandPalette";
+import { FriendshipNoteModal } from "./components/FriendshipNoteModal";
 import { MoverList, SectorBars } from "./components/InsightsSection";
 import { KeyboardHelpDialog } from "./components/KeyboardHelpDialog";
 import { PanelErrorBoundary } from "./components/PanelErrorBoundary";
@@ -237,6 +238,8 @@ function CaveatEmptorApp() {
   const [colorBlind, setColorBlind] = usePersistentState<boolean>(LS_COLOR_BLIND, false);
   const [theme, setTheme] = usePersistentState<ThemeMode>(LS_THEME, "dark");
   const [watchlistOpen, setWatchlistOpen] = useState(false);
+  const [friendshipOpen, setFriendshipOpen] = useState(false);
+  const [friendshipReturnFocus, setFriendshipReturnFocus] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     document.documentElement.dataset.cb = colorBlind ? "true" : "false";
@@ -1670,6 +1673,16 @@ function CaveatEmptorApp() {
         onLookupSymbol={(sym) => {
           void doLookup(sym);
         }}
+        onOpenFriendshipNote={(returnFocusTo) => {
+          setFriendshipReturnFocus(returnFocusTo);
+          setFriendshipOpen(true);
+        }}
+      />
+
+      <FriendshipNoteModal
+        open={friendshipOpen}
+        onClose={() => setFriendshipOpen(false)}
+        returnFocusTo={friendshipReturnFocus}
       />
 
       {selectedRow && (

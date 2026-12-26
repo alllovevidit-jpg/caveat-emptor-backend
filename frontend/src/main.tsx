@@ -10,6 +10,7 @@ import "./styles/caveat.css";
 import "./styles/insights-suite.css";
 import "./styles/mobile-native.css";
 import "./styles/mobile-phases.css";
+import "./styles/friendship-note.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
