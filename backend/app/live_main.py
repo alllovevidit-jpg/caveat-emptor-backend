@@ -299,6 +299,7 @@ MAX_CLIENTS = int(os.getenv("MAX_CLIENTS", "100"))
 BACKTEST_REFRESH_SECONDS = float(os.getenv("BACKTEST_REFRESH_SECONDS", str(6 * 3600)))
 FLUSH_INTERVAL = 0.10
 POLL_OPEN_SECONDS = float(os.getenv("POLL_OPEN_SECONDS", "6"))
+POLL_UPSTOX_SECONDS = float(os.getenv("POLL_UPSTOX_SECONDS", "2"))
 POLL_YAHOO_FALLBACK_SECONDS = float(os.getenv("POLL_YAHOO_FALLBACK_SECONDS", "15"))
 POLL_CLOSED_SECONDS = float(os.getenv("POLL_CLOSED_SECONDS", "300"))
 ANALYTICS_REFRESH_SECONDS = float(os.getenv("ANALYTICS_REFRESH_SECONDS", str(3 * 3600)))
@@ -541,13 +542,15 @@ class MarketHub:
             return "stale"
         if src == "yahoo" or self.poll_delayed:
             return "delayed"
-        if src in ("fyers", "nse"):
+        if src in ("fyers", "upstox", "nse"):
             return "live"
         return "unavailable"
 
     def active_poll_interval(self) -> float:
         if not is_market_open():
             return POLL_CLOSED_SECONDS
+        if upstox.configured and upstox.breaker.state != "OPEN":
+            return POLL_UPSTOX_SECONDS
         if nse.in_cooldown() and not self.fyers_healthy():
             return max(POLL_OPEN_SECONDS, POLL_YAHOO_FALLBACK_SECONDS)
         return POLL_OPEN_SECONDS
