@@ -50,8 +50,163 @@ import "./portfolio-pro.css";
 
 type WorkspaceTab = "holdings" | "trade" | "analytics" | "journal";
 type JournalFilter = "all" | "buy" | "sell";
+type HoldingSort = "value" | "pnl" | "pnlPct" | "symbol";
 
 const SAMPLE_TICKERS = ["RELIANCE", "HDFCBANK", "TCS", "INFY"];
+const CHECKLIST_ITEMS = ["With trend", "SL defined", "R:R ≥ 1.5", "No FOMO"] as const;
+const DONUT_COLORS = ["#2dd4ff", "#3ddc97", "#e5c158", "#7c5cff", "#ff7b93", "#60a5fa", "#fb923c"];
+
+function AllocationDonut({
+  sectors,
+  totalValue,
+  zen,
+}: {
+  sectors: { sector: string; weightPct: number; value: number; count: number }[];
+  totalValue: number;
+  zen: boolean;
+}) {
+  const [active, setActive] = useState<number | null>(null);
+  const top = sectors.slice(0, 6);
+  const r = 60;
+  const c = 2 * Math.PI * r;
+
+  let offset = 0;
+  const slices = top.map((s, i) => {
+    const len = (Math.max(0.5, s.weightPct) / 100) * c;
+    const seg = { ...s, len, offset, color: DONUT_COLORS[i % DONUT_COLORS.length] };
+    offset += len;
+    return seg;
+  });
+
+  const focused = active !== null ? slices[active] : null;
+
+  return (
+    <div className="pfp-donut-wrap">
+      <svg className="pfp-donut-svg" viewBox="0 0 164 164" aria-label="Sector allocation donut chart">
+        <circle cx="82" cy="82" r={r} fill="none" stroke="rgba(255,255,255,0.06)" strokeWidth="18" />
+        {slices.map((s, i) => (
+          <circle
+            key={s.sector}
+            cx="82"
+            cy="82"
+            r={r}
+            fill="none"
+            stroke={s.color}
+            strokeWidth={active === i ? 22 : 18}
+            strokeDasharray={`${s.len} ${c - s.len}`}
+            strokeDashoffset={-s.offset}
+            transform="rotate(-90 82 82)"
+            opacity={active === null || active === i ? 1 : 0.32}
+            className="pfp-donut-seg"
+            onMouseEnter={() => setActive(i)}
+            onMouseLeave={() => setActive(null)}
+            onClick={() => setActive(active === i ? null : i)}
+          />
+        ))}
+        <text x="82" y="76" textAnchor="middle" fill="#8fa3ba" fontSize="10" fontFamily="ui-monospace, monospace">
+          {focused ? focused.sector.slice(0, 12) : "TOTAL"}
+        </text>
+        <text
+          x="82"
+          y="96"
+          textAnchor="middle"
+          fill="#f2f6fb"
+          fontSize="14"
+          fontWeight="700"
+          fontFamily="Sora, system-ui, sans-serif"
+          className={zen ? "pfp-maskable" : undefined}
+        >
+          {focused ? `${focused.weightPct.toFixed(1)}%` : fmtCurrency(totalValue)}
+        </text>
+      </svg>
+
+      <div className="pfp-donut-legend">
+        {slices.map((s, i) => (
+          <div
+            key={s.sector}
+            className={`pfp-donut-row ${active === i ? "is-active" : ""}`}
+            onMouseEnter={() => setActive(i)}
+            onMouseLeave={() => setActive(null)}
+            onClick={() => setActive(active === i ? null : i)}
+          >
+            <span className="pfp-donut-swatch" style={{ background: s.color }} />
+            <span className="pfp-donut-label">{s.sector} ({s.count})</span>
+            <span className="pfp-donut-pct">{s.weightPct.toFixed(1)}%</span>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function PnlCalendarHeatmap({ journal }: { journal: JournalEntry[] }) {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const monthLabel = now.toLocaleString("en-IN", { month: "long", year: "numeric" });
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+  const daily = useMemo(() => {
+    const map: Record<number, { pnl: number; count: number }> = {};
+    for (const j of journal) {
+      const d = new Date(j.t);
+      if (d.getFullYear() === year && d.getMonth() === month) {
+        const day = d.getDate();
+        if (!map[day]) map[day] = { pnl: 0, count: 0 };
+        map[day].count += 1;
+        if (typeof j.realized === "number") map[day].pnl += j.realized;
+      }
+    }
+    return map;
+  }, [journal, year, month]);
+
+  const cells: Array<{ day: number | null; pnl: number; count: number }> = [];
+  for (let i = 0; i < firstDay; i++) cells.push({ day: null, pnl: 0, count: 0 });
+  for (let d = 1; d <= daysInMonth; d++) {
+    const info = daily[d] ?? { pnl: 0, count: 0 };
+    cells.push({ day: d, pnl: info.pnl, count: info.count });
+  }
+
+  return (
+    <div className="pfp-card">
+      <div className="pfp-card-head">
+        <h3>Daily P&amp;L Calendar</h3>
+        <span>{monthLabel}</span>
+      </div>
+      <div className="pfp-cal-weekdays">
+        {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+      </div>
+      <div className="pfp-cal-grid">
+        {cells.map((c, idx) => {
+          if (c.day === null) return <div key={`e-${idx}`} className="pfp-cal-cell is-empty" />;
+          const cls =
+            c.count === 0
+              ? ""
+              : c.pnl > 0
+                ? "is-win"
+                : c.pnl < 0
+                  ? "is-loss"
+                  : "is-flat";
+          const compact =
+            c.count === 0
+              ? ""
+              : c.pnl === 0
+                ? `${c.count} tr`
+                : `${c.pnl > 0 ? "+" : ""}${Math.round(c.pnl).toLocaleString("en-IN")}`;
+          return (
+            <div key={c.day} className={`pfp-cal-cell ${cls}`} title={c.count ? `${c.count} trade(s), P&L ₹${c.pnl.toFixed(0)}` : "No trades"}>
+              <span className="pfp-cal-day">{c.day}</span>
+              {compact && <span className="pfp-cal-pnl pfp-maskable">{compact}</span>}
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
 
 export interface PortfolioModalProps {
   summary: PortfolioSummary;
@@ -144,9 +299,13 @@ export function PortfolioModal({
   const [tab, setTab] = useState<WorkspaceTab>("holdings");
   const [meta, setMeta] = useState<PaperMetaStore>(() => loadPaperMeta());
   const [showCapEdit, setShowCapEdit] = useState(false);
+  const [zen, setZen] = useState(false);
 
-  // Holdings search & inline SL/Target editor
+  // Holdings search, sort & inline SL/Target editor
   const [holdSearch, setHoldSearch] = useState("");
+  const [holdSort, setHoldSort] = useState<HoldingSort>("value");
+  const [riskPct, setRiskPct] = useState(1);
+  const [checklist, setChecklist] = useState<string[]>([]);
   const [editingSym, setEditingSym] = useState<string | null>(null);
   const [editSl, setEditSl] = useState("");
   const [editTarget, setEditTarget] = useState("");
@@ -455,13 +614,53 @@ export function PortfolioModal({
 
   const filteredRows = useMemo(() => {
     const q = holdSearch.trim().toUpperCase();
-    if (!q) return summary.rows;
-    return summary.rows.filter(
-      (r) =>
-        tickerOf(r.holding.symbol).includes(q) ||
-        (r.stock?.name ?? "").toUpperCase().includes(q)
-    );
-  }, [summary.rows, holdSearch]);
+    const list = !q
+      ? [...summary.rows]
+      : summary.rows.filter(
+          (r) =>
+            tickerOf(r.holding.symbol).includes(q) ||
+            (r.stock?.name ?? "").toUpperCase().includes(q)
+        );
+    list.sort((a, b) => {
+      if (holdSort === "pnl") return b.pnl - a.pnl;
+      if (holdSort === "pnlPct") return b.pnlPct - a.pnlPct;
+      if (holdSort === "symbol") return tickerOf(a.holding.symbol).localeCompare(tickerOf(b.holding.symbol));
+      return b.holding.qty * b.ltp - a.holding.qty * a.ltp;
+    });
+    return list;
+  }, [summary.rows, holdSearch, holdSort]);
+
+  const strategyStats = useMemo(() => {
+    const map: Record<string, { trades: number; wins: number; pnl: number }> = {};
+    for (const j of journal) {
+      if (j.side !== "sell" || typeof j.realized !== "number") continue;
+      const tm = meta.tradesMeta[tradeMetaKey(j)];
+      const tag = tm?.strategy ?? "Swing";
+      if (!map[tag]) map[tag] = { trades: 0, wins: 0, pnl: 0 };
+      map[tag].trades += 1;
+      if (j.realized > 0) map[tag].wins += 1;
+      map[tag].pnl += j.realized;
+    }
+    return Object.entries(map).map(([tag, st]) => ({
+      tag,
+      ...st,
+      winRate: st.trades > 0 ? (st.wins / st.trades) * 100 : 0,
+    }));
+  }, [journal, meta.tradesMeta]);
+
+  const autoSizeQty = () => {
+    const sl = Number(slInput);
+    if (!(orderPx > 0) || !(sl > 0) || Math.abs(orderPx - sl) <= 0) {
+      return setError("Enter both an execution price and a Stop-Loss price to auto-size your position.");
+    }
+    const maxRiskRupees = (meta.startingCapital * riskPct) / 100;
+    const perShareRisk = Math.abs(orderPx - sl);
+    const qty = Math.max(1, Math.floor(maxRiskRupees / perShareRisk));
+    setQtyInput(String(qty));
+    setError("");
+    setToast(`Auto-sized ${qty} shares to risk max ${riskPct}% (${fmtCurrency(maxRiskRupees)}).`);
+    triggerHaptic("select");
+  };
 
   const filteredJournal = useMemo(() => {
     const q = journalSearch.trim().toUpperCase();
@@ -483,7 +682,7 @@ export function PortfolioModal({
       aria-modal={inline ? undefined : "true"}
       aria-labelledby="portfolio-modal-title"
     >
-      <div className="pfp">
+      <div className={`pfp ${zen ? "is-zen" : ""}`}>
         {/* Header */}
         <header className="pfp-head">
           <div>
@@ -502,11 +701,20 @@ export function PortfolioModal({
           <div className="pfp-head-actions">
             <button
               type="button"
+              className={`pfp-zen-btn ${zen ? "is-active" : ""}`}
+              onClick={() => { setZen((z) => !z); triggerHaptic("select"); }}
+              title="Toggle Zen privacy mode (masks rupee amounts)"
+              aria-pressed={zen}
+            >
+              {zen ? "Show ₹" : "Zen Mode"}
+            </button>
+            <button
+              type="button"
               className="pfp-cap-btn"
               onClick={() => setShowCapEdit((v) => !v)}
               title="Change starting virtual capital"
             >
-              Capital: {fmtCurrency(meta.startingCapital)}
+              Capital: <span className="pfp-maskable">{fmtCurrency(meta.startingCapital)}</span>
             </button>
             {!inline && (
               <button type="button" className="pfp-close" onClick={onClose} aria-label="Close">
@@ -546,12 +754,12 @@ export function PortfolioModal({
         <div className="pfp-hero-kpis">
           <div className="pfp-kpi pfp-kpi--featured">
             <span className="pfp-kpi-label">Current Value</span>
-            <span className="pfp-kpi-val">{fmtCurrency(summary.value)}</span>
-            <span className="pfp-kpi-sub">Invested {fmtCurrency(summary.invested)}</span>
+            <span className="pfp-kpi-val pfp-maskable">{fmtCurrency(summary.value)}</span>
+            <span className="pfp-kpi-sub pfp-maskable">Invested {fmtCurrency(summary.invested)}</span>
           </div>
           <div className="pfp-kpi">
             <span className="pfp-kpi-label">Unrealised P&amp;L</span>
-            <span className={`pfp-kpi-val ${dirClass(dirOf(summary.pnl))}`}>
+            <span className={`pfp-kpi-val pfp-maskable ${dirClass(dirOf(summary.pnl))}`}>
               {fmtDirCurrency(summary.pnl)}
             </span>
             <span className={`pfp-kpi-sub ${dirClass(dirOf(summary.pnlPct))}`}>
@@ -560,15 +768,15 @@ export function PortfolioModal({
           </div>
           <div className="pfp-kpi">
             <span className="pfp-kpi-label">Day&apos;s P&amp;L</span>
-            <span className={`pfp-kpi-val ${dirClass(dirOf(summary.dayPnl))}`}>
+            <span className={`pfp-kpi-val pfp-maskable ${dirClass(dirOf(summary.dayPnl))}`}>
               {fmtDirCurrency(summary.dayPnl)}
             </span>
-            <span className="pfp-kpi-sub">Realised net: {fmtDirCurrency(perf.netRealized)}</span>
+            <span className="pfp-kpi-sub pfp-maskable">Realised net: {fmtDirCurrency(perf.netRealized)}</span>
           </div>
           <div className="pfp-kpi">
             <span className="pfp-kpi-label">Available Cash</span>
-            <span className="pfp-kpi-val">{fmtCurrency(availableCash)}</span>
-            <span className="pfp-kpi-sub">Est. charges: {fmtCurrency(perf.totalCharges)}</span>
+            <span className="pfp-kpi-val pfp-maskable">{fmtCurrency(availableCash)}</span>
+            <span className="pfp-kpi-sub pfp-maskable">Est. charges: {fmtCurrency(perf.totalCharges)}</span>
           </div>
         </div>
 
@@ -713,6 +921,17 @@ export function PortfolioModal({
                     value={holdSearch}
                     onChange={(e) => setHoldSearch(e.target.value)}
                   />
+                  <select
+                    className="pfp-sort-sel"
+                    aria-label="Sort holdings"
+                    value={holdSort}
+                    onChange={(e) => setHoldSort(e.target.value as HoldingSort)}
+                  >
+                    <option value="value">Sort: Value</option>
+                    <option value="pnl">Sort: P&amp;L ₹</option>
+                    <option value="pnlPct">Sort: P&amp;L %</option>
+                    <option value="symbol">Sort: Symbol</option>
+                  </select>
                   <button
                     type="button"
                     className="pfp-btn pfp-btn--primary pfp-btn--sm"
@@ -745,13 +964,18 @@ export function PortfolioModal({
                               <span className={`pfp-tag ${hm?.product === "MIS" ? "pfp-tag--mis" : ""}`}>
                                 {hm?.product ?? "CNC"}
                               </span>
+                              {summary.value > 0 && (
+                                <span className="pfp-weight-pill">
+                                  {(((r.holding.qty * r.ltp) / summary.value) * 100).toFixed(1)}% wt
+                                </span>
+                              )}
                               {hm?.strategy && <span className="pfp-tag">{hm.strategy}</span>}
                               {sig && <VerdictChip verdict={sig.verdict} full />}
                             </div>
                             <span className="pfp-hold-name">{r.stock?.name}</span>
                           </button>
 
-                          <div className={`pfp-hold-pnl ${dirClass(dirOf(r.pnl))}`}>
+                          <div className={`pfp-hold-pnl pfp-maskable ${dirClass(dirOf(r.pnl))}`}>
                             {fmtDirCurrency(r.pnl)}
                             <small>{fmtDirPct(r.pnlPct)}</small>
                           </div>
@@ -1037,6 +1261,57 @@ export function PortfolioModal({
                 </div>
               </div>
 
+              <div className="pfp-sizer">
+                <div className="pfp-sizer-head">
+                  <span>Position Risk Sizer</span>
+                  <span>Max risk: {riskPct}% ({fmtCurrency((meta.startingCapital * riskPct) / 100)})</span>
+                </div>
+                <div className="pfp-sizer-row">
+                  {([0.5, 1, 2] as const).map((pct) => (
+                    <button
+                      key={pct}
+                      type="button"
+                      className={`pfp-chip ${riskPct === pct ? "is-active" : ""}`}
+                      onClick={() => setRiskPct(pct)}
+                    >
+                      {pct}%
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    className="pfp-btn pfp-btn--sm pfp-btn--primary"
+                    style={{ marginLeft: "auto" }}
+                    onClick={autoSizeQty}
+                  >
+                    Auto-size Qty
+                  </button>
+                </div>
+              </div>
+
+              <div className="pfp-field">
+                <label>Pre-Trade Checklist (optional)</label>
+                <div className="pfp-checklist">
+                  {CHECKLIST_ITEMS.map((item) => {
+                    const checked = checklist.includes(item);
+                    return (
+                      <button
+                        key={item}
+                        type="button"
+                        className={`pfp-check-pill ${checked ? "is-checked" : ""}`}
+                        onClick={() => {
+                          setChecklist((prev) =>
+                            prev.includes(item) ? prev.filter((x) => x !== item) : [...prev, item]
+                          );
+                          triggerHaptic("select");
+                        }}
+                      >
+                        {checked ? "✓ " : ""}{item}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
               <div className="pfp-field">
                 <label htmlFor="pfp-strat">Strategy Tag</label>
                 <select id="pfp-strat" value={strategy} onChange={(e) => setStrategy(e.target.value as StrategyTag)}>
@@ -1117,34 +1392,48 @@ export function PortfolioModal({
 
               <div className="pfp-card">
                 <div className="pfp-card-head">
-                  <h3>Sector Exposure</h3>
-                  <span>Concentration</span>
+                  <h3>Sector Allocation</h3>
+                  <span>Interactive Donut</span>
                 </div>
                 {summary.rows.length === 0 ? (
-                  <div className="muted small">Add positions to view sector weights.</div>
+                  <div className="muted small">Add positions to view sector allocation.</div>
                 ) : (() => {
                   const exp = computePortfolioExposure(summary.rows, summary.value);
                   return (
                     <>
+                      <AllocationDonut sectors={exp.sectors} totalValue={summary.value} zen={zen} />
                       <div className="muted small pfp-num">
                         {exp.diversificationLabel} · Top holding {exp.topStockSymbol ? tickerOf(exp.topStockSymbol) : "—"} ({exp.topStockWeightPct.toFixed(1)}%)
-                      </div>
-                      <div className="pf-exp-bars">
-                        {exp.sectors.slice(0, 6).map((s) => (
-                          <div key={s.sector} className="pf-exp-row">
-                            <span className="pf-exp-sec">{s.sector} ({s.count})</span>
-                            <div className="pf-exp-track">
-                              <div className="pf-exp-fill" style={{ width: `${Math.min(100, s.weightPct)}%` }} />
-                            </div>
-                            <span className="pf-exp-pct num">{s.weightPct.toFixed(1)}%</span>
-                          </div>
-                        ))}
                       </div>
                     </>
                   );
                 })()}
               </div>
             </div>
+
+            <PnlCalendarHeatmap journal={journal} />
+
+            {strategyStats.length > 0 && (
+              <div className="pfp-card">
+                <div className="pfp-card-head">
+                  <h3>Strategy Playbook Breakdown</h3>
+                  <span>Realised by setup</span>
+                </div>
+                <div className="pfp-play-list">
+                  {strategyStats.map((st) => (
+                    <div key={st.tag} className="pfp-play-item">
+                      <div className="pfp-play-head">
+                        <span>{st.tag}</span>
+                        <span className={`pfp-maskable ${dirClass(dirOf(st.pnl))}`}>{fmtDirCurrency(st.pnl)}</span>
+                      </div>
+                      <span className="pfp-play-meta">
+                        {st.trades} trade{st.trades === 1 ? "" : "s"} · {st.winRate.toFixed(0)}% win rate
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="pfp-card">
               <div className="pfp-card-head">
