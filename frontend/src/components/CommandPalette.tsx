@@ -166,6 +166,10 @@ export function CommandPalette({
             }}
             placeholder="Search 500 stocks. Press / to focus."
             aria-label="Command palette search"
+            autoCapitalize="none"
+            autoCorrect="off"
+            autoComplete="off"
+            spellCheck={false}
           />
           <kbd>ESC</kbd>
         </div>
