@@ -1871,8 +1871,23 @@ async def data_health(request: Request) -> Dict[str, Any]:
         "request_counts": {"total": 1 if hub.fyers_configured else 0, "failed": 1 if hub.fyers_token_rejected else 0},
         "symbols_covered": sum(1 for t in hub.latest.values() if t.get("src") == "fyers"),
     }
+    upstox_state = (
+        "ok"
+        if upstox.configured and upstox.breaker.state != "OPEN"
+        else "blocked"
+        if upstox.breaker.state == "OPEN"
+        else "degraded"
+    )
+    upstox_info = {
+        "state": upstox_state,
+        "last_success_time": upstox.last_success_at or None,
+        "last_error_code": upstox.last_error_code or (None if upstox.configured else "NOT_CONFIGURED"),
+        "request_counts": {"total": upstox.requests_total, "failed": upstox.requests_failed},
+        "symbols_covered": sum(1 for t in hub.latest.values() if t.get("src") == "upstox"),
+    }
     return {
         "providers": {
+            "upstox": upstox_info,
             "fyers": fyers_info,
             "nse": nse.health_dict(),
             "yahoo": yahoo.health_dict(),
