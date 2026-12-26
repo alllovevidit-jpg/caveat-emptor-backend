@@ -881,21 +881,26 @@
 .fs-btn:active {
   transform: scale(0.96);
 }
+.fs a.fs-btn-primary,
 .fs-btn-primary {
-  color: #051018;
-  background: #f1f5fb;
-  border: 1px solid #f1f5fb;
+  color: #f4f9ff;
+  background: rgba(var(--card-rgb), 0.16);
+  border: 1px solid rgba(var(--card-rgb), 0.52);
 }
+.fs a.fs-btn-primary:hover,
 .fs-btn-primary:hover {
+  color: #04131a;
   background: var(--card-accent);
   border-color: var(--card-accent);
-  box-shadow: 0 8px 22px rgba(var(--card-rgb), 0.26);
+  box-shadow: 0 8px 22px rgba(var(--card-rgb), 0.28);
 }
+.fs a.fs-btn-ghost,
 .fs-btn-ghost {
   border: 1px solid var(--fs-line-strong);
   background: #0e1625;
   color: #dce6f2;
 }
+.fs a.fs-btn-ghost:hover,
 .fs-btn-ghost:hover {
   border-color: rgba(var(--card-rgb), 0.55);
   background: #142035;

@@ -1013,7 +1013,6 @@ function Landing() {
           <div className="ld-cap ld-cap-3">
             <span className="ld-eyebrow">{CAPS.three.eyebrow}</span>
             <h2><span className="ld-serif">{CAPS.three.title}</span></h2>
-            <Link className="ld-btn" to="/desk" onClick={enter}>{CAPS.three.cta}</Link>
           </div>
 
           <div className="ld-actor">
