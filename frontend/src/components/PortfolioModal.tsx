@@ -1371,7 +1371,7 @@ export function PortfolioModal({
 
   if (inline) return content;
   return (
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop pfp-backdrop" onClick={onClose}>
       {content}
     </div>
   );
