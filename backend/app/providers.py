@@ -922,6 +922,10 @@ class UpstoxProvider:
     def configured(self) -> bool:
         return bool(self._access_token)
 
+    def set_access_token(self, token: str) -> None:
+        self._access_token = (token or "").strip()
+        self.reset_cooldown()
+
     def cooldown_remaining(self) -> int:
         return self.breaker.cooldown_remaining()
 

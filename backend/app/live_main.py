@@ -47,7 +47,9 @@ import time
 from contextlib import asynccontextmanager
 from typing import Any, Awaitable, Callable, Dict, List, Optional, Set, Tuple
 
+from urllib.parse import urlencode
 from fastapi import Depends, FastAPI, HTTPException, Request, Response, WebSocket, WebSocketDisconnect
+from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
@@ -273,6 +275,12 @@ MAX_EXTRA = 30
 
 FYERS_APP_ID = os.getenv("FYERS_APP_ID", "").strip()
 FYERS_ACCESS_TOKEN = os.getenv("FYERS_ACCESS_TOKEN", "").strip()
+UPSTOX_API_KEY = os.getenv("UPSTOX_API_KEY", "").strip()
+UPSTOX_API_SECRET = os.getenv("UPSTOX_API_SECRET", "").strip()
+UPSTOX_REDIRECT_URI = os.getenv(
+    "UPSTOX_REDIRECT_URI",
+    "https://market-mind-backend-aipk.onrender.com/api/upstox/callback",
+).strip()
 _DEFAULT_CORS_ORIGINS = [
     "http://localhost:5173",
     "http://127.0.0.1:5173",
@@ -1172,7 +1180,8 @@ async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> N
         )
         if should_poll:
             try:
-                await run_poll_cycle(providers)
+                active_providers = [p for p in providers if p is not upstox or upstox.configured]
+                await run_poll_cycle(active_providers)
                 if not now_open:
                     last_closed_poll = time.time()
             except Exception as exc:  # noqa: BLE001
@@ -1639,7 +1648,7 @@ async def lifespan(_: FastAPI):
         else:
             log.warning("Fyers credentials not set: using the NSE / Yahoo polling feeds.")
 
-        poll_providers: List[Any] = [upstox, nse, yahoo] if upstox.configured else [nse, yahoo]
+        poll_providers: List[Any] = [upstox, nse, yahoo]
         tasks.append(asyncio.create_task(run_supervised("poll", lambda: poll_loop(poll_providers, feed=feed), expected_interval=max(10.0, POLL_CLOSED_SECONDS), market_hours_only=True)))
         tasks.append(asyncio.create_task(run_supervised("analytics", analytics_loop, expected_interval=max(60.0, ANALYTICS_REFRESH_SECONDS))))
         tasks.append(asyncio.create_task(run_supervised("backtest", backtest_loop, expected_interval=max(120.0, ANALYTICS_REFRESH_SECONDS))))
@@ -1934,6 +1943,96 @@ async def diagnostics(request: Request) -> Dict[str, Any]:
             "upstox": upstox.stats(),
         },
     }
+
+
+@app.get("/api/upstox/status")
+async def upstox_status() -> Dict[str, Any]:
+    return {
+        "configured": bool(UPSTOX_API_KEY and UPSTOX_API_SECRET),
+        "authenticated": upstox.configured,
+        "redirect_uri": UPSTOX_REDIRECT_URI,
+        "stats": upstox.stats(),
+    }
+
+
+@app.get("/api/upstox/login")
+async def upstox_login() -> Response:
+    if not UPSTOX_API_KEY:
+        return HTMLResponse(
+            "<body style='background:#070b12;color:#eef4fa;font-family:system-ui;padding:40px'>"
+            "<h2>Upstox API key not configured</h2>"
+            "<p>Set <code>UPSTOX_API_KEY</code> and <code>UPSTOX_API_SECRET</code> in your environment.</p></body>",
+            status_code=503,
+        )
+    params = urlencode({
+        "response_type": "code",
+        "client_id": UPSTOX_API_KEY,
+        "redirect_uri": UPSTOX_REDIRECT_URI,
+    })
+    return RedirectResponse(f"https://api.upstox.com/v2/login/authorization/dialog?{params}")
+
+
+@app.get("/api/upstox/callback")
+async def upstox_callback(code: str = "", error: str = "") -> HTMLResponse:
+    if error or not code:
+        msg = error or "Missing authorization code from Upstox."
+        return HTMLResponse(
+            f"<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
+            f"<h2>Upstox login failed</h2><p>{msg}</p></body>",
+            status_code=400,
+        )
+    if not (UPSTOX_API_KEY and UPSTOX_API_SECRET):
+        return HTMLResponse(
+            "<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
+            "<h2>Upstox credentials missing</h2><p>Set UPSTOX_API_KEY and UPSTOX_API_SECRET on Render.</p></body>",
+            status_code=503,
+        )
+    import httpx
+    try:
+        async with httpx.AsyncClient(timeout=15.0) as client:
+            resp = await client.post(
+                "https://api.upstox.com/v2/login/authorization/token",
+                headers={"Accept": "application/json", "Content-Type": "application/x-www-form-urlencoded"},
+                data={
+                    "code": code,
+                    "client_id": UPSTOX_API_KEY,
+                    "client_secret": UPSTOX_API_SECRET,
+                    "redirect_uri": UPSTOX_REDIRECT_URI,
+                    "grant_type": "authorization_code",
+                },
+            )
+        if resp.status_code != 200:
+            log.warning("Upstox token exchange failed: HTTP %s", resp.status_code)
+            return HTMLResponse(
+                f"<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
+                f"<h2>Upstox token exchange failed (HTTP {resp.status_code})</h2>"
+                f"<p>Verify your API Key, API Secret, and Redirect URL match the Upstox Developer Portal.</p></body>",
+                status_code=502,
+            )
+        payload = resp.json()
+        access_token = str(payload.get("access_token") or "").strip()
+        if not access_token:
+            return HTMLResponse(
+                "<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
+                "<h2>No access token returned by Upstox</h2></body>",
+                status_code=502,
+            )
+        upstox.set_access_token(access_token)
+        log.info("Upstox OAuth token updated successfully; live quote polling armed.")
+        return HTMLResponse(
+            "<body style='background:#070b12;color:#eef4fa;font-family:system-ui;padding:48px;text-align:center'>"
+            "<h2 style='color:#3ddc97'>✓ Upstox connected</h2>"
+            "<p>Live NIFTY 500 quote polling is now armed for today's session.</p>"
+            "<p><a href='https://caveat-emptor-nse.vercel.app/desk' style='color:#2dd4ff'>Return to Caveat Emptor →</a></p>"
+            "</body>"
+        )
+    except Exception as exc:
+        log.warning("Upstox OAuth callback error: %s", exc)
+        return HTMLResponse(
+            "<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
+            "<h2>Upstox connection error</h2><p>Could not complete token exchange. Check backend logs.</p></body>",
+            status_code=502,
+        )
 
 
 @app.get("/api/v1/backtest", dependencies=[Depends(require_key)])
