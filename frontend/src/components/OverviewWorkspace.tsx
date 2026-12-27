@@ -291,6 +291,21 @@ export function OverviewWorkspace({
           Ordered Home Terminal
          ================================================================= */}
       <div id="home-terminal" className="sd-home-terminal">
+        {/* Flagship 1-glance NIFTY 500 Market Mood Gauge */}
+        <MarketMoodGauge
+          mood={marketMood}
+          asOfLabel={asOfLabel}
+          onOpenScreener={() => onNavigate("screener")}
+        />
+
+        {/* Flagship Smart Money & Institutional Flow Tracker */}
+        <SmartMoneyPanel
+          rows={rows}
+          analytics={analytics}
+          onOpenStock={onOpenStock}
+        />
+
+        {/* Founding Access CTA sits below proof-of-value widgets */}
         {!foundingDismissed && (
           <aside className="ce-founding-banner" aria-label="Founding Member Access">
             <div className="ce-founding-copy">
@@ -319,20 +334,6 @@ export function OverviewWorkspace({
             </div>
           </aside>
         )}
-
-        {/* Flagship 1-glance NIFTY 500 Market Mood Gauge */}
-        <MarketMoodGauge
-          mood={marketMood}
-          asOfLabel={asOfLabel}
-          onOpenScreener={() => onNavigate("screener")}
-        />
-
-        {/* Flagship Smart Money & Institutional Flow Tracker */}
-        <SmartMoneyPanel
-          rows={rows}
-          analytics={analytics}
-          onOpenStock={onOpenStock}
-        />
 
         {/* Block 1: All 7 Benchmark Index Cards + Active Chart */}
         <section className="sd-home-block" aria-label="Benchmark indices">

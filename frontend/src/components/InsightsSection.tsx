@@ -45,12 +45,18 @@ export function SectorBars({
   activeGroup?: string;
   onPick: (name: string) => void;
 }) {
-  const max = Math.max(1, ...items.map((i) => Math.abs(i.avg ?? 0)));
+  const sortedItems = [...items].sort((a, b) => {
+    const aOther = a.name.toLowerCase() === "other";
+    const bOther = b.name.toLowerCase() === "other";
+    if (aOther !== bOther) return aOther ? 1 : -1;
+    return 0;
+  });
+  const max = Math.max(1, ...sortedItems.map((i) => Math.abs(i.avg ?? 0)));
   return (
     <section className="panel reveal">
       <h2 className="panel-title">Sector performance</h2>
       <ul className="sbars">
-        {items.map((i) => {
+        {sortedItems.map((i) => {
           const d = i.avg === null ? "flat" : dirOf(i.avg);
           return (
             <li key={i.name}>

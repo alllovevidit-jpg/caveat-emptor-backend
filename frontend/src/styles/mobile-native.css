@@ -1164,3 +1164,33 @@
   }
 }
 
+
+/* Compact data-first mobile /desk hero + responsive Sector bar column */
+@media (max-width: 767px) {
+  .cx-hero {
+    padding: 18px 16px 16px !important;
+    gap: 14px !important;
+  }
+  .cx-hero-art {
+    min-height: 112px !important;
+    max-height: 132px !important;
+  }
+  .cx-diver {
+    width: 88px !important;
+    height: auto !important;
+  }
+  .cx-hero-copy h1 {
+    font-size: clamp(26px, 7.2vw, 34px) !important;
+    line-height: 1.08 !important;
+    margin-bottom: 8px !important;
+  }
+  .cx-hero-copy p {
+    font-size: 13.5px !important;
+    line-height: 1.48 !important;
+    margin-bottom: 12px !important;
+  }
+  .sbar {
+    grid-template-columns: 126px minmax(0, 1fr) 62px !important;
+    gap: 8px !important;
+  }
+}
