@@ -1,0 +1,469 @@
+/* ============================================================================
+   BESPOKE LUXURY STUDIO FINISHES FOR EVERY HOME SCREEN (/desk) WIDGET TILE
+   Top-to-bottom coverage: Hero, Quick Tiles, Market Mood, Smart Money,
+   Founding Access, Benchmark Cards, Chart Panel, Heatmap Preview, Top 5
+   Gainers/Losers, Top Movers Ledger, Live Signals (3), Market Breadth,
+   Sector Rotation, and Cross-Asset Context (News, Commodities & FX, F&O OI).
+   Zero backdrop-filter rules. GPU-light hover only. 100% Desktop + Mobile.
+   ============================================================================ */
+
+/* Shared subtle micro-dot rhythm helper via calibrated obsidian surfaces */
+
+/* 1. Desk Hero — Obsidian Horizon Aurora + Micro-Dot Watchmaker Grid */
+.cx-hero {
+  position: relative;
+  background-color: #070c16 !important;
+  background-image:
+    radial-gradient(ellipse 68% 60% at 78% 36%, rgba(45, 212, 255, 0.14), transparent 68%),
+    radial-gradient(ellipse 52% 46% at 14% 12%, rgba(229, 193, 88, 0.08), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 26px 26px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 240, 195, 0.14),
+    0 28px 60px -30px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.cx-hero::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.55), transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 2. Quick Workspace Shortcut Tiles — Recessed Machined Obsidian Wells */
+.cx-qt {
+  background-color: #080f1d !important;
+  background-image:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(255, 255, 255, 0.055), transparent 65%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .cx-qt:hover {
+    border-color: rgba(229, 193, 88, 0.42) !important;
+    transform: translateY(-2px);
+  }
+}
+
+/* 3. NIFTY 500 Market Mood Index — Dual Sentiment Radial Aura + Precision Grid */
+.ce-mood-card {
+  position: relative;
+  background-color: #070b14 !important;
+  background-image:
+    radial-gradient(ellipse 52% 48% at 22% 72%, rgba(255, 93, 115, 0.075), transparent 72%),
+    radial-gradient(ellipse 52% 48% at 86% 24%, rgba(61, 220, 151, 0.07), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 24px 24px !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 184, 0.14),
+    0 26px 56px -24px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.ce-mood-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 140, 155, 0.4), rgba(61, 220, 151, 0.45), transparent);
+  pointer-events: none;
+}
+
+/* 4. Smart Money & Institutional Flow — Deep Emerald-Cyan Desk Surface */
+.ce-sm-card {
+  position: relative;
+  background-color: #070b14 !important;
+  background-image:
+    radial-gradient(ellipse 65% 44% at 18% 12%, rgba(61, 220, 151, 0.075), transparent 70%),
+    radial-gradient(ellipse 60% 44% at 84% 88%, rgba(45, 212, 255, 0.07), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 24px 24px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(123, 227, 255, 0.14),
+    0 24px 52px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.ce-sm-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(61, 220, 151, 0.5), rgba(45, 212, 255, 0.5), transparent);
+  pointer-events: none;
+}
+
+/* 5. Founding Access Banner — Brushed Champagne-Gold Executive Strip */
+.ce-founding-banner {
+  position: relative;
+  background-color: #0b0e15 !important;
+  background-image:
+    radial-gradient(ellipse 62% 90% at 14% 50%, rgba(229, 193, 88, 0.14), transparent 68%),
+    linear-gradient(135deg, rgba(229, 193, 88, 0.06), transparent 60%) !important;
+  border: 1px solid rgba(229, 193, 88, 0.28) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 236, 178, 0.22),
+    0 18px 40px -24px rgba(229, 193, 88, 0.22) !important;
+}
+
+/* 6. Benchmark Index Cards — Calibrated Obsidian Instrument Tiles */
+.sd-idx-card {
+  position: relative;
+  background-color: #080e1a !important;
+  background-image:
+    radial-gradient(ellipse 85% 55% at 50% 0%, rgba(255, 255, 255, 0.045), transparent 68%),
+    radial-gradient(rgba(255, 255, 255, 0.028) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 22px 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  transition: border-color 0.16s cubic-bezier(0.22, 1, 0.36, 1), transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+  overflow: clip;
+}
+.sd-idx-card-on {
+  background-color: #0a101d !important;
+  background-image:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(229, 193, 88, 0.11), transparent 70%),
+    radial-gradient(rgba(255, 236, 178, 0.035) 1px, transparent 1px) !important;
+  border-color: rgba(229, 193, 88, 0.48) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 238, 184, 0.24) !important;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sd-idx-card:hover {
+    border-color: rgba(229, 193, 88, 0.42) !important;
+    transform: translateY(-2px);
+  }
+}
+
+/* 7. Active Benchmark Price Chart Panel — Precision Plotting Desk */
+.ov-chart-panel {
+  position: relative;
+  background-color: #070b14 !important;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 88% 8%, rgba(45, 212, 255, 0.085), transparent 70%),
+    radial-gradient(ellipse 46% 38% at 10% 92%, rgba(229, 193, 88, 0.06), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 28px 28px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(190, 235, 255, 0.14),
+    0 24px 52px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.ov-chart-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.5), rgba(229, 193, 88, 0.45), transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 8. Market Heatmap Preview Viewport — Framed Obsidian Glass Well */
+.sd-hm-preview-map {
+  position: relative;
+  background-color: #060a12 !important;
+  background-image:
+    radial-gradient(ellipse 75% 45% at 50% 0%, rgba(45, 212, 255, 0.07), transparent 68%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 24px 52px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.sd-hm-preview-map::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 18%;
+  right: 18%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.45), transparent);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* 9. Top 5 Gainers & Top 5 Losers Side Cards — Emerald / Crimson Studio Auras */
+.sd-hm-side-movers > .ui-card {
+  position: relative;
+  background-color: #070c16 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 20px 44px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.sd-hm-side-movers > .ui-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  pointer-events: none;
+}
+.sd-hm-side-movers > .ui-card:nth-child(1) {
+  background-image:
+    radial-gradient(ellipse 80% 52% at 88% 8%, rgba(61, 220, 151, 0.1), transparent 70%),
+    radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 22px 22px !important;
+  border-color: rgba(61, 220, 151, 0.18) !important;
+}
+.sd-hm-side-movers > .ui-card:nth-child(1)::before {
+  background: linear-gradient(90deg, transparent, rgba(61, 220, 151, 0.55), transparent);
+}
+.sd-hm-side-movers > .ui-card:nth-child(2) {
+  background-image:
+    radial-gradient(ellipse 80% 52% at 88% 8%, rgba(255, 93, 115, 0.1), transparent 70%),
+    radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 22px 22px !important;
+  border-color: rgba(255, 93, 115, 0.18) !important;
+}
+.sd-hm-side-movers > .ui-card:nth-child(2)::before {
+  background: linear-gradient(90deg, transparent, rgba(255, 93, 115, 0.55), transparent);
+}
+
+/* 10. Top Movers Preview Ledger Card — Sapphire-Gold Table Surface */
+.sd-home-block[aria-label="Top movers preview"] > .ui-card {
+  position: relative;
+  background-color: #070b14 !important;
+  background-image:
+    radial-gradient(ellipse 58% 42% at 14% 0%, rgba(229, 193, 88, 0.08), transparent 70%),
+    radial-gradient(ellipse 52% 42% at 90% 100%, rgba(45, 212, 255, 0.065), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 26px 26px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 238, 184, 0.14),
+    0 24px 52px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.sd-home-block[aria-label="Top movers preview"] > .ui-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.5), rgba(45, 212, 255, 0.42), transparent);
+  pointer-events: none;
+}
+
+/* 11. Live Signals Grid — Momentum (Gold), Volume Anomaly (Cyan), Rel Strength (Emerald) */
+.sd-sig-grid > .ui-card {
+  position: relative;
+  background-color: #070c16 !important;
+  background-size: 100% 100%, 22px 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    0 22px 46px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.sd-sig-grid > .ui-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  pointer-events: none;
+}
+.sd-sig-grid > .ui-card:nth-child(1) {
+  background-image:
+    radial-gradient(ellipse 84% 54% at 85% 6%, rgba(229, 193, 88, 0.11), transparent 70%),
+    radial-gradient(rgba(255, 236, 178, 0.032) 1px, transparent 1px) !important;
+  border-color: rgba(229, 193, 88, 0.2) !important;
+}
+.sd-sig-grid > .ui-card:nth-child(1)::before {
+  background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.58), transparent);
+}
+.sd-sig-grid > .ui-card:nth-child(2) {
+  background-image:
+    radial-gradient(ellipse 84% 54% at 85% 6%, rgba(45, 212, 255, 0.11), transparent 70%),
+    radial-gradient(rgba(160, 230, 255, 0.032) 1px, transparent 1px) !important;
+  border-color: rgba(45, 212, 255, 0.2) !important;
+}
+.sd-sig-grid > .ui-card:nth-child(2)::before {
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.55), transparent);
+}
+.sd-sig-grid > .ui-card:nth-child(3) {
+  background-image:
+    radial-gradient(ellipse 84% 54% at 85% 6%, rgba(61, 220, 151, 0.11), transparent 70%),
+    radial-gradient(rgba(160, 255, 215, 0.032) 1px, transparent 1px) !important;
+  border-color: rgba(61, 220, 151, 0.2) !important;
+}
+.sd-sig-grid > .ui-card:nth-child(3)::before {
+  background: linear-gradient(90deg, transparent, rgba(61, 220, 151, 0.55), transparent);
+}
+
+/* 12. Market Breadth Panel — Dual Horizon Aura + Machined Sub-Wells */
+.ov-breadth-panel {
+  position: relative;
+  background-color: #070b14 !important;
+  background-image:
+    radial-gradient(ellipse 56% 46% at 16% 18%, rgba(61, 220, 151, 0.075), transparent 70%),
+    radial-gradient(ellipse 52% 46% at 86% 84%, rgba(255, 93, 115, 0.065), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.034) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 24px 24px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.1),
+    0 24px 52px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.ov-breadth-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(61, 220, 151, 0.48), rgba(255, 93, 115, 0.42), transparent);
+  pointer-events: none;
+}
+.ov-b-cell {
+  background-color: #0a101c !important;
+  border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+@media (hover: hover) and (pointer: fine) {
+  .ov-b-cell:hover {
+    border-color: rgba(229, 193, 88, 0.36) !important;
+  }
+}
+
+/* 13. Sector Rotation Panel — Obsidian Prism Surface */
+.ov-sectors-panel {
+  position: relative;
+  background-color: #070b14 !important;
+  background-image:
+    radial-gradient(ellipse 62% 48% at 84% 12%, rgba(45, 212, 255, 0.085), transparent 70%),
+    radial-gradient(ellipse 52% 44% at 14% 88%, rgba(229, 193, 88, 0.06), transparent 72%),
+    radial-gradient(rgba(255, 255, 255, 0.034) 1px, transparent 1px) !important;
+  background-size: 100% 100%, 100% 100%, 24px 24px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(180, 232, 255, 0.12),
+    0 24px 52px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.ov-sectors-panel::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14%;
+  right: 14%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.5), rgba(229, 193, 88, 0.42), transparent);
+  pointer-events: none;
+}
+
+/* 14. Cross-Asset & Market Context Grid — News, Commodities & FX, F&O OI */
+.sd-p6-grid > .ui-card {
+  position: relative;
+  background-color: #070c16 !important;
+  background-size: 100% 100%, 22px 22px !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.085),
+    0 22px 46px -26px rgba(0, 0, 0, 0.9) !important;
+  overflow: clip;
+}
+.sd-p6-grid > .ui-card::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 16%;
+  right: 16%;
+  height: 1px;
+  pointer-events: none;
+}
+/* Market News — Editorial Slate-Cyan */
+.sd-p6-grid > .ui-card:nth-child(1) {
+  background-image:
+    radial-gradient(ellipse 86% 52% at 15% 8%, rgba(45, 212, 255, 0.09), transparent 70%),
+    radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px) !important;
+  border-color: rgba(45, 212, 255, 0.17) !important;
+}
+.sd-p6-grid > .ui-card:nth-child(1)::before {
+  background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.5), transparent);
+}
+/* Commodities & FX — Brushed Bullion Gold */
+.sd-p6-grid > .ui-card:nth-child(2) {
+  background-image:
+    radial-gradient(ellipse 86% 52% at 50% 6%, rgba(229, 193, 88, 0.11), transparent 70%),
+    radial-gradient(rgba(255, 236, 178, 0.032) 1px, transparent 1px) !important;
+  border-color: rgba(229, 193, 88, 0.22) !important;
+}
+.sd-p6-grid > .ui-card:nth-child(2)::before {
+  background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.58), transparent);
+}
+/* F&O Open Interest — Derivatives Indigo-Cyan */
+.sd-p6-grid > .ui-card:nth-child(3) {
+  background-image:
+    radial-gradient(ellipse 86% 52% at 85% 8%, rgba(139, 92, 246, 0.11), transparent 70%),
+    radial-gradient(rgba(205, 190, 255, 0.032) 1px, transparent 1px) !important;
+  border-color: rgba(139, 92, 246, 0.22) !important;
+}
+.sd-p6-grid > .ui-card:nth-child(3)::before {
+  background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.55), rgba(45, 212, 255, 0.42), transparent);
+}
+.sd-fno-card {
+  background-color: #0a101e !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Mobile-row micro polish inside every card (subtle, GPU-safe) */
+.sd-mini-row {
+  border-radius: 10px;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sd-mini-row:hover {
+    background-color: rgba(255, 255, 255, 0.035);
+  }
+}
+
+/* Subtle section separator hairline between major /desk blocks */
+.sd-home-block {
+  padding-top: 8px;
+}
+
+/* Mobile parity polish (keeps micro-dot rhythm and subtle beams crisp on phones) */
+@media (max-width: 767px) {
+  .cx-hero,
+  .ce-mood-card,
+  .ce-sm-card,
+  .ce-founding-banner,
+  .ov-chart-panel,
+  .sd-hm-preview-map,
+  .sd-hm-side-movers > .ui-card,
+  .sd-home-block[aria-label="Top movers preview"] > .ui-card,
+  .sd-sig-grid > .ui-card,
+  .ov-breadth-panel,
+  .ov-sectors-panel,
+  .sd-p6-grid > .ui-card {
+    border-radius: 18px !important;
+  }
+  .cx-qt,
+  .sd-idx-card,
+  .ov-b-cell,
+  .sd-fno-card {
+    border-radius: 14px !important;
+  }
+}

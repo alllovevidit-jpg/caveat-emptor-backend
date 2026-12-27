@@ -6,13 +6,13 @@ export const HERO = {
   chip: "Caveat emptor. Let the buyer beware.",
   title: ["The market,", "with its receipts."],
   sub: "Caveat Emptor is a research desk for the thinking Indian investor. NIFTY 500 breadth, rule-based signals and paper risk, composed with provenance on every number.",
-  cta: "Enter the desk",
+  cta: "Enter to Desk",
   note: "Visuals are illustrative only",
 };
 
 export const CAPS = {
   two: { eyebrow: "The desk", title: ["Everything you reach for,", "already within reach."], body: "Breadth, signals, provenance and paper risk, gathered on a single calm surface." },
-  three: { eyebrow: "Now", title: "Step inside.", cta: "Enter the desk" },
+  three: { eyebrow: "Now", title: "Step inside.", cta: "Enter to Desk" },
   welcome: ["Welcome to the", "desk."],
 };
 

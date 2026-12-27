@@ -1,0 +1,155 @@
+/* ============================================================================
+   APPLE LIQUID GLASS — CHAMPAGNE GOLD (120FPS ZERO-LAG EDITION)
+   The trick: NEVER transition `box-shadow` or `background-image` (those cause
+   sticky-header repaint stutter). Instead, transition ONLY `transform`, `color`,
+   and `border-color` while applying the full optical Liquid Glass specular rim,
+   refraction gradient, and warm ambient bloom cleanly on `:hover`.
+   Zero backdrop-filter rules (global GPU invariant <= 3). Desktop + Mobile parity.
+   ============================================================================ */
+
+:root {
+  --lg-gold: #e5c158;
+  --lg-gold-bright: #ffeaad;
+  --lg-rim: rgba(235, 198, 96, 0.65);
+  --lg-spec: inset 0 1px 0 rgba(255, 242, 198, 0.45), inset 0 -1px 0 rgba(229, 193, 88, 0.16);
+  --lg-bloom: 0 6px 18px -6px rgba(229, 193, 88, 0.34), 0 0 0 1px rgba(229, 193, 88, 0.2);
+  --lg-surface: linear-gradient(
+    180deg,
+    rgba(255, 236, 178, 0.19) 0%,
+    rgba(229, 193, 88, 0.08) 52%,
+    rgba(255, 224, 138, 0.14) 100%
+  );
+  --lg-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Instant GPU-light transitions ONLY (zero box-shadow / background-image repaint) */
+.t-top-link,
+.t-tape-btn,
+.t-icon-btn,
+.t-util-btn,
+.t-cmd-btn,
+.t-watchlist-btn,
+.feed-btn,
+.mc-pill,
+.mc-tz-toggle,
+.mc-preset-btn,
+.mc-leg-item,
+.ce-pill-btn,
+.btn,
+.ui-btn,
+.pfp-btn,
+.pfp-chip,
+.pfp-cap-btn,
+.pfp-zen-btn,
+.fs-btn,
+.fs-filter-btn,
+.fs-crest-hint,
+.cx-qt {
+  transition:
+    transform 0.16s var(--lg-ease),
+    color 0.12s var(--lg-ease),
+    border-color 0.12s var(--lg-ease);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* Full optical Liquid Glass Champagne-Gold hover across every button & nav pill */
+  .t-top-link:hover,
+  .t-tape-btn:hover,
+  .t-icon-btn:hover,
+  .t-util-btn:hover,
+  .t-cmd-btn:hover,
+  .t-watchlist-btn:hover,
+  .feed-btn:hover,
+  .mc-pill:hover,
+  .mc-tz-toggle:hover,
+  .mc-preset-btn:hover,
+  .mc-leg-item:hover,
+  .ce-pill-btn:hover,
+  .btn:hover,
+  .ui-btn:hover,
+  .pfp-btn:hover,
+  .pfp-chip:hover,
+  .pfp-cap-btn:hover,
+  .pfp-zen-btn:hover,
+  .fs-btn:hover,
+  .fs-filter-btn:hover,
+  .fs-crest-hint:hover {
+    background-image: var(--lg-surface);
+    border-color: var(--lg-rim) !important;
+    color: var(--lg-gold-bright) !important;
+    box-shadow: var(--lg-spec), var(--lg-bloom);
+    transform: translateY(-1px);
+  }
+
+  /* Keep header nav links rock-solid (no vertical jump inside sticky bar) */
+  .t-top-link:hover {
+    transform: none;
+  }
+
+  /* Primary solid/gradient CTAs shift to luminous champagne gold with crisp dark ink */
+  .btn-primary:hover,
+  .ce-founding-cta:hover,
+  .pfp-btn--buy:hover,
+  .pfp-btn--sell:hover,
+  .pfp-btn--primary:hover,
+  .fs-btn-primary:hover {
+    color: #08101a !important;
+    background: linear-gradient(180deg, #ffecb2 0%, #e5c158 100%) !important;
+    border-color: #ffeaab !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.78),
+      0 8px 22px -8px rgba(229, 193, 88, 0.52);
+    transform: translateY(-1px);
+  }
+
+  .cx-qt:hover {
+    border-color: rgba(229, 193, 88, 0.55) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 238, 186, 0.28), 0 14px 30px -16px rgba(229, 193, 88, 0.3);
+    transform: translateY(-2px);
+  }
+}
+
+/* Crisp tactile press feedback on both desktop and mobile touch */
+.t-top-link:active,
+.t-tape-btn:active,
+.t-icon-btn:active,
+.t-util-btn:active,
+.t-cmd-btn:active,
+.t-watchlist-btn:active,
+.feed-btn:active,
+.mc-pill:active,
+.mc-tz-toggle:active,
+.mc-preset-btn:active,
+.mc-leg-item:active,
+.ce-pill-btn:active,
+.btn:active,
+.ui-btn:active,
+.pfp-btn:active,
+.pfp-chip:active,
+.pfp-cap-btn:active,
+.pfp-zen-btn:active,
+.fs-btn:active,
+.fs-filter-btn:active,
+.fs-crest-hint:active,
+.cx-qt:active {
+  transform: scale(0.97);
+  transition-duration: 60ms;
+}
+
+.t-top-link-on {
+  border-color: rgba(229, 193, 88, 0.48) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 235, 175, 0.32);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-top-link,
+  .t-tape-btn,
+  .btn,
+  .ui-btn,
+  .pfp-btn,
+  .mc-pill,
+  .ce-pill-btn,
+  .cx-qt {
+    transition: none !important;
+  }
+}

@@ -11,7 +11,7 @@ import { heatmapStepClass, squarify } from "../lib/treemap";
 import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "../types/market";
 import { ExternalLink } from "./Button";
 import { MarketMoodGauge } from "./MarketMoodGauge";
-import { MarketClockStrip } from "./MarketClockStrip";
+import { MarketChronograph } from "./MarketChronograph";
 import { SmartMoneyPanel } from "./SmartMoneyPanel";
 import { PriceChart, type ChartMode } from "./PriceChart";
 import { Badge, Button, Card, Popover, SectionHeader, Sparkline, StatusPill, Tabs } from "./ui";
@@ -286,26 +286,28 @@ export function OverviewWorkspace({
 
   return (
     <div className="ov-wrap">
-      <DeskHero />
+      <DeskHero
+        moodScore={marketMood.score}
+        moodLabel={marketMood.zone}
+        advances={advances}
+        declines={declines}
+        vix={quotes["INDIAVIX"]?.ltp ?? null}
+        onNavigate={onNavigate}
+      />
 
       {/* =================================================================
           Ordered Home Terminal
          ================================================================= */}
       <div id="home-terminal" className="sd-home-terminal">
-        {/* Live IST/UTC session clock + global/NRI context */}
-        <MarketClockStrip
-          niftyPrice={quotes["^NSEI"]?.ltp}
-          vix={quotes["^INDIAVIX"]?.ltp}
-          advancers={rows.filter((r) => r.quote && r.pct > 0).length}
-          decliners={rows.filter((r) => r.quote && r.pct < 0).length}
-        />
-
-        {/* Flagship 1-glance NIFTY 500 Market Mood Gauge */}
-        <MarketMoodGauge
-          mood={marketMood}
-          asOfLabel={asOfLabel}
-          onOpenScreener={() => onNavigate("screener")}
-        />
+        {/* Flagship Bento Row: Market Mood Gauge + 24H Radial Market Chronograph */}
+        <div className="ce-mood-clock-grid">
+          <MarketMoodGauge
+            mood={marketMood}
+            asOfLabel={asOfLabel}
+            onOpenScreener={() => onNavigate("screener")}
+          />
+          <MarketChronograph />
+        </div>
 
         {/* Flagship Smart Money & Institutional Flow Tracker */}
         <SmartMoneyPanel

@@ -935,7 +935,6 @@ function Landing() {
         </nav>
         <div className="ld-head-r">
           <small>{HERO.note}</small>
-          <Link className="ld-btn ld-btn-sm" to="/desk" onClick={enter}>Enter the desk</Link>
           <button className="ld-burger" aria-expanded={menu} onClick={() => setMenu((m) => !m)}>{menu ? "Close" : "Menu"}</button>
         </div>
       </header>
@@ -1048,7 +1047,7 @@ function Landing() {
         </section>
 
         {/* Mobile-only Sticky Stacked Wallet Cards (Apple Wallet / Revolut scroll pattern) */}
-        <MobileCardStack onEnter={enter} />
+        <MobileCardStack />
 
         {/* ---------------- II · Clarity ---------------- */}
         <section className="ld-steps" id="how">
@@ -1072,7 +1071,6 @@ function Landing() {
               </div>
               <div className="ld-progress" aria-hidden="true"><i /></div>
               <div className="ld-dots" aria-hidden="true"><b /><b /><b /></div>
-              <Link className="ld-btn" to="/desk" onClick={enter}>{STEPS.cta}</Link>
             </div>
             <div className="ld-steps-r">
               <div className="ld-steps-phone">
@@ -1185,7 +1183,6 @@ function Landing() {
             Market Mood, 1-Card Stock Scorecards, Plain-English Scans &amp; Smart Money Flow — built on one calm, fast surface.
           </p>
           <div className="ld-cta-actions ld-reveal">
-            <Link className="ld-btn" to="/desk" onClick={enter}>{CTA.cta}</Link>
             <a className="ld-btn-walkthrough" href="/pro/">
               <span className="ld-wk-dot" aria-hidden="true" />
               <span>Claim Founding Access (₹0)</span>
@@ -1229,15 +1226,6 @@ function Landing() {
         </div>
         <div className="ld-foot-word" aria-hidden="true">Caveat Emptor</div>
       </footer>
-
-      {/* Mobile-only persistent bottom action dock */}
-      <div className="ld-mob-dock" aria-label="Quick launch">
-        <div className="ld-mob-dock-txt">
-          <strong>NIFTY 500 Desk</strong>
-          <small>Free · Zero Trackers</small>
-        </div>
-        <Link className="ld-btn" to="/desk" onClick={enter}>Open desk</Link>
-      </div>
     </div>
   );
 }

@@ -68,13 +68,19 @@ main#main-content h1[tabindex="-1"]:focus {
 ::selection { background: rgba(45, 212, 255, 0.28); }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
-/* ---------- Glass chrome: tape + command bar ---------- */
+/* ---------- Solid opaque obsidian chrome: tape + command bar ---------- */
 .t-header {
-  background: linear-gradient(180deg, rgba(14, 24, 38, 0.94), rgba(8, 14, 24, 0.96));
+  background: #080d17 !important;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.55), inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+  box-shadow: 0 14px 36px -14px rgba(0, 0, 0, 0.82), inset 0 -1px 0 rgba(229, 193, 88, 0.1);
 }
-.t-tape-row { background: transparent; border-bottom: 1px solid var(--line); }
+.t-tape-row {
+  background: #060a13 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.t-cmd-row {
+  background: #080d17 !important;
+}
 .t-tape-btn { border-radius: var(--radius-pill); padding: 4px 12px; }
 .t-tape-btn:hover { background: var(--accent-soft); }
 .t-tape-btn-on { background: var(--grad-soft); border-color: var(--border-accent); }

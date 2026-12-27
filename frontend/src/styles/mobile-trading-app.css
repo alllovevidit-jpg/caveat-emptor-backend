@@ -1,0 +1,420 @@
+/* ============================================================================
+   WORLD-CLASS MOBILE TRADING APP ARCHITECTURE (Option A: Research-First)
+   Inspired by Zerodha Kite, Groww, Tickertape, Dhan & TradingView Mobile.
+   - Desktop (>= 768px): 100% untouched (.ce-mob-exec hidden).
+   - Zero backdrop-filter rules (preserves repo invariant <= 3).
+   - Uses overflow-x: clip only (Android Chrome scroll safety).
+   - GPU-light transitions only (no box-shadow / background-image animations).
+   ============================================================================ */
+
+/* Hidden on desktop — desktop keeps its iconic full DeskHero untouched */
+.ce-mob-exec {
+  display: none;
+}
+
+@media (max-width: 767px) {
+  /* --------------------------------------------------------------------------
+     1. Above-the-Fold Mobile Executive Snapshot (Replaces tall desktop hero)
+     -------------------------------------------------------------------------- */
+  .cx-hero {
+    display: none !important;
+  }
+
+  .ce-mob-exec {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 14px 14px;
+    margin-bottom: 12px;
+    border-radius: 18px;
+    position: relative;
+    background-color: #070c16;
+    background-image:
+      radial-gradient(ellipse 75% 58% at 88% 14%, rgba(229, 193, 88, 0.13), transparent 70%),
+      radial-gradient(ellipse 65% 55% at 12% 88%, rgba(45, 212, 255, 0.11), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 195, 0.18),
+      0 20px 42px -24px rgba(0, 0, 0, 0.92);
+    overflow: clip;
+  }
+  .ce-mob-exec::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 14%;
+    right: 14%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.62), rgba(45, 212, 255, 0.45), transparent);
+    pointer-events: none;
+  }
+
+  .ce-mob-exec-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .ce-mob-exec-id {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+  }
+
+  .ce-mob-exec-kicker {
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(229, 193, 88, 0.9);
+  }
+
+  .ce-mob-exec-title {
+    margin: 0;
+    font-size: 22px;
+    line-height: 1.1;
+    font-weight: 700;
+    letter-spacing: -0.025em;
+    color: #f4f6fb;
+  }
+  .ce-mob-exec-title em {
+    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    color: #7ee3ff;
+  }
+
+  /* Compact Hero Mood Score Badge (interactive jump to Mood gauge) */
+  .ce-mob-mood-badge {
+    appearance: none;
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 68px;
+    padding: 8px 10px;
+    border-radius: 14px;
+    background: #0b1220;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    touch-action: manipulation;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .ce-mob-mood-badge:active {
+    transform: scale(0.95);
+  }
+  .ce-mob-mood-up {
+    border-color: rgba(61, 220, 151, 0.4);
+    background-image: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(61, 220, 151, 0.16), transparent 72%);
+  }
+  .ce-mob-mood-down {
+    border-color: rgba(255, 93, 115, 0.4);
+    background-image: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 93, 115, 0.16), transparent 72%);
+  }
+  .ce-mob-mood-neutral {
+    border-color: rgba(229, 193, 88, 0.36);
+    background-image: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(229, 193, 88, 0.14), transparent 72%);
+  }
+  .ce-mob-mood-val {
+    font-size: 20px;
+    line-height: 1.05;
+    font-weight: 800;
+    color: #f7f9fc;
+  }
+  .ce-mob-mood-lbl {
+    font-size: 9.5px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: rgba(235, 240, 248, 0.72);
+    margin-top: 2px;
+    white-space: nowrap;
+  }
+
+  /* 3-Column Live Stats Strip */
+  .ce-mob-exec-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+  }
+  .ce-mob-stat {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: #0a101d;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .ce-mob-stat span {
+    font-size: 10px;
+    color: rgba(226, 232, 240, 0.58);
+    letter-spacing: 0.02em;
+  }
+  .ce-mob-stat strong {
+    font-size: 14px;
+    font-weight: 700;
+    color: #f4f6fb;
+  }
+
+  /* 1-Row Horizontal Swipeable Workspace Pill Dock */
+  .ce-mob-pill-dock {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 2px;
+    margin: 0 -2px;
+    padding-inline: 2px;
+  }
+  .ce-mob-pill-dock::-webkit-scrollbar {
+    display: none;
+  }
+  .ce-mob-pill {
+    flex: 0 0 auto;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: #e6ecf5;
+    background: #0d1526;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .ce-mob-pill:active {
+    transform: scale(0.95);
+    border-color: rgba(229, 193, 88, 0.55);
+    color: #ffecb2;
+  }
+
+  /* --------------------------------------------------------------------------
+     2. Native 5-Tab Thumb-Zone Bottom Dock (Luxury Obsidian + Champagne Gold)
+     -------------------------------------------------------------------------- */
+  .t-mobile-dock.t-mobile-dock-pro {
+    display: grid !important;
+    grid-template-columns: repeat(5, 1fr) !important;
+    align-items: stretch;
+    gap: 2px !important;
+    padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) !important;
+    background: #070b14 !important;
+    border-top: 1px solid rgba(229, 193, 88, 0.24) !important;
+    box-shadow: 0 -14px 32px -12px rgba(0, 0, 0, 0.92) !important;
+  }
+
+  .t-mobile-dock.t-mobile-dock-pro .t-mobile-dock-btn {
+    min-height: 46px !important;
+    border-radius: 12px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.01em;
+    gap: 3px !important;
+    color: rgba(226, 232, 240, 0.62) !important;
+    border: 1px solid transparent;
+    transition: transform 0.1s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .t-mobile-dock.t-mobile-dock-pro .t-mobile-dock-btn:active {
+    transform: scale(0.94);
+  }
+  .t-mobile-dock.t-mobile-dock-pro .t-mobile-dock-on {
+    color: #ffecb2 !important;
+    background: linear-gradient(180deg, rgba(229, 193, 88, 0.16), rgba(229, 193, 88, 0.05)) !important;
+    border-color: rgba(229, 193, 88, 0.34) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.24);
+  }
+  .t-mobile-more-sheet {
+    background: #080d18 !important;
+    border: 1px solid rgba(229, 193, 88, 0.28) !important;
+    border-radius: 16px !important;
+    box-shadow: 0 -18px 44px -10px rgba(0, 0, 0, 0.95) !important;
+    padding: 8px !important;
+  }
+  .t-mobile-more-sheet a,
+  .t-mobile-more-sheet button {
+    min-height: 42px;
+    border-radius: 10px !important;
+    font-size: 13.5px !important;
+    font-weight: 500;
+  }
+
+  /* Ensure generous bottom breathing room above the 5-tab dock */
+  .ov-wrap {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+  }
+
+  /* --------------------------------------------------------------------------
+     3. Native Horizontal Touch Scroll-Snap Carousels (Cuts scroll depth ~60%)
+        Zero negative margins so 360px–430px Android/iOS screens never wobble.
+     -------------------------------------------------------------------------- */
+  .sd-idx-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 2px 14px 8px 0 !important;
+  }
+  .sd-idx-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .sd-idx-grid > .sd-idx-card {
+    flex: 0 0 74vw !important;
+    max-width: 280px !important;
+    scroll-snap-align: start;
+  }
+
+  /* Smart Money 3-column swipe carousel (cuts ~700px of vertical mobile scroll) */
+  .ce-sm-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 12px !important;
+    margin: 0 !important;
+    padding: 2px 14px 6px 0 !important;
+  }
+  .ce-sm-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .ce-sm-grid > .ce-sm-col {
+    flex: 0 0 82vw !important;
+    max-width: 330px !important;
+    scroll-snap-align: start;
+  }
+
+  .sd-hm-side-movers {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 2px 14px 8px 0 !important;
+  }
+  .sd-hm-side-movers::-webkit-scrollbar {
+    display: none;
+  }
+  .sd-hm-side-movers > .ui-card {
+    flex: 0 0 82vw !important;
+    max-width: 330px !important;
+    scroll-snap-align: start;
+  }
+
+  .sd-sig-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 2px 14px 8px 0 !important;
+  }
+  .sd-sig-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .sd-sig-grid > .ui-card {
+    flex: 0 0 80vw !important;
+    max-width: 320px !important;
+    scroll-snap-align: start;
+  }
+
+  .sd-p6-grid {
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scroll-snap-type: x mandatory;
+    scroll-padding-inline: 2px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 10px !important;
+    margin: 0 !important;
+    padding: 2px 14px 8px 0 !important;
+  }
+  .sd-p6-grid::-webkit-scrollbar {
+    display: none;
+  }
+  .sd-p6-grid > .ui-card {
+    flex: 0 0 82vw !important;
+    max-width: 330px !important;
+    scroll-snap-align: start;
+  }
+
+  /* Single-line swipeable Chart Toolbar (TradingView Mobile feel, saves ~180px!) */
+  .chart-style-bar {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px !important;
+    padding: 2px 20px 6px 2px !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 0%, #000 90%, transparent 100%);
+  }
+  .chart-style-bar::-webkit-scrollbar {
+    display: none;
+  }
+  .chart-style-bar > * {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+  }
+
+  /* --------------------------------------------------------------------------
+     4. Mobile Card Rhythm, Touch Targets & Compact Header Discipline
+     -------------------------------------------------------------------------- */
+  .ce-mood-clock-grid {
+    gap: 12px !important;
+  }
+  .ce-mood-card,
+  .ce-sm-card,
+  .ov-chart-panel,
+  .ov-breadth-panel,
+  .ov-sectors-panel {
+    padding: 14px !important;
+  }
+  .sd-home-block {
+    gap: 10px !important;
+  }
+  .sd-mini-row {
+    min-height: 40px;
+    padding: 6px 8px;
+  }
+  .ov-table-wrap {
+    -webkit-overflow-scrolling: touch;
+    overflow-x: auto;
+  }
+  .t-header {
+    padding-inline: 10px !important;
+  }
+  .t-tape-row {
+    -webkit-overflow-scrolling: touch;
+  }
+}

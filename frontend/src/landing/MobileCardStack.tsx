@@ -1,11 +1,9 @@
-import { Link } from "react-router-dom";
-
 /**
  * Mobile-native "Sticky Stacked Wallet Cards" (Apple Wallet / Revolut / Mercury pattern).
  * Uses zero-jank CSS `position: sticky` with staggered top offsets + GSAP scrub depth scale.
  * Desktop (>= 900px) hides this completely and keeps its original pinned scroll theater.
  */
-export function MobileCardStack({ onEnter }: { onEnter?: (e: React.MouseEvent<HTMLAnchorElement>) => void }) {
+export function MobileCardStack() {
   return (
     <section className="ld-stack-sec" aria-label="Caveat Emptor interactive feature deck">
       <div className="ld-stack-head">
@@ -122,9 +120,7 @@ export function MobileCardStack({ onEnter }: { onEnter?: (e: React.MouseEvent<HT
               <div><small>F&amp;O PCR</small><strong>1.14</strong></div>
             </div>
           </div>
-          <Link to="/desk" onClick={onEnter} className="ld-btn ld-scard-cta">
-            Open the live desk
-          </Link>
+          <p>Volume footprints · FII/DII cash flow · EOD updates.</p>
         </article>
       </div>
     </section>

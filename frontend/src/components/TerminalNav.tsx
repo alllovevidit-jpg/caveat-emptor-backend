@@ -9,6 +9,7 @@ import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/
 import { triggerHaptic } from "../lib/haptics";
 import type { ConnStatus, DataHealthResponse, FeedState, Quote, ThemeMode, WorkspaceView } from "../types/market";
 import { BrandLogo, NavIcon, type NavIconName } from "./BrandPrimitives";
+import { HeaderClockPill, SessionMiniBar } from "./MarketChronograph";
 
 export function TerminalFeedPill({
   status,
@@ -182,10 +183,8 @@ const MARKETS_MEGA_ITEMS: { to: string; title: string; desc: string }[] = [
 ];
 
 const MOBILE_PRIMARY: { id: WorkspaceView; to: string; label: string; icon: NavIconName }[] = [
-  { id: "overview", to: "/desk", label: "Overview", icon: "overview" },
-  { id: "markets", to: "/markets", label: "Markets", icon: "markets" },
-  { id: "heatmap", to: "/heatmap", label: "Heatmap", icon: "heatmap" },
-  { id: "movers", to: "/top-movers", label: "Movers", icon: "screener" },
+  { id: "overview", to: "/desk", label: "Desk", icon: "overview" },
+  { id: "screener", to: "/screener", label: "Screener", icon: "screener" },
 ];
 
 export function TopCommandBar({
@@ -302,13 +301,16 @@ export function TopCommandBar({
                     <span className={`t-tape-pct num ${dirClass(d)}`}>{fmtDirPct(q.changePct)}</span>
                   </>
                 ) : (
-                  <span className="shimmer shimmer-sm" />
+                  <span className="t-tape-val num muted">—</span>
                 )}
               </button>
             );
           })}
         </div>
-        <TerminalFeedPill status={status} waking={waking} feed={feed} />
+        <div style={{ display: "flex", alignItems: "center", gap: 6, flex: "none" }}>
+          <HeaderClockPill />
+          <TerminalFeedPill status={status} waking={waking} feed={feed} />
+        </div>
       </div>
 
       {/* Row 2: Command Bar */}
@@ -486,6 +488,9 @@ export function TopCommandBar({
           </button>
         </div>
       </div>
+
+      {/* Persistent compact session strip on every page except /desk */}
+      {view !== "overview" && <SessionMiniBar />}
     </header>
   );
 }
@@ -498,8 +503,30 @@ export function MobileBottomBar({
   onOpenWatchlist: () => void;
 }) {
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false);
+  const moreWrapRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return;
+    const onOutside = (e: MouseEvent | TouchEvent) => {
+      if (moreWrapRef.current && !moreWrapRef.current.contains(e.target as Node)) {
+        setMobileMoreOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMoreOpen(false);
+    };
+    document.addEventListener("mousedown", onOutside);
+    document.addEventListener("touchstart", onOutside, { passive: true });
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onOutside);
+      document.removeEventListener("touchstart", onOutside);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [mobileMoreOpen]);
+
   return (
-    <nav className="t-mobile-dock" aria-label="Mobile navigation">
+    <nav className="t-mobile-dock t-mobile-dock-pro" aria-label="Mobile navigation">
       {MOBILE_PRIMARY.map((item) => {
         const active = view === item.id;
         return (
@@ -510,42 +537,55 @@ export function MobileBottomBar({
             aria-current={active ? "page" : undefined}
             onClick={() => { triggerHaptic("select"); setMobileMoreOpen(false); }}
           >
-            <NavIcon name={item.icon} size={16} />
+            <NavIcon name={item.icon} size={17} />
             <span>{item.label}</span>
           </Link>
         );
       })}
-      <div className="t-mobile-more-wrap">
+      <button
+        type="button"
+        className="t-mobile-dock-btn"
+        aria-label="Open Watchlist"
+        onClick={() => { triggerHaptic("select"); setMobileMoreOpen(false); onOpenWatchlist(); }}
+      >
+        <svg viewBox="0 0 24 24" width={17} height={17} fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3.5l2.6 5.26 5.8.84-4.2 4.1 1 5.77L12 16.75l-5.2 2.72 1-5.77-4.2-4.1 5.8-.84L12 3.5z" />
+        </svg>
+        <span>Watchlist</span>
+      </button>
+      <Link
+        to="/portfolio"
+        className={`t-mobile-dock-btn ${view === "portfolio" ? "t-mobile-dock-on" : ""}`}
+        aria-current={view === "portfolio" ? "page" : undefined}
+        onClick={() => { triggerHaptic("select"); setMobileMoreOpen(false); }}
+      >
+        <NavIcon name="portfolio" size={17} />
+        <span>Portfolio</span>
+      </Link>
+      <div className="t-mobile-more-wrap" ref={moreWrapRef}>
         <button
           type="button"
-          className={`t-mobile-dock-btn ${mobileMoreOpen || view === "workbench" || view === "screener" || view === "portfolio" || view === "research" || view === "about" || view === "ipo" ? "t-mobile-dock-on" : ""}`}
+          className={`t-mobile-dock-btn ${mobileMoreOpen || view === "markets" || view === "heatmap" || view === "movers" || view === "workbench" || view === "research" || view === "about" || view === "ipo" ? "t-mobile-dock-on" : ""}`}
           aria-expanded={mobileMoreOpen}
           aria-haspopup="menu"
           onClick={() => { triggerHaptic("select"); setMobileMoreOpen((v) => !v); }}
         >
-          <NavIcon name="more" size={16} />
+          <NavIcon name="more" size={17} />
           <span>More</span>
         </button>
         {mobileMoreOpen && (
           <div className="t-mobile-more-sheet" role="menu" aria-label="More workspaces">
-            <button
-              type="button"
-              role="menuitem"
-              onClick={() => {
-                setMobileMoreOpen(false);
-                onOpenWatchlist();
-              }}
-            >
-              Watchlist
-            </button>
-            <Link to="/screener" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-              Screener
+            <Link to="/markets" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Markets
+            </Link>
+            <Link to="/heatmap" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Heatmap
+            </Link>
+            <Link to="/top-movers" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
+              Top Movers
             </Link>
             <Link to="/charts" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
               Charts
-            </Link>
-            <Link to="/portfolio" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
-              Portfolio
             </Link>
             <Link to="/research" role="menuitem" onClick={() => setMobileMoreOpen(false)}>
               Signal Evidence
