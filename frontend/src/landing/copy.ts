@@ -77,7 +77,7 @@ export const FAQ = {
   ],
 };
 
-export const CTA = { title: ["Your desk", "is ready."], cta: "Enter Caveat Emptor" };
+export const CTA = { title: ["Your desk", "is ready."], cta: "Enter to Desk" };
 
 export const FOOT = {
   disclaimer: "Caveat Emptor is a research workspace, not investment advice. Signals are rule-based, and market data can be delayed or unavailable. Check each quote's source and timestamp before relying on it. Visuals on this page are illustrative only.",

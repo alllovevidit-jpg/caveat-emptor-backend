@@ -1183,6 +1183,7 @@ function Landing() {
             Market Mood, 1-Card Stock Scorecards, Plain-English Scans &amp; Smart Money Flow — built on one calm, fast surface.
           </p>
           <div className="ld-cta-actions ld-reveal">
+            <Link className="ld-btn" to="/desk" onClick={enter}>{CTA.cta}</Link>
             <a className="ld-btn-walkthrough" href="/pro/">
               <span className="ld-wk-dot" aria-hidden="true" />
               <span>Claim Founding Access (₹0)</span>
