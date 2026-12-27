@@ -19,7 +19,11 @@ export interface TileProps {
 
 export function Sparkline({ hist, dir }: { hist?: [number, number][]; dir: Direction }) {
   if (!hist || hist.length < 2) {
-    return <span className="tile-spark tile-spark-empty" aria-hidden="true" />;
+    return (
+      <span className="tile-spark tile-spark-empty muted small" title="30-day history unavailable" aria-label="No 30-day history">
+        —
+      </span>
+    );
   }
   const slice = hist.slice(-20);
   const vals = slice.map((p) => p[1]);

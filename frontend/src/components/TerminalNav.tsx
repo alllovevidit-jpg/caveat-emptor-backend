@@ -78,24 +78,25 @@ export function TerminalFeedPill({
       text = "Live";
     }
   } else if (hasEod) {
-    tone = "warn";
-    if (!feed.marketOpen && status === "live") {
-      text = formatEodBadge(feed.eodMeta);
+    if (!feed.marketOpen) {
+      tone = "ok";
+      text = `Closed · ${formatEodBadge(feed.eodMeta).replace(/^End of day\s*·\s*/i, "EOD ")}`;
     } else {
-      text = "Live feed unavailable. Showing end-of-day data.";
+      tone = "warn";
+      text = "Showing EOD data";
     }
   } else if (status !== "live") {
     tone = status === "connecting" || waking ? "warn" : "bad";
-    text = waking ? "Waking server…" : status === "connecting" ? "Connecting" : "Live feed unavailable";
+    text = waking ? "Waking server…" : status === "connecting" ? "Connecting" : feed.marketOpen ? "Live feed unavailable" : "Market closed";
   } else if (feed.source === "none" && feed.freshness === "unavailable") {
-    tone = "bad";
-    text = "Live feed unavailable";
+    tone = feed.marketOpen ? "bad" : "warn";
+    text = feed.marketOpen ? "Live feed unavailable" : "Market closed";
   } else if (feed.freshness === "stale" || (feed.marketOpen && (feed.stale || feed.pollFailing))) {
     tone = "bad";
     text = quoteTs > 0 ? `Stale · last update ${istTimestamp(quoteTs)} IST` : "Stale feed";
   } else if (!feed.marketOpen) {
-    tone = "warn";
-    text = formatEodBadge(feed.eodMeta);
+    tone = "ok";
+    text = `Closed · ${formatEodBadge(feed.eodMeta).replace(/^End of day\s*·\s*/i, "EOD ")}`;
   }
 
   return (

@@ -354,7 +354,7 @@ export function OverviewWorkspace({
               const ana = analytics[key];
               const hist30 = (ana?.hist ?? []).slice(-30);
               const d = dirOf(q?.changePct ?? 0);
-              const m = indexMood(key, q?.changePct ?? 0, q?.ltp);
+              const m = q ? indexMood(key, q.changePct ?? 0, q.ltp) : { label: "No quote", tone: "flat" as const };
               const pillTone = m.tone === "flat" ? "neutral" : m.tone;
               const isSelected = selectedIndexKey === key;
               return (

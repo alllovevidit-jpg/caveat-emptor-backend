@@ -149,9 +149,41 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
               </g>
             )}
 
-            <text x="20" y="160" className="ce-gauge-end-lbl">FEAR</text>
-            <text x="140" y="16" textAnchor="middle" className="ce-gauge-end-lbl">NEUTRAL</text>
-            <text x="260" y="160" textAnchor="end" className="ce-gauge-end-lbl">GREED</text>
+            <text
+              x="20"
+              y="160"
+              className="ce-gauge-end-lbl"
+              style={{
+                fill: mood.score != null && mood.score < 45 ? accent : undefined,
+                opacity: mood.score == null ? 0.5 : mood.score < 45 ? 1 : 0.35,
+              }}
+            >
+              FEAR
+            </text>
+            <text
+              x="140"
+              y="16"
+              textAnchor="middle"
+              className="ce-gauge-end-lbl"
+              style={{
+                fill: mood.score != null && mood.score >= 45 && mood.score <= 55 ? accent : undefined,
+                opacity: mood.score == null ? 0.5 : mood.score >= 45 && mood.score <= 55 ? 1 : 0.35,
+              }}
+            >
+              NEUTRAL
+            </text>
+            <text
+              x="260"
+              y="160"
+              textAnchor="end"
+              className="ce-gauge-end-lbl"
+              style={{
+                fill: mood.score != null && mood.score > 55 ? accent : undefined,
+                opacity: mood.score == null ? 0.5 : mood.score > 55 ? 1 : 0.35,
+              }}
+            >
+              GREED
+            </text>
           </svg>
 
           <div className="ce-gauge-readout">
@@ -167,7 +199,12 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
         <div className="ce-pillars-col">
           <div className="ce-pillars-head">
             <span>Live Pillar Breakdown</span>
-            <span className="muted small">{mood.pricedCount > 0 ? `${mood.pricedCount} active stocks` : "Syncing"}</span>
+            <span
+              className="muted small"
+              title="Counts reflect stocks with full recent daily history (NIFTY 500 plus eligible REITs/constituents)."
+            >
+              {mood.pricedCount > 0 ? `${mood.pricedCount} active · NIFTY 500` : "Syncing"}
+            </span>
           </div>
 
           {mood.pillars.length === 0 ? (

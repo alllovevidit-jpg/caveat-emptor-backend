@@ -534,8 +534,8 @@ export function useMarketSocket(customKeys: string[]) {
         const useEodFallback = rawSource === "none" && hasEodFallback;
         const nextSource = useEodFallback ? "nse_eod" : rawSource;
         const nextLabel = useEodFallback ? "NSE end-of-day" : String(m.label ?? "");
-        const nextDetail = useEodFallback ? "Live feed unavailable. Showing end-of-day data." : String(m.detail ?? "");
-        const nextNote = useEodFallback ? "Live feed unavailable. Showing end-of-day data." : String(m.note ?? "");
+        const nextDetail = useEodFallback ? "Market closed · Showing latest NSE end-of-day close." : String(m.detail ?? "");
+        const nextNote = useEodFallback ? "Market closed · Showing latest NSE end-of-day close." : String(m.note ?? "");
         const nextDelayed = useEodFallback ? false : Boolean(m.delayed);
         const nextFreshness = (useEodFallback ? "closed" : String(m.freshness ?? "unavailable")) as FeedState["freshness"];
         const nextUpdatedAt = useEodFallback ? prev.updatedAt || Number(m.updatedAt ?? 0) : Number(m.updatedAt ?? 0);

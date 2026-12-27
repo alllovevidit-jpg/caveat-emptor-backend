@@ -86,7 +86,7 @@ export function MarketRibbon({
                     {freshness.kind === "delayed" && <span className="ribbon-fresh fresh-delayed">Delayed</span>}
                   </>
                 ) : (
-                  <span className="shimmer shimmer-sm" />
+                  <span className="muted small" style={{ opacity: 0.65 }}>—</span>
                 )}
               </div>
             );
