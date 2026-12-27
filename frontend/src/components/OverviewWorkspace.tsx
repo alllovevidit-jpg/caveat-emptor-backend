@@ -11,6 +11,7 @@ import { heatmapStepClass, squarify } from "../lib/treemap";
 import type { Analytics, Evidence, FeedState, Quote, Row, WorkspaceView } from "../types/market";
 import { ExternalLink } from "./Button";
 import { MarketMoodGauge } from "./MarketMoodGauge";
+import { MarketClockStrip } from "./MarketClockStrip";
 import { SmartMoneyPanel } from "./SmartMoneyPanel";
 import { PriceChart, type ChartMode } from "./PriceChart";
 import { Badge, Button, Card, Popover, SectionHeader, Sparkline, StatusPill, Tabs } from "./ui";
@@ -291,6 +292,14 @@ export function OverviewWorkspace({
           Ordered Home Terminal
          ================================================================= */}
       <div id="home-terminal" className="sd-home-terminal">
+        {/* Live IST/UTC session clock + global/NRI context */}
+        <MarketClockStrip
+          niftyPrice={quotes["^NSEI"]?.ltp}
+          vix={quotes["^INDIAVIX"]?.ltp}
+          advancers={rows.filter((r) => r.quote && r.pct > 0).length}
+          decliners={rows.filter((r) => r.quote && r.pct < 0).length}
+        />
+
         {/* Flagship 1-glance NIFTY 500 Market Mood Gauge */}
         <MarketMoodGauge
           mood={marketMood}

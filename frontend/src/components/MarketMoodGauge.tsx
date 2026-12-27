@@ -1,5 +1,6 @@
 import { memo, useState } from "react";
 import type { MarketMoodResult } from "../lib/marketMood";
+import { shareOrDownloadMoodPng } from "../lib/shareCard";
 import { triggerHaptic } from "../lib/haptics";
 import { RollingNumber } from "./RollingNumber";
 
@@ -29,6 +30,7 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
 }) {
   const [showMethod, setShowMethod] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [pngState, setPngState] = useState<"idle" | "busy" | "done">("idle");
 
   const score = mood.score ?? 50;
   // Semicircle: -90deg (left, 0) to +90deg (right, 100)
@@ -49,6 +51,21 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
   const handleShareX = () => {
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(mood.shareText)}`;
     window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleWhatsApp = () => {
+    triggerHaptic("light");
+    const url = `https://wa.me/?text=${encodeURIComponent(mood.shareText)}`;
+    window.open(url, "_blank", "noopener,noreferrer");
+  };
+
+  const handlePngCard = async () => {
+    if (pngState === "busy") return;
+    triggerHaptic("medium");
+    setPngState("busy");
+    await shareOrDownloadMoodPng(mood, asOfLabel);
+    setPngState("done");
+    window.setTimeout(() => setPngState("idle"), 2000);
   };
 
   return (
@@ -74,7 +91,13 @@ export const MarketMoodGauge = memo(function MarketMoodGauge({
             Formula
           </button>
           <button type="button" className="ce-pill-btn" onClick={handleCopy}>
-            {copied ? "Copied ✓" : "Copy Snapshot"}
+            {copied ? "Copied ✓" : "Copy"}
+          </button>
+          <button type="button" className="ce-pill-btn" onClick={handlePngCard} disabled={pngState === "busy"}>
+            {pngState === "busy" ? "Rendering…" : pngState === "done" ? "Saved ✓" : "PNG Card"}
+          </button>
+          <button type="button" className="ce-pill-btn" onClick={handleWhatsApp}>
+            WhatsApp
           </button>
           <button type="button" className="ce-pill-btn ce-pill-accent" onClick={handleShareX}>
             Share ↗
