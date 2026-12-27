@@ -1,220 +1,395 @@
 /* ============================================================================
-   WORLD-CLASS MOBILE TRADING APP ARCHITECTURE (Option A: Research-First)
-   Inspired by Zerodha Kite, Groww, Tickertape, Dhan & TradingView Mobile.
-   - Desktop (>= 768px): 100% untouched (.ce-mob-exec hidden).
+   NEXT-GEN MOBILE TRADING APP ARCHITECTURE (GitHub-Researched Blueprint)
+   - Desktop (>= 768px): 100% untouched (.ce-bento-hero & .ce-lens-bar hidden).
    - Zero backdrop-filter rules (preserves repo invariant <= 3).
    - Uses overflow-x: clip only (Android Chrome scroll safety).
-   - GPU-light transitions only (no box-shadow / background-image animations).
+   - GPU-light transitions only (transform, color, border-color, opacity).
    ============================================================================ */
 
-/* Hidden on desktop — desktop keeps its iconic full DeskHero untouched */
-.ce-mob-exec {
+/* Hidden on desktop — desktop keeps its iconic panoramic /desk untouched */
+.ce-bento-hero,
+.ce-lens-bar {
   display: none;
 }
 
 @media (max-width: 767px) {
   /* --------------------------------------------------------------------------
-     1. Above-the-Fold Mobile Executive Snapshot (Replaces tall desktop hero)
+     1. Asymmetric 3-Pane Luxury Bento Hero (Replaces tall desktop hero)
+        Left: Full-height Mood Arc Ring | Right: NIFTY 50 Spark + IST Countdown
      -------------------------------------------------------------------------- */
   .cx-hero {
     display: none !important;
   }
 
-  .ce-mob-exec {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 14px 14px;
+  .ce-bento-hero {
+    display: grid;
+    grid-template-columns: 1.06fr 1fr;
+    gap: 10px;
     margin-bottom: 12px;
-    border-radius: 18px;
-    position: relative;
-    background-color: #070c16;
-    background-image:
-      radial-gradient(ellipse 75% 58% at 88% 14%, rgba(229, 193, 88, 0.13), transparent 70%),
-      radial-gradient(ellipse 65% 55% at 12% 88%, rgba(45, 212, 255, 0.11), transparent 72%),
-      radial-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 22px 22px;
-    border: 1px solid rgba(255, 255, 255, 0.11);
-    box-shadow:
-      inset 0 1px 0 rgba(255, 240, 195, 0.18),
-      0 20px 42px -24px rgba(0, 0, 0, 0.92);
-    overflow: clip;
-  }
-  .ce-mob-exec::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    left: 14%;
-    right: 14%;
-    height: 1px;
-    background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.62), rgba(45, 212, 255, 0.45), transparent);
-    pointer-events: none;
   }
 
-  .ce-mob-exec-top {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-  }
-
-  .ce-mob-exec-id {
+  .ce-bento-right {
     display: flex;
     flex-direction: column;
-    gap: 3px;
+    gap: 10px;
     min-width: 0;
   }
 
-  .ce-mob-exec-kicker {
-    font-size: 10.5px;
-    font-weight: 600;
+  .ce-bento-tile {
+    appearance: none;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    background-color: #070c16;
+    background-image:
+      radial-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 20px;
+    padding: 13px 13px 12px;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 195, 0.15),
+      0 18px 36px -22px rgba(0, 0, 0, 0.92);
+    overflow: clip;
+    touch-action: manipulation;
+    transition: transform 0.12s ease, border-color 0.14s ease;
+  }
+  .ce-bento-tile:active {
+    transform: scale(0.97);
+    border-color: rgba(229, 193, 88, 0.5);
+  }
+  .ce-bento-tile::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.55), transparent);
+    pointer-events: none;
+  }
+
+  .ce-bento-kicker {
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: rgba(226, 232, 240, 0.6);
+  }
+
+  /* Left Full-Height Pane: Market Mood Arc */
+  .ce-bento-mood {
+    justify-content: space-between;
+    align-items: center;
+    text-align: center;
+    min-height: 176px;
+  }
+  .ce-bento-tone-down {
+    border-color: rgba(255, 93, 115, 0.28);
+    background-image:
+      radial-gradient(ellipse 90% 65% at 50% 24%, rgba(255, 93, 115, 0.16), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+  }
+  .ce-bento-tone-down::before {
+    background: linear-gradient(90deg, transparent, rgba(255, 93, 115, 0.65), transparent);
+  }
+  .ce-bento-tone-up {
+    border-color: rgba(61, 220, 151, 0.28);
+    background-image:
+      radial-gradient(ellipse 90% 65% at 50% 24%, rgba(61, 220, 151, 0.16), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+  }
+  .ce-bento-tone-up::before {
+    background: linear-gradient(90deg, transparent, rgba(61, 220, 151, 0.65), transparent);
+  }
+  .ce-bento-tone-neutral {
+    border-color: rgba(229, 193, 88, 0.3);
+    background-image:
+      radial-gradient(ellipse 90% 65% at 50% 24%, rgba(229, 193, 88, 0.15), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+  }
+
+  .ce-bento-arc-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 138px;
+    margin: 4px auto 0;
+  }
+  .ce-bento-arc {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .ce-bento-arc-val {
+    position: absolute;
+    inset: auto 0 2px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+  }
+  .ce-bento-arc-val strong {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    color: #f8fafc;
+  }
+  .ce-bento-arc-val span {
+    font-size: 10px;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
-    color: rgba(229, 193, 88, 0.9);
+    color: rgba(235, 240, 248, 0.72);
+    margin-top: 3px;
   }
 
-  .ce-mob-exec-title {
-    margin: 0;
-    font-size: 22px;
-    line-height: 1.1;
-    font-weight: 700;
-    letter-spacing: -0.025em;
-    color: #f4f6fb;
-  }
-  .ce-mob-exec-title em {
-    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
-    font-style: italic;
-    font-weight: 500;
-    color: #7ee3ff;
-  }
-
-  /* Compact Hero Mood Score Badge (interactive jump to Mood gauge) */
-  .ce-mob-mood-badge {
-    appearance: none;
-    cursor: pointer;
-    flex-shrink: 0;
+  .ce-bento-ad {
     display: flex;
-    flex-direction: column;
     align-items: center;
     justify-content: center;
-    min-width: 68px;
-    padding: 8px 10px;
-    border-radius: 14px;
-    background: #0b1220;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
-    touch-action: manipulation;
-    transition: transform 0.12s ease, border-color 0.12s ease;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 4px;
   }
-  .ce-mob-mood-badge:active {
-    transform: scale(0.95);
+  .ce-bento-sep {
+    color: rgba(255, 255, 255, 0.25);
   }
-  .ce-mob-mood-up {
-    border-color: rgba(61, 220, 151, 0.4);
-    background-image: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(61, 220, 151, 0.16), transparent 72%);
+  .ce-bento-vix {
+    font-size: 10.5px;
+    color: rgba(226, 232, 240, 0.58);
   }
-  .ce-mob-mood-down {
-    border-color: rgba(255, 93, 115, 0.4);
-    background-image: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(255, 93, 115, 0.16), transparent 72%);
+  .ce-bento-vix b {
+    color: #f1f5f9;
+    font-weight: 600;
   }
-  .ce-mob-mood-neutral {
-    border-color: rgba(229, 193, 88, 0.36);
-    background-image: radial-gradient(ellipse 90% 80% at 50% 0%, rgba(229, 193, 88, 0.14), transparent 72%);
-  }
-  .ce-mob-mood-val {
-    font-size: 20px;
-    line-height: 1.05;
-    font-weight: 800;
-    color: #f7f9fc;
-  }
-  .ce-mob-mood-lbl {
+  .ce-bento-hint {
     font-size: 9.5px;
     font-weight: 600;
-    letter-spacing: 0.04em;
-    text-transform: uppercase;
-    color: rgba(235, 240, 248, 0.72);
+    color: rgba(229, 193, 88, 0.85);
+    letter-spacing: 0.03em;
     margin-top: 2px;
-    white-space: nowrap;
   }
 
-  /* 3-Column Live Stats Strip */
-  .ce-mob-exec-stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
+  /* Right Top Pane: NIFTY 50 Live Sparkline */
+  .ce-bento-nifty {
+    flex: 1;
+    gap: 3px;
+    background-image:
+      radial-gradient(ellipse 85% 60% at 88% 12%, rgba(45, 212, 255, 0.14), transparent 70%),
+      radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
   }
-  .ce-mob-stat {
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-    padding: 8px 10px;
-    border-radius: 12px;
-    background: #0a101d;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+  .ce-bento-nifty::before {
+    background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.6), transparent);
   }
-  .ce-mob-stat span {
-    font-size: 10px;
-    color: rgba(226, 232, 240, 0.58);
-    letter-spacing: 0.02em;
-  }
-  .ce-mob-stat strong {
-    font-size: 14px;
-    font-weight: 700;
-    color: #f4f6fb;
-  }
-
-  /* 1-Row Horizontal Swipeable Workspace Pill Dock */
-  .ce-mob-pill-dock {
+  .ce-bento-row-top {
     display: flex;
     align-items: center;
-    gap: 8px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    padding-bottom: 2px;
-    margin: 0 -2px;
-    padding-inline: 2px;
+    justify-content: space-between;
+    gap: 6px;
+    width: 100%;
   }
-  .ce-mob-pill-dock::-webkit-scrollbar {
-    display: none;
+  .ce-bento-pct {
+    font-size: 11px;
+    font-weight: 700;
   }
-  .ce-mob-pill {
-    flex: 0 0 auto;
-    min-height: 36px;
-    padding: 0 14px;
-    border-radius: 999px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: #e6ecf5;
-    background: #0d1526;
-    border: 1px solid rgba(255, 255, 255, 0.12);
+  .ce-bento-price {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #f8fafc;
+    line-height: 1.15;
+  }
+  .ce-bento-spark {
+    width: 100%;
+    height: 28px;
+    margin-top: auto;
+    display: block;
+  }
+  .ce-bento-spark-empty {
+    color: rgba(255, 255, 255, 0.35);
+    font-size: 12px;
+  }
+
+  /* Right Bottom Pane: Live IST Clock Countdown */
+  .ce-bento-clock {
+    gap: 2px;
+    padding: 11px 13px;
+    background-image:
+      radial-gradient(ellipse 85% 65% at 85% 15%, rgba(229, 193, 88, 0.14), transparent 70%),
+      radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+    border-color: rgba(229, 193, 88, 0.24);
+  }
+  .ce-bento-phase-live {
+    border-color: rgba(61, 220, 151, 0.35);
+  }
+  .ce-bento-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .ce-dot-live { background: #3ddc97; box-shadow: 0 0 8px rgba(61, 220, 151, 0.8); }
+  .ce-dot-amber { background: #e5c158; box-shadow: 0 0 8px rgba(229, 193, 88, 0.8); }
+  .ce-dot-closed { background: #64748b; }
+  .ce-bento-time {
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: #fff6da;
+    line-height: 1.15;
+  }
+  .ce-bento-next {
+    font-size: 10.5px;
+    color: rgba(226, 232, 240, 0.65);
     white-space: nowrap;
-    touch-action: manipulation;
-    transition: transform 0.12s ease, border-color 0.12s ease, color 0.12s ease;
-  }
-  .ce-mob-pill:active {
-    transform: scale(0.95);
-    border-color: rgba(229, 193, 88, 0.55);
-    color: #ffecb2;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   /* --------------------------------------------------------------------------
-     2. Native 5-Tab Thumb-Zone Bottom Dock (Luxury Obsidian + Champagne Gold)
+     2. Sticky Mobile Lens Bar (5 Instant Views — Cuts scroll depth by ~75%!)
+     -------------------------------------------------------------------------- */
+  .ce-lens-bar {
+    position: sticky;
+    top: var(--ce-sticky-top, 108px);
+    z-index: 24;
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+    padding: 5px;
+    margin: 0 0 14px;
+    border-radius: 16px;
+    background: #070b14;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.07),
+      0 14px 28px -18px rgba(0, 0, 0, 0.95);
+  }
+  .ce-lens-pill {
+    appearance: none;
+    min-height: 36px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(226, 232, 240, 0.62);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, color 0.12s ease, border-color 0.12s ease;
+  }
+  .ce-lens-pill:active {
+    transform: scale(0.95);
+  }
+  .ce-lens-pill.is-active {
+    color: #ffecb2;
+    background: linear-gradient(180deg, rgba(229, 193, 88, 0.2), rgba(229, 193, 88, 0.07));
+    border-color: rgba(229, 193, 88, 0.42);
+    box-shadow: inset 0 1px 0 rgba(255, 242, 200, 0.28);
+  }
+
+  /* Split mood + clock wrapper on mobile so each lives in its dedicated lens */
+  #home-terminal .ce-mood-clock-grid {
+    display: contents !important;
+  }
+
+  /* Pure-CSS Zero-Flicker Lens Visibility */
+  #home-terminal[data-active-lens] > .ce-sm-card,
+  #home-terminal[data-active-lens] > .ce-founding-banner,
+  #home-terminal[data-active-lens] > .sd-home-block,
+  #home-terminal[data-active-lens] .ce-mood-card,
+  #home-terminal[data-active-lens] .mc-card {
+    display: none !important;
+  }
+
+  /* PULSE (default): Benchmark Indices + Nifty 50 Chart + Top Movers + Founding Banner */
+  #home-terminal[data-active-lens="pulse"] > .sd-home-block[aria-label="Benchmark indices"],
+  #home-terminal[data-active-lens="pulse"] > .sd-home-block[aria-label="Top movers preview"] {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #home-terminal[data-active-lens="pulse"] > .ce-founding-banner {
+    display: flex !important;
+  }
+
+  /* FLOW: Smart Money Tracker + Top 5 Gainers/Losers deck */
+  #home-terminal[data-active-lens="flow"] > .ce-sm-card {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #home-terminal[data-active-lens="flow"] > .sd-home-block[aria-label="Nifty 50 heatmap preview"] {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #home-terminal[data-active-lens="flow"] .sd-hm-preview-map {
+    display: none !important;
+  }
+
+  /* SIGNALS: Full Market Mood Gauge + Live Signals Carousel */
+  #home-terminal[data-active-lens="signals"] .ce-mood-card {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #home-terminal[data-active-lens="signals"] > .sd-home-block[aria-label="Live technical signals"] {
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  /* BREADTH: Heatmap Preview Map + Market Breadth & Sector Rotation */
+  #home-terminal[data-active-lens="breadth"] > .sd-home-block[aria-label="Nifty 50 heatmap preview"],
+  #home-terminal[data-active-lens="breadth"] > .sd-home-block[aria-label="Market breadth and sector rotation"] {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #home-terminal[data-active-lens="breadth"] .sd-hm-side-movers {
+    display: none !important;
+  }
+
+  /* MACRO: Orbital Chronograph 24H + Cross-Asset Context */
+  #home-terminal[data-active-lens="macro"] .mc-card {
+    display: flex !important;
+    flex-direction: column;
+  }
+  #home-terminal[data-active-lens="macro"] > .sd-home-block[aria-label="Cross-asset and market context"] {
+    display: flex !important;
+    flex-direction: column;
+  }
+
+  /* --------------------------------------------------------------------------
+     3. Floating Island Capsule Pill Dock (Luxury Obsidian + Champagne Gold)
      -------------------------------------------------------------------------- */
   .t-mobile-dock.t-mobile-dock-pro {
+    position: fixed !important;
+    left: 12px !important;
+    right: 12px !important;
+    bottom: calc(10px + env(safe-area-inset-bottom)) !important;
     display: grid !important;
     grid-template-columns: repeat(5, 1fr) !important;
     align-items: stretch;
     gap: 2px !important;
-    padding: 6px 6px calc(8px + env(safe-area-inset-bottom)) !important;
-    background: #070b14 !important;
-    border-top: 1px solid rgba(229, 193, 88, 0.24) !important;
-    box-shadow: 0 -14px 32px -12px rgba(0, 0, 0, 0.92) !important;
+    padding: 6px !important;
+    border-radius: 22px !important;
+    background: #080d17 !important;
+    border: 1px solid rgba(229, 193, 88, 0.28) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 195, 0.16),
+      0 20px 44px -10px rgba(0, 0, 0, 0.96) !important;
+    z-index: 60 !important;
   }
 
   .t-mobile-dock.t-mobile-dock-pro .t-mobile-dock-btn {
     min-height: 46px !important;
-    border-radius: 12px !important;
+    border-radius: 15px !important;
     font-size: 10.5px !important;
     font-weight: 600 !important;
     letter-spacing: 0.01em;
@@ -224,127 +399,42 @@
     transition: transform 0.1s ease, color 0.12s ease, border-color 0.12s ease;
   }
   .t-mobile-dock.t-mobile-dock-pro .t-mobile-dock-btn:active {
-    transform: scale(0.94);
+    transform: scale(0.93);
   }
   .t-mobile-dock.t-mobile-dock-pro .t-mobile-dock-on {
     color: #ffecb2 !important;
-    background: linear-gradient(180deg, rgba(229, 193, 88, 0.16), rgba(229, 193, 88, 0.05)) !important;
-    border-color: rgba(229, 193, 88, 0.34) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.24);
+    background: linear-gradient(180deg, rgba(229, 193, 88, 0.2), rgba(229, 193, 88, 0.06)) !important;
+    border-color: rgba(229, 193, 88, 0.38) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.26);
   }
   .t-mobile-more-sheet {
     background: #080d18 !important;
-    border: 1px solid rgba(229, 193, 88, 0.28) !important;
-    border-radius: 16px !important;
+    border: 1px solid rgba(229, 193, 88, 0.32) !important;
+    border-radius: 18px !important;
     box-shadow: 0 -18px 44px -10px rgba(0, 0, 0, 0.95) !important;
     padding: 8px !important;
+    bottom: calc(100% + 12px) !important;
   }
   .t-mobile-more-sheet a,
   .t-mobile-more-sheet button {
-    min-height: 42px;
-    border-radius: 10px !important;
+    min-height: 44px;
+    border-radius: 11px !important;
     font-size: 13.5px !important;
     font-weight: 500;
   }
 
-  /* Ensure generous bottom breathing room above the 5-tab dock */
+  /* Generous breathing room above floating island dock */
   .ov-wrap {
-    padding-bottom: calc(88px + env(safe-area-inset-bottom)) !important;
+    padding-bottom: calc(104px + env(safe-area-inset-bottom)) !important;
   }
 
   /* --------------------------------------------------------------------------
-     3. Native Horizontal Touch Scroll-Snap Carousels (Cuts scroll depth ~60%)
-        Zero negative margins so 360px–430px Android/iOS screens never wobble.
+     4. Native Horizontal Touch Scroll-Snap Carousels (Zero wobble, clean peeks)
      -------------------------------------------------------------------------- */
-  .sd-idx-grid {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 2px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 10px !important;
-    margin: 0 !important;
-    padding: 2px 14px 8px 0 !important;
-  }
-  .sd-idx-grid::-webkit-scrollbar {
-    display: none;
-  }
-  .sd-idx-grid > .sd-idx-card {
-    flex: 0 0 74vw !important;
-    max-width: 280px !important;
-    scroll-snap-align: start;
-  }
-
-  /* Smart Money 3-column swipe carousel (cuts ~700px of vertical mobile scroll) */
-  .ce-sm-grid {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 2px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 12px !important;
-    margin: 0 !important;
-    padding: 2px 14px 6px 0 !important;
-  }
-  .ce-sm-grid::-webkit-scrollbar {
-    display: none;
-  }
-  .ce-sm-grid > .ce-sm-col {
-    flex: 0 0 82vw !important;
-    max-width: 330px !important;
-    scroll-snap-align: start;
-  }
-
-  .sd-hm-side-movers {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 2px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 10px !important;
-    margin: 0 !important;
-    padding: 2px 14px 8px 0 !important;
-  }
-  .sd-hm-side-movers::-webkit-scrollbar {
-    display: none;
-  }
-  .sd-hm-side-movers > .ui-card {
-    flex: 0 0 82vw !important;
-    max-width: 330px !important;
-    scroll-snap-align: start;
-  }
-
-  .sd-sig-grid {
-    display: flex !important;
-    flex-direction: row !important;
-    flex-wrap: nowrap !important;
-    overflow-x: auto !important;
-    scroll-snap-type: x mandatory;
-    scroll-padding-inline: 2px;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    gap: 10px !important;
-    margin: 0 !important;
-    padding: 2px 14px 8px 0 !important;
-  }
-  .sd-sig-grid::-webkit-scrollbar {
-    display: none;
-  }
-  .sd-sig-grid > .ui-card {
-    flex: 0 0 80vw !important;
-    max-width: 320px !important;
-    scroll-snap-align: start;
-  }
-
+  .sd-idx-grid,
+  .ce-sm-grid,
+  .sd-hm-side-movers,
+  .sd-sig-grid,
   .sd-p6-grid {
     display: flex !important;
     flex-direction: row !important;
@@ -358,16 +448,36 @@
     margin: 0 !important;
     padding: 2px 14px 8px 0 !important;
   }
+  .sd-idx-grid::-webkit-scrollbar,
+  .ce-sm-grid::-webkit-scrollbar,
+  .sd-hm-side-movers::-webkit-scrollbar,
+  .sd-sig-grid::-webkit-scrollbar,
   .sd-p6-grid::-webkit-scrollbar {
     display: none;
   }
+  .sd-idx-grid > .sd-idx-card {
+    flex: 0 0 74vw !important;
+    max-width: 280px !important;
+    scroll-snap-align: start;
+  }
+  .ce-sm-grid > .ce-sm-col {
+    flex: 0 0 82vw !important;
+    max-width: 330px !important;
+    scroll-snap-align: start;
+  }
+  .sd-hm-side-movers > .ui-card,
   .sd-p6-grid > .ui-card {
     flex: 0 0 82vw !important;
     max-width: 330px !important;
     scroll-snap-align: start;
   }
+  .sd-sig-grid > .ui-card {
+    flex: 0 0 80vw !important;
+    max-width: 320px !important;
+    scroll-snap-align: start;
+  }
 
-  /* Single-line swipeable Chart Toolbar (TradingView Mobile feel, saves ~180px!) */
+  /* Single-line swipeable Chart Toolbar (TradingView Mobile feel) */
   .chart-style-bar {
     display: flex !important;
     flex-wrap: nowrap !important;
@@ -387,12 +497,7 @@
     white-space: nowrap !important;
   }
 
-  /* --------------------------------------------------------------------------
-     4. Mobile Card Rhythm, Touch Targets & Compact Header Discipline
-     -------------------------------------------------------------------------- */
-  .ce-mood-clock-grid {
-    gap: 12px !important;
-  }
+  /* Mobile card padding & touch targets */
   .ce-mood-card,
   .ce-sm-card,
   .ov-chart-panel,
@@ -404,7 +509,7 @@
     gap: 10px !important;
   }
   .sd-mini-row {
-    min-height: 40px;
+    min-height: 44px;
     padding: 6px 8px;
   }
   .ov-table-wrap {

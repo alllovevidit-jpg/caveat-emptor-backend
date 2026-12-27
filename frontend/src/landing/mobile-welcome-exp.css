@@ -1,0 +1,280 @@
+/* ============================================================================
+   MOBILE-ONLY INTERACTIVE WELCOME PLAYGROUND (<= 900px)
+   Replaces passive text scrolling with tactile, unforgettable mini-tools.
+   Desktop (>= 901px): display: none (100% untouched).
+   Zero backdrop-filter rules.
+   ============================================================================ */
+
+.mwx-wrap {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Hide repetitive passive text blocks on mobile ONLY (desktop keeps full theater) */
+  .ld-steps,
+  .ld-statement {
+    display: none !important;
+  }
+
+  .mwx-wrap {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 16px 16px;
+    background:
+      radial-gradient(ellipse 80% 45% at 50% 0%, rgba(229, 193, 88, 0.1), transparent 70%),
+      linear-gradient(180deg, #050a14 0%, #070d19 100%);
+  }
+
+  .mwx-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 0 4px 4px;
+  }
+  .mwx-kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: #e5c158;
+  }
+  .mwx-head h2 {
+    margin: 0;
+    font-family: "Inter Variable", "Inter", sans-serif;
+    font-size: 26px;
+    line-height: 1.08;
+    font-weight: 750;
+    letter-spacing: -0.03em;
+    color: #f8fafc;
+  }
+  .mwx-head em {
+    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    color: #8ce4ff;
+  }
+
+  .mwx-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border-radius: 22px;
+    background-color: #070c16;
+    background-image:
+      radial-gradient(ellipse 85% 55% at 85% 8%, rgba(229, 193, 88, 0.1), transparent 70%),
+      radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 195, 0.15),
+      0 20px 44px -22px rgba(0, 0, 0, 0.94);
+    overflow: clip;
+  }
+  .mwx-card::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.58), transparent);
+    pointer-events: none;
+  }
+  .mwx-scan-card {
+    background-image:
+      radial-gradient(ellipse 85% 55% at 15% 8%, rgba(45, 212, 255, 0.11), transparent 70%),
+      radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  }
+  .mwx-scan-card::before {
+    background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.58), transparent);
+  }
+
+  .mwx-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .mwx-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #ffecb2;
+    background: rgba(229, 193, 88, 0.12);
+    border: 1px solid rgba(229, 193, 88, 0.34);
+  }
+  .mwx-pill-cyan {
+    color: #9cebff;
+    background: rgba(45, 212, 255, 0.12);
+    border-color: rgba(45, 212, 255, 0.34);
+  }
+  .mwx-drag-hint {
+    font-size: 11px;
+    color: rgba(203, 213, 225, 0.58);
+  }
+
+  /* Interactive Mood Arc Stage */
+  .mwx-gauge-stage {
+    position: relative;
+    width: 190px;
+    margin: 2px auto 0;
+  }
+  .mwx-arc {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  .mwx-gauge-readout {
+    position: absolute;
+    inset: auto 0 2px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+  }
+  .mwx-gauge-readout strong {
+    font-size: 36px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+  }
+  .mwx-gauge-readout span {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: rgba(235, 240, 248, 0.78);
+    margin-top: 4px;
+  }
+
+  .mwx-slider {
+    width: 100%;
+    height: 28px;
+    cursor: pointer;
+    touch-action: pan-x;
+  }
+  .mwx-verdict {
+    margin: 0;
+    text-align: center;
+    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-size: 14.5px;
+    line-height: 1.4;
+    color: rgba(241, 245, 249, 0.88);
+  }
+
+  /* Interactive 1-Tap Scanner Sandbox — Flagship Liquid-Glass Query Buttons */
+  .mwx-chips {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+    padding: 4px 0 2px !important;
+  }
+  .mwx-chip {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    position: relative !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    min-height: 48px !important;
+    padding: 8px 6px !important;
+    border-radius: 14px !important;
+    font-family: "Inter Variable", "Inter", sans-serif !important;
+    font-size: 11px !important;
+    font-weight: 650 !important;
+    line-height: 1.18 !important;
+    text-align: center !important;
+    letter-spacing: -0.005em !important;
+    color: rgba(226, 232, 240, 0.78) !important;
+    background: linear-gradient(180deg, #101b30 0%, #09101f 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.12),
+      0 8px 18px -10px rgba(0, 0, 0, 0.9) !important;
+    cursor: pointer !important;
+    touch-action: manipulation !important;
+    overflow: clip !important;
+    transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.14s ease, color 0.14s ease !important;
+  }
+  .mwx-chip::before {
+    content: "";
+    width: 16px;
+    height: 2px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    flex-shrink: 0;
+  }
+  .mwx-chip:active {
+    transform: scale(0.95) !important;
+  }
+  .mwx-chip.is-on {
+    color: #fff4cc !important;
+    background: linear-gradient(180deg, rgba(229, 193, 88, 0.28) 0%, rgba(229, 193, 88, 0.1) 100%) !important;
+    border: 1px solid rgba(229, 193, 88, 0.68) !important;
+    box-shadow:
+      inset 0 1px 0 rgba(255, 247, 214, 0.48),
+      0 10px 24px -10px rgba(229, 193, 88, 0.45) !important;
+  }
+  .mwx-chip.is-on::before {
+    background: #ffecb2;
+    box-shadow: 0 0 8px rgba(255, 236, 178, 0.9);
+  }
+
+  .mwx-results {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .mwx-results li {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 11px 12px;
+    border-radius: 14px;
+    background: #0a1120;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    animation: mwx-pop 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes mwx-pop {
+    from { opacity: 0.4; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  .mwx-results li div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .mwx-results strong {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #f8fafc;
+    letter-spacing: 0.01em;
+  }
+  .mwx-results small {
+    font-size: 11px;
+    color: rgba(203, 213, 225, 0.62);
+  }
+  .mwx-results .pos {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #3ddc97;
+  }
+  .mwx-results .neg {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #ff5d73;
+  }
+}

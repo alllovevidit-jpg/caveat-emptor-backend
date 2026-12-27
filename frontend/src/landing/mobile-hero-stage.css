@@ -1,0 +1,611 @@
+/* ============================================================================
+   MOBILE-ONLY ORBITAL HERO STAGE (<= 900px)
+   Transforms the blank mobile welcome screen into an unforgettable luxury
+   opening act matching the quality of the redesigned bottom half & desktop.
+   Desktop (>= 901px): display: none (100% untouched!).
+   Zero backdrop-filter rules. GPU-only transform/opacity animations.
+   ============================================================================ */
+
+.mhs-hero {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Hide desktop-proportioned hero on phones ONLY (desktop stays 100% untouched) */
+  section.ld-hero#top {
+    display: none !important;
+  }
+
+  .mhs-hero {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    gap: 18px;
+    padding: 64px 16px 30px;
+    overflow: clip;
+    background: #04070f;
+  }
+
+  /* Layered Cosmic Obsidian Aurora + Whisper-Fine Watchmaker Grid */
+  .mhs-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 84% 46% at 50% 34%, rgba(45, 212, 255, 0.22), transparent 68%),
+      radial-gradient(ellipse 62% 34% at 50% 38%, rgba(229, 193, 88, 0.14), transparent 72%),
+      radial-gradient(ellipse 76% 42% at 15% 86%, rgba(116, 86, 245, 0.2), transparent 72%),
+      radial-gradient(ellipse 68% 36% at 88% 82%, rgba(61, 220, 151, 0.08), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
+      linear-gradient(180deg, #04070f 0%, #061020 48%, #050a14 100%);
+    background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 26px 26px, 100% 100%;
+  }
+
+  /* 1. Kinetic Top Ticker Ribbon */
+  .mhs-ribbon {
+    position: relative;
+    z-index: 2;
+    margin: 2px -16px 0;
+    padding: 6px 0;
+    overflow: hidden;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent);
+  }
+  .mhs-ribbon-track {
+    display: flex;
+    gap: 18px;
+    width: max-content;
+    animation: mhs-marquee 24s linear infinite;
+  }
+  @keyframes mhs-marquee {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .mhs-ribbon-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    color: rgba(235, 242, 250, 0.68);
+    white-space: nowrap;
+  }
+  .mhs-ribbon-item i {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: #e5c158;
+    opacity: 0.85;
+  }
+  .mhs-ribbon-item b {
+    font-weight: 500;
+    font-size: 9.5px;
+    color: rgba(45, 212, 255, 0.72);
+    letter-spacing: 0.04em;
+  }
+
+  /* 2. Orbital Watchmaker Stage */
+  .mhs-stage {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 360px;
+    height: 332px;
+    margin: 12px auto 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .mhs-halo {
+    position: absolute;
+    width: 220px;
+    height: 220px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(45, 212, 255, 0.24) 0%, rgba(229, 193, 88, 0.1) 42%, transparent 72%);
+    animation: mhs-pulse 5.2s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes mhs-pulse {
+    0%, 100% { transform: scale(0.94); opacity: 0.78; }
+    50% { transform: scale(1.08); opacity: 1; }
+  }
+
+  /* Luxury Dual-Orbit Eclipse & Tilted Saturn Rings (Zero Radar — Pure Art) */
+  .mhs-eclipse {
+    position: absolute;
+    width: 214px;
+    height: 214px;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 50% 48%, rgba(4, 7, 15, 0.2) 48%, rgba(45, 212, 255, 0.14) 68%, rgba(229, 193, 88, 0.12) 74%, transparent 82%);
+    box-shadow:
+      0 0 60px -12px rgba(45, 212, 255, 0.26),
+      0 0 36px -14px rgba(229, 193, 88, 0.28);
+    pointer-events: none;
+  }
+
+  .mhs-saturn {
+    position: absolute;
+    z-index: 2;
+    width: 274px;
+    height: 274px;
+    border-radius: 50%;
+    pointer-events: none;
+    transform-style: preserve-3d;
+  }
+  /* Static horizontal front clip so the spinning rings pass BEHIND shoulders & IN FRONT of waist */
+  .mhs-front-clip {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    -webkit-clip-path: inset(50% 0 0 0);
+    clip-path: inset(50% 0 0 0);
+  }
+  .mhs-ground-mist {
+    position: absolute;
+    z-index: 5;
+    left: 50%;
+    bottom: 42px;
+    width: 170px;
+    height: 44px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(45, 212, 255, 0.2), rgba(229, 193, 88, 0.1) 48%, transparent 74%);
+    pointer-events: none;
+  }
+  .mhs-saturn-gold {
+    border: 1.4px solid rgba(229, 193, 88, 0.42);
+    border-top-color: rgba(255, 240, 195, 0.92);
+    border-bottom-color: rgba(229, 193, 88, 0.12);
+    box-shadow: 0 0 18px -6px rgba(229, 193, 88, 0.45);
+    animation: mhs-orbit-gold 14s linear infinite;
+  }
+  .mhs-saturn-cyan {
+    width: 244px;
+    height: 244px;
+    border: 1.2px solid rgba(45, 212, 255, 0.34);
+    border-left-color: rgba(150, 240, 255, 0.88);
+    border-right-color: rgba(45, 212, 255, 0.1);
+    box-shadow: 0 0 16px -6px rgba(45, 212, 255, 0.42);
+    animation: mhs-orbit-cyan 18s linear infinite;
+  }
+  @keyframes mhs-orbit-gold {
+    from { transform: rotateX(70deg) rotateZ(-16deg) rotate(0deg); }
+    to { transform: rotateX(70deg) rotateZ(-16deg) rotate(360deg); }
+  }
+  @keyframes mhs-orbit-cyan {
+    from { transform: rotateX(68deg) rotateZ(20deg) rotate(360deg); }
+    to { transform: rotateX(68deg) rotateZ(20deg) rotate(0deg); }
+  }
+
+  .mhs-glint {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 9px;
+    height: 9px;
+    margin-left: -4.5px;
+    border-radius: 50%;
+    background: #fff6d6;
+    box-shadow: 0 0 16px 3px rgba(229, 193, 88, 0.92);
+  }
+  .mhs-glint-cyan {
+    background: #c8f7ff;
+    box-shadow: 0 0 14px 2px rgba(45, 212, 255, 0.92);
+  }
+
+  /* Delicate Twinkling Starlight Motes */
+  .mhs-motes {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .mhs-motes i {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: #fff4cc;
+    box-shadow: 0 0 8px rgba(255, 236, 178, 0.85);
+    animation: mhs-twinkle 3.8s ease-in-out infinite;
+  }
+  .mhs-m1 { top: 22%; left: 26%; animation-delay: 0s; }
+  .mhs-m2 { top: 28%; right: 24%; background: #9ef2ff !important; animation-delay: 0.9s; }
+  .mhs-m3 { bottom: 26%; left: 28%; background: #9ef2ff !important; animation-delay: 1.6s; }
+  .mhs-m4 { bottom: 22%; right: 26%; animation-delay: 2.3s; }
+  .mhs-m5 { top: 52%; left: 16%; animation-delay: 1.2s; }
+  .mhs-m6 { top: 50%; right: 16%; background: #9ef2ff !important; animation-delay: 2.8s; }
+  @keyframes mhs-twinkle {
+    0%, 100% { opacity: 0.28; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.35); }
+  }
+
+  .mhs-ring {
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .mhs-ring-outer {
+    width: 282px;
+    height: 282px;
+    background: repeating-conic-gradient(
+      from 0deg,
+      rgba(229, 193, 88, 0.22) 0deg 0.7deg,
+      transparent 0.7deg 6deg
+    );
+    -webkit-mask-image: radial-gradient(transparent 68%, #000 68.5%, #000 71%, transparent 71.5%);
+    mask-image: radial-gradient(transparent 68%, #000 68.5%, #000 71%, transparent 71.5%);
+    opacity: 0.55;
+    animation: mhs-spin 64s linear infinite;
+  }
+  .mhs-ring-inner {
+    width: 204px;
+    height: 204px;
+    border: 1px solid rgba(45, 212, 255, 0.24);
+    box-shadow:
+      inset 0 0 28px -12px rgba(45, 212, 255, 0.3),
+      0 0 28px -12px rgba(229, 193, 88, 0.22);
+    animation: mhs-spin-rev 22s linear infinite;
+  }
+  @keyframes mhs-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+  @keyframes mhs-spin-rev {
+    from { transform: rotate(360deg); }
+    to { transform: rotate(0deg); }
+  }
+
+  .mhs-planet {
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    border-radius: 50%;
+  }
+  .mhs-planet-gold {
+    top: 12%;
+    background: #fff2c6;
+    box-shadow: 0 0 14px rgba(229, 193, 88, 0.95);
+  }
+  .mhs-planet-cyan {
+    background: #9ef2ff;
+    box-shadow: 0 0 12px rgba(45, 212, 255, 0.95);
+  }
+
+  /* 4 Bespoke Color-Coded Floating Instrument Satellites */
+  .mhs-sat {
+    position: absolute;
+    z-index: 3;
+    width: 82px;
+    padding: 9px 8px 8px;
+    border-radius: 17px;
+    background: linear-gradient(165deg, rgba(13, 22, 40, 0.92), rgba(6, 10, 19, 0.96));
+    border: 1px solid rgba(255, 255, 255, 0.13);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 244, 204, 0.2),
+      0 16px 32px -14px rgba(0, 0, 0, 0.96);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    pointer-events: none;
+    overflow: clip;
+  }
+  .mhs-sat::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 18%;
+    right: 18%;
+    height: 1px;
+    pointer-events: none;
+  }
+  .mhs-sat-tl {
+    top: 40px; left: 2px;
+    border-color: rgba(45, 212, 255, 0.28);
+    animation: mhs-bob-a 5.4s ease-in-out infinite;
+  }
+  .mhs-sat-tl::before { background: linear-gradient(90deg, transparent, rgba(45, 212, 255, 0.8), transparent); }
+  .mhs-sat-tr {
+    top: 40px; right: 2px;
+    border-color: rgba(61, 220, 151, 0.28);
+    animation: mhs-bob-b 5.8s ease-in-out infinite;
+  }
+  .mhs-sat-tr::before { background: linear-gradient(90deg, transparent, rgba(61, 220, 151, 0.8), transparent); }
+  .mhs-sat-bl {
+    bottom: 24px; left: 4px;
+    border-color: rgba(229, 193, 88, 0.3);
+    animation: mhs-bob-b 6.1s ease-in-out infinite;
+  }
+  .mhs-sat-bl::before { background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.85), transparent); }
+  .mhs-sat-br {
+    bottom: 24px; right: 4px;
+    border-color: rgba(139, 92, 246, 0.3);
+    animation: mhs-bob-a 5.2s ease-in-out infinite;
+  }
+  .mhs-sat-br::before { background: linear-gradient(90deg, transparent, rgba(139, 92, 246, 0.85), transparent); }
+  .mhs-sat-lbl {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.07em;
+    color: rgba(241, 245, 249, 0.9);
+  }
+  .mhs-sat-glyph svg {
+    width: 48px;
+    height: 30px;
+    display: block;
+  }
+  @keyframes mhs-bob-a {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+  @keyframes mhs-bob-b {
+    0%, 100% { transform: translateY(-3px); }
+    50% { transform: translateY(5px); }
+  }
+
+  /* Borderless Starlit Cat Whisper Floating Right Above the Mascot */
+  .mhs-whisper {
+    position: absolute;
+    top: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    z-index: 5;
+    display: flex;
+    justify-content: center;
+  }
+  .mhs-whisper .ld-cat-say {
+    position: static !important;
+    transform: none !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    text-align: center;
+    padding: 0 8px !important;
+    max-width: 92%;
+    font-size: 12.5px !important;
+    color: rgba(244, 248, 255, 0.92) !important;
+    text-shadow: 0 1px 14px rgba(4, 7, 15, 0.95), 0 0 20px rgba(45, 212, 255, 0.3) !important;
+  }
+  .mhs-whisper .ld-cat-say::after {
+    display: none !important;
+  }
+
+  /* Luminous Circular Glass Portal — Mascot lives INSIDE the nebula (zero pasted look, zero gaps) */
+  .mhs-portal {
+    position: relative;
+    z-index: 4;
+    width: 162px;
+    height: 162px;
+    border-radius: 50%;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    background:
+      radial-gradient(ellipse 90% 70% at 50% 24%, rgba(45, 212, 255, 0.24), transparent 72%),
+      radial-gradient(ellipse 80% 60% at 50% 95%, rgba(229, 193, 88, 0.22), transparent 72%),
+      linear-gradient(180deg, #0b1930 0%, #060e1d 100%);
+    border: 1.5px solid rgba(255, 236, 178, 0.38);
+    box-shadow:
+      inset 0 2px 18px rgba(45, 212, 255, 0.22),
+      inset 0 -8px 22px rgba(4, 7, 15, 0.72),
+      0 0 0 5px rgba(255, 236, 178, 0.05),
+      0 18px 42px -12px rgba(0, 0, 0, 0.94);
+    animation: mhs-float 4.6s ease-in-out infinite;
+  }
+  .mhs-portal-sky {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(circle at 30% 20%, rgba(255, 255, 255, 0.14), transparent 46%);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .mhs-actor {
+    position: relative;
+    z-index: 1;
+    width: 196px;
+    flex-shrink: 0;
+    margin-top: -18px;
+  }
+  .mhs-ground-mist {
+    display: none;
+  }
+  .mhs-skydiver {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+  @keyframes mhs-float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+
+  /* 3. Editorial Copy, CTAs & Brushed Obsidian Stat Trio (Private-Wealth Framing) */
+  .mhs-copy {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    padding: 18px 16px 16px;
+    border-radius: 26px;
+    background-color: rgba(7, 12, 22, 0.88);
+    background-image:
+      radial-gradient(ellipse 85% 50% at 50% 0%, rgba(229, 193, 88, 0.11), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+    border: 1px solid rgba(255, 240, 195, 0.14);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 244, 204, 0.22),
+      0 24px 52px -24px rgba(0, 0, 0, 0.96);
+    overflow: clip;
+  }
+  .mhs-copy::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.72), transparent);
+    pointer-events: none;
+  }
+  .mhs-chip {
+    width: fit-content;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #0a101d;
+    border: 1px solid rgba(229, 193, 88, 0.36);
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffecb2;
+  }
+  .mhs-chip i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e5c158;
+    box-shadow: 0 0 8px rgba(229, 193, 88, 0.85);
+  }
+  .mhs-copy h1 {
+    margin: 0;
+    font-family: "Inter Variable", "Inter", sans-serif;
+    font-size: clamp(32px, 9vw, 40px);
+    line-height: 1.02;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: #f8fafc;
+  }
+  .mhs-copy h1 em {
+    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    color: #9be8ff;
+    letter-spacing: -0.02em;
+  }
+  .mhs-copy p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.52;
+    color: rgba(214, 224, 238, 0.78);
+  }
+
+  .mhs-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 9px;
+    margin-top: 2px;
+  }
+  .mhs-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 48px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 750;
+    color: #09101a !important;
+    background: linear-gradient(135deg, #fff1c2 0%, #e5c158 56%, #d0a63b 100%);
+    border: 1px solid rgba(255, 244, 204, 0.7);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.72),
+      0 12px 28px -10px rgba(229, 193, 88, 0.46);
+    touch-action: manipulation;
+    transition: transform 0.1s ease;
+  }
+  .mhs-btn-gold:active { transform: scale(0.96); }
+
+  .mhs-btn-obs {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    min-height: 48px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #f1f5f9;
+    background: #0a101d;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, border-color 0.12s ease;
+  }
+  .mhs-btn-obs i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e5c158;
+  }
+  .mhs-btn-obs:active {
+    transform: scale(0.96);
+    border-color: rgba(229, 193, 88, 0.5);
+  }
+
+  .mhs-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .mhs-stats > div {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 2px;
+    padding: 10px 6px;
+    border-radius: 14px;
+    background-color: #070c16;
+    background-image:
+      radial-gradient(ellipse 90% 60% at 50% 0%, rgba(229, 193, 88, 0.08), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 100% 100%, 18px 18px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.15);
+  }
+  .mhs-stats > div::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 22%;
+    right: 22%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.52), transparent);
+  }
+  .mhs-stats strong {
+    font-size: 17px;
+    font-weight: 800;
+    color: #f8fafc;
+    line-height: 1.1;
+  }
+  .mhs-stats span {
+    font-size: 9.5px;
+    font-weight: 600;
+    color: #e5c158;
+    letter-spacing: 0.02em;
+  }
+}

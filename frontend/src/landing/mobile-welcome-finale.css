@@ -1,0 +1,812 @@
+/* ============================================================================
+   MOBILE-ONLY CINEMATIC WELCOME FINALE (<= 900px)
+   Replaces monotonous stacked text sections & cramped mini-phone fan (.ld-fan)
+   with a tactile, memorable luxury experience at parity with desktop.
+   Desktop (>= 901px): display: none (100% untouched).
+   Zero backdrop-filter rules.
+   ============================================================================ */
+
+.mwf-root {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  /* Hide lifeless lower desktop sections on mobile ONLY (desktop untouched!) */
+  #inside.ld-deck,
+  #proof.ld-nums,
+  #indices.ld-legends,
+  #faq.ld-faq,
+  #begin.ld-cta {
+    display: none !important;
+  }
+
+  .mwf-root {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    padding: 18px 0 32px;
+    background:
+      radial-gradient(ellipse 90% 35% at 50% 0%, rgba(45, 212, 255, 0.1), transparent 70%),
+      radial-gradient(ellipse 80% 35% at 50% 96%, rgba(229, 193, 88, 0.11), transparent 70%),
+      linear-gradient(180deg, #070d19 0%, #050912 52%, #070c16 100%);
+  }
+
+  .mwf-sec {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-inline: 16px;
+  }
+
+  .mwf-head {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-inline: 2px;
+  }
+  .mwf-kicker {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+    color: #e5c158;
+  }
+  .mwf-head h2 {
+    margin: 0;
+    font-family: "Inter Variable", "Inter", sans-serif;
+    font-size: 27px;
+    line-height: 1.08;
+    font-weight: 760;
+    letter-spacing: -0.03em;
+    color: #f8fafc;
+  }
+  .mwf-head em {
+    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    color: #96e8ff;
+  }
+  .mwf-swipe-hint {
+    font-size: 11px;
+    font-weight: 600;
+    color: rgba(203, 213, 225, 0.55);
+    margin-top: 2px;
+  }
+
+  /* Segmented Switcher combining Core 04 + Workspaces 05 */
+  .mwf-seg {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 5px;
+    padding: 5px;
+    border-radius: 16px;
+    background: #070b14;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  }
+  .mwf-seg-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    border-radius: 11px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: rgba(226, 232, 240, 0.65);
+    font-size: 12.5px;
+    font-weight: 650;
+    cursor: pointer;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, border-color 0.14s ease, color 0.14s ease;
+  }
+  .mwf-seg-btn b {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: rgba(226, 232, 240, 0.72);
+  }
+  .mwf-seg-btn:active { transform: scale(0.96); }
+  .mwf-seg-btn.is-on {
+    color: #fff2c6;
+    background: linear-gradient(180deg, rgba(229, 193, 88, 0.22), rgba(229, 193, 88, 0.06));
+    border-color: rgba(229, 193, 88, 0.44);
+    box-shadow: inset 0 1px 0 rgba(255, 245, 208, 0.26);
+  }
+  .mwf-seg-btn.is-on b {
+    background: rgba(229, 193, 88, 0.22);
+    color: #ffecb2;
+  }
+
+  /* Core Suite Mini Visuals */
+  .mwf-core-vis {
+    position: relative;
+    width: 148px;
+    margin: 2px auto 0;
+  }
+  .mwf-mini-arc { width: 100%; height: auto; display: block; }
+  .mwf-core-metric {
+    position: absolute;
+    inset: auto 0 2px 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+  }
+  .mwf-core-metric strong { font-size: 26px; font-weight: 800; color: #f8fafc; }
+  .mwf-core-metric span { font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #3ddc97; margin-top: 2px; }
+
+  .mwf-core-row {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 8px 0;
+  }
+  .mwf-score-ring {
+    flex-shrink: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #0a1120;
+    border: 3px solid #3ddc97;
+    box-shadow: 0 0 18px -6px rgba(61, 220, 151, 0.65);
+  }
+  .mwf-score-ring strong { font-size: 20px; font-weight: 800; color: #f8fafc; line-height: 1; }
+  .mwf-score-ring small { font-size: 8.5px; font-weight: 700; color: #3ddc97; text-transform: uppercase; }
+
+  .mwf-score-bars {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+  .mwf-score-bars > div {
+    display: grid;
+    grid-template-columns: 60px 1fr;
+    align-items: center;
+    gap: 8px;
+    font-size: 10.5px;
+    color: rgba(203, 213, 225, 0.72);
+  }
+  .mwf-score-bars i {
+    display: block;
+    height: 5px;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #3ddc97, #2dd4ff);
+  }
+  .mwf-flow-bars > div {
+    grid-template-columns: 52px 1fr 56px;
+  }
+  .mwf-flow-bars i.up { background: #3ddc97; }
+  .mwf-flow-bars i.dn { background: #ff5d73; }
+  .mwf-flow-bars b { font-size: 10.5px; text-align: right; color: #f1f5f9; }
+
+  .mwf-query-box {
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: #0a1120;
+    border: 1px solid rgba(229, 193, 88, 0.28);
+    font-size: 12px;
+    font-weight: 600;
+    color: #ffecb2;
+  }
+  .mwf-mini-rows {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .mwf-mini-rows li {
+    display: flex;
+    justify-content: space-between;
+    padding: 7px 10px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.035);
+    font-size: 12px;
+  }
+  .mwf-mini-rows .pos { color: #3ddc97; font-weight: 700; }
+
+  /* Luxury Mobile Footer Polish */
+  .ld-footer {
+    position: relative;
+    padding: 34px 18px 28px !important;
+    background:
+      radial-gradient(ellipse 80% 45% at 50% 0%, rgba(229, 193, 88, 0.08), transparent 70%),
+      #04070e !important;
+    border-top: 1px solid rgba(229, 193, 88, 0.2) !important;
+    gap: 20px !important;
+  }
+  .ld-foot-cols {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    gap: 14px !important;
+    padding: 16px 14px !important;
+    border-radius: 18px !important;
+    background: #070c16 !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+  }
+  .ld-foot-cols h5 {
+    font-size: 10px !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.1em !important;
+    text-transform: uppercase !important;
+    color: #e5c158 !important;
+    margin-bottom: 8px !important;
+  }
+  .ld-foot-cols a {
+    font-size: 12px !important;
+    line-height: 1.75 !important;
+    color: rgba(214, 224, 238, 0.72) !important;
+  }
+  .ld-disclaimer {
+    font-size: 11px !important;
+    line-height: 1.55 !important;
+    color: rgba(148, 163, 184, 0.72) !important;
+    text-align: center !important;
+  }
+  .ld-credits {
+    text-align: center !important;
+    padding: 8px 0 4px !important;
+  }
+  .ld-credits small {
+    color: #e5c158 !important;
+  }
+  .ld-foot-word {
+    font-size: 12vw !important;
+    opacity: 0.045 !important;
+    letter-spacing: -0.04em !important;
+    margin-top: 6px !important;
+  }
+
+  /* 1. Five Instruments Swipeable Carousel */
+  .mwf-carousel {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 2px 18px 8px 0;
+  }
+  .mwf-carousel::-webkit-scrollbar { display: none; }
+
+  .mwf-icard {
+    flex: 0 0 80vw;
+    max-width: 320px;
+    scroll-snap-align: start;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 20px 18px 18px;
+    border-radius: 24px;
+    background-color: #070c16;
+    background-image:
+      radial-gradient(ellipse 88% 55% at 85% 6%, var(--mwf-glow, rgba(45, 212, 255, 0.14)), transparent 70%),
+      radial-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+    background-size: 100% 100%, 20px 20px;
+    border: 1px solid var(--mwf-rim, rgba(255, 255, 255, 0.12));
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 195, 0.16),
+      0 22px 48px -24px rgba(0, 0, 0, 0.96);
+    overflow: clip;
+  }
+  .mwf-icard::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--mwf-beam, #2dd4ff), transparent);
+    pointer-events: none;
+  }
+  .mwf-acc-cyan { --mwf-glow: rgba(45, 212, 255, 0.16); --mwf-rim: rgba(45, 212, 255, 0.24); --mwf-beam: rgba(45, 212, 255, 0.7); }
+  .mwf-acc-gold { --mwf-glow: rgba(229, 193, 88, 0.16); --mwf-rim: rgba(229, 193, 88, 0.28); --mwf-beam: rgba(229, 193, 88, 0.75); }
+  .mwf-acc-violet { --mwf-glow: rgba(139, 92, 246, 0.18); --mwf-rim: rgba(139, 92, 246, 0.26); --mwf-beam: rgba(139, 92, 246, 0.72); }
+  .mwf-acc-emerald { --mwf-glow: rgba(61, 220, 151, 0.15); --mwf-rim: rgba(61, 220, 151, 0.25); --mwf-beam: rgba(61, 220, 151, 0.72); }
+  .mwf-acc-rose { --mwf-glow: rgba(255, 93, 115, 0.16); --mwf-rim: rgba(255, 93, 115, 0.24); --mwf-beam: rgba(255, 93, 115, 0.72); }
+
+  .mwf-icard-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .mwf-icard-idx {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: rgba(226, 232, 240, 0.5);
+  }
+  .mwf-icard-tag {
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    border-radius: 999px;
+    color: #f8fafc;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(255, 255, 255, 0.14);
+  }
+
+  /* Luxury Jewel-Like Watchmaker Medallion Orb — Full Commanding Size */
+  .mwf-icard-orb {
+    position: relative;
+    width: 94px;
+    height: 94px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background:
+      radial-gradient(circle at 38% 28%, var(--mwf-glow, rgba(45, 212, 255, 0.3)), transparent 68%),
+      radial-gradient(circle at 50% 80%, rgba(255, 255, 255, 0.07), transparent 65%),
+      linear-gradient(160deg, #121f38 0%, #070c17 100%);
+    border: 1.5px solid var(--mwf-rim, rgba(255, 236, 178, 0.38));
+    box-shadow:
+      inset 0 2px 14px rgba(255, 255, 255, 0.14),
+      inset 0 -4px 16px rgba(0, 0, 0, 0.68),
+      0 0 0 5px rgba(255, 255, 255, 0.03),
+      0 16px 32px -12px var(--mwf-glow, rgba(45, 212, 255, 0.38));
+    margin: 6px 0 4px;
+    overflow: hidden;
+  }
+  .mwf-icard-orb::before {
+    content: "";
+    position: absolute;
+    inset: 5px;
+    border-radius: 50%;
+    border: 1px dashed rgba(255, 240, 195, 0.24);
+    pointer-events: none;
+  }
+  .mwf-icard-orb::after {
+    content: "";
+    position: absolute;
+    top: -12%;
+    left: -10%;
+    width: 72%;
+    height: 55%;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 255, 255, 0.18), transparent 70%);
+    pointer-events: none;
+  }
+  .mwf-icard-orb svg {
+    position: relative;
+    z-index: 1;
+    width: 58px;
+    height: 58px;
+  }
+
+  .mwf-icard h3 {
+    margin: 0;
+    font-family: "Inter Variable", "Inter", sans-serif;
+    font-size: 19px;
+    line-height: 1.22;
+    font-weight: 720;
+    letter-spacing: -0.025em;
+    color: #f8fafc;
+  }
+  .mwf-icard p {
+    margin: 0;
+    font-size: 13px;
+    line-height: 1.5;
+    color: rgba(203, 213, 225, 0.72);
+  }
+
+  .mwf-icard-facts {
+    margin: 4px 0 0;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    padding: 10px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+  }
+  .mwf-icard-facts dt {
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: rgba(203, 213, 225, 0.5);
+    margin-bottom: 2px;
+  }
+  .mwf-icard-facts dd {
+    margin: 0;
+    font-size: 11px;
+    font-weight: 600;
+    color: #f1f5f9;
+    line-height: 1.2;
+  }
+
+  .mwf-icard-cta {
+    margin-top: auto;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 14px;
+    background: #0d1628;
+    border: 1px solid rgba(255, 255, 255, 0.14);
+    color: #f8fafc;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 650;
+    touch-action: manipulation;
+    transition: transform 0.1s ease, border-color 0.12s ease, color 0.12s ease;
+  }
+  .mwf-icard-cta:active {
+    transform: scale(0.97);
+    border-color: rgba(229, 193, 88, 0.55);
+    color: #ffecb2;
+  }
+
+  /* 2. Brushed Obsidian Numbers Grid + Kinetic Index Marquee */
+  .mwf-num-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .mwf-num-tile {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+    padding: 16px 8px;
+    border-radius: 18px;
+    background: #070c16;
+    background-image: radial-gradient(ellipse 85% 65% at 50% 0%, rgba(229, 193, 88, 0.11), transparent 72%);
+    border: 1px solid rgba(229, 193, 88, 0.22);
+    box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.16);
+  }
+  .mwf-num-tile strong {
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: #fff3c9;
+    line-height: 1;
+  }
+  .mwf-num-tile span {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(203, 213, 225, 0.68);
+    line-height: 1.25;
+  }
+
+  .mwf-marquee {
+    overflow: hidden;
+    margin: 4px -16px 0;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 10%, #000 90%, transparent);
+  }
+  .mwf-marquee-track {
+    display: flex;
+    gap: 10px;
+    width: max-content;
+    animation: mwf-scroll 22s linear infinite;
+  }
+  @keyframes mwf-scroll {
+    from { transform: translateX(0); }
+    to { transform: translateX(-50%); }
+  }
+  .mwf-idx-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    background: #080e1a;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    color: rgba(235, 242, 250, 0.85);
+    white-space: nowrap;
+  }
+  .mwf-idx-pill i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #e5c158;
+  }
+
+  /* 3. Luxury Editorial Q&A Accordion (Numbered 01–05 + Machined Plus Ring) */
+  .mwf-faq-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .mwf-qa {
+    position: relative;
+    border-radius: 20px;
+    background:
+      linear-gradient(180deg, #0b1322 0%, #070c16 100%);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    overflow: hidden;
+    transition: border-color 0.18s ease;
+  }
+  .mwf-qa.is-open {
+    border-color: rgba(229, 193, 88, 0.46);
+    background:
+      radial-gradient(ellipse 85% 60% at 88% 0%, rgba(229, 193, 88, 0.12), transparent 72%),
+      radial-gradient(ellipse 65% 50% at 10% 100%, rgba(45, 212, 255, 0.06), transparent 72%),
+      linear-gradient(180deg, #0c1426 0%, #070c16 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 195, 0.24),
+      0 18px 36px -20px rgba(0, 0, 0, 0.94);
+  }
+  .mwf-qa.is-open::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(229, 193, 88, 0.78), transparent);
+    pointer-events: none;
+  }
+  .mwf-qa button {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 32px 1fr 30px;
+    align-items: center;
+    gap: 10px;
+    padding: 15px 14px;
+    background: transparent;
+    border: 0;
+    color: #f8fafc;
+    font-family: "Inter Variable", "Inter", sans-serif;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    text-align: left;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  .mwf-qa-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 10px;
+    display: grid;
+    place-items: center;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: rgba(226, 232, 240, 0.65);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .mwf-qa.is-open .mwf-qa-num {
+    color: #09101a;
+    background: linear-gradient(135deg, #fff0be, #e5c158);
+    border-color: rgba(255, 244, 204, 0.65);
+  }
+  .mwf-qa-toggle {
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    font-style: normal;
+    font-size: 16px;
+    font-weight: 500;
+    color: #e5c158;
+    background: rgba(229, 193, 88, 0.1);
+    border: 1px solid rgba(229, 193, 88, 0.28);
+    transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease;
+  }
+  .mwf-qa.is-open .mwf-qa-toggle {
+    transform: rotate(45deg);
+    background: rgba(229, 193, 88, 0.2);
+  }
+  .mwf-qa p {
+    margin: 0;
+    padding: 2px 16px 16px 56px;
+    font-size: 13px;
+    line-height: 1.62;
+    color: rgba(214, 224, 238, 0.78);
+  }
+  .mwf-faq-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 44px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 650;
+    color: #ffecb2;
+    background: #0a1120;
+    border: 1px solid rgba(229, 193, 88, 0.28);
+    margin-top: 2px;
+  }
+
+  /* 4. Show-Stopping Finale Vault (Zero Tiny Ugly Phones!) */
+  .mwf-finale {
+    padding: 0 16px;
+  }
+  .mwf-vault {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 14px;
+    padding: 32px 20px 26px;
+    border-radius: 28px;
+    background-color: #070b14;
+    background-image:
+      radial-gradient(ellipse 85% 58% at 50% 6%, rgba(229, 193, 88, 0.16), transparent 68%),
+      radial-gradient(ellipse 75% 48% at 50% 100%, rgba(45, 212, 255, 0.12), transparent 72%),
+      radial-gradient(rgba(255, 255, 255, 0.036) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 22px 22px;
+    border: 1px solid rgba(229, 193, 88, 0.34);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 240, 195, 0.28),
+      0 30px 64px -24px rgba(0, 0, 0, 0.96);
+    overflow: clip;
+  }
+  .mwf-vault::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 16%;
+    right: 16%;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(255, 236, 178, 0.85), transparent);
+    pointer-events: none;
+  }
+
+  .mwf-vault-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 12px;
+    border-radius: 999px;
+    background: #0c1220;
+    border: 1px solid rgba(229, 193, 88, 0.32);
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #ffecb2;
+  }
+  .mwf-vault-chip i {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #3ddc97;
+    box-shadow: 0 0 8px rgba(61, 220, 151, 0.85);
+  }
+
+  .mwf-vault h2 {
+    margin: 0;
+    font-family: "Inter Variable", "Inter", sans-serif;
+    font-size: 34px;
+    line-height: 1.04;
+    font-weight: 800;
+    letter-spacing: -0.04em;
+    color: #f8fafc;
+  }
+  .mwf-vault h2 em {
+    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-weight: 500;
+    color: #ffecb2;
+  }
+  .mwf-vault p {
+    margin: 0;
+    font-size: 13.5px;
+    line-height: 1.55;
+    color: rgba(214, 224, 238, 0.78);
+    max-width: 300px;
+  }
+
+  .mwf-vault-stats {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 2px 0;
+  }
+  .mwf-vault-stats > div {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 10px 6px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+  }
+  .mwf-vault-stats strong {
+    font-size: 18px;
+    font-weight: 800;
+    color: #f8fafc;
+  }
+  .mwf-vault-stats span {
+    font-size: 10px;
+    font-weight: 600;
+    color: rgba(203, 213, 225, 0.62);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  .mwf-vault-actions {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .mwf-btn-gold {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 50px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 15px;
+    font-weight: 750;
+    color: #09101a !important;
+    background: linear-gradient(135deg, #fff1c2 0%, #e5c158 56%, #d0a63b 100%);
+    border: 1px solid rgba(255, 244, 204, 0.72);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.7),
+      0 14px 32px -12px rgba(229, 193, 88, 0.5);
+    touch-action: manipulation;
+    transition: transform 0.12s ease;
+  }
+  .mwf-btn-gold:active {
+    transform: scale(0.97);
+  }
+  .mwf-btn-obs {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 46px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: #f1f5f9;
+    background: #0a101d;
+    border: 1px solid rgba(255, 255, 255, 0.16);
+    touch-action: manipulation;
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .mwf-btn-obs i {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e5c158;
+  }
+  .mwf-btn-obs:active {
+    transform: scale(0.97);
+    border-color: rgba(229, 193, 88, 0.5);
+  }
+
+  .mwf-sign {
+    font-family: "Source Serif 4 Variable", "Source Serif 4", Georgia, serif;
+    font-style: italic;
+    font-size: 12.5px;
+    color: rgba(229, 193, 88, 0.78);
+    margin-top: 2px;
+  }
+}

@@ -5,11 +5,14 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 import Lenis from "lenis";
 import { Skydiver } from "./Skydiver";
 import { CatDialogue } from "./CatDialogue";
-import { MobileCardStack } from "./MobileCardStack";
+import { MobileHeroStage } from "./MobileHeroStage";
+import { MobileWelcomeExperience } from "./MobileWelcomeExperience";
+import { MobileWelcomeFinale } from "./MobileWelcomeFinale";
 import { TILES, type Glyph } from "./tileData";
 import { TileGlyph } from "./TileGlyph";
 import { CAPS, CHAPTERS, CTA, DECK, FAQ, FOOT, HERO, INDICES, PROOF, STATEMENT, STEPS } from "./copy";
 import "./landing.css";
+import "./welcome-luxury.css";
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -98,6 +101,8 @@ function ScreenBreadth() {
           <span><u className={up ? "up" : "dn"} style={{ width: `${v}%` }} /></span>
         </div>
       ))}
+      <div className="ld-kv"><span>Advancing</span><strong>290 stocks ↑</strong></div>
+      <div className="ld-verdict ld-scr-foot"><small>Participation</small><strong>Healthy broad market</strong></div>
     </div>
   );
 }
@@ -118,6 +123,8 @@ function ScreenSignal() {
       <div className="ld-chips"><span>RSI</span><span>SMA 20/50</span><span>ATR</span><span>MACD</span></div>
       <div className="ld-verdict"><small>Rule check</small><strong>Momentum building</strong></div>
       <div className="ld-verdict ld-muted"><small>Backtest evidence</small><strong>Shown beside the call</strong></div>
+      <div className="ld-kv"><span>Signal engine</span><strong>Rule-based</strong></div>
+      <div className="ld-verdict ld-scr-foot"><small>Min. history</small><strong>20 daily candles</strong></div>
     </div>
   );
 }
@@ -130,6 +137,8 @@ function ScreenRisk() {
       <div className="ld-kv"><span>Stop distance</span><strong>2 × ATR</strong></div>
       <div className="ld-kv"><span>Position size</span><strong>Calculated</strong></div>
       <div className="ld-kv"><span>Real money moved</span><strong>None</strong></div>
+      <div className="ld-kv"><span>Max portfolio heat</span><strong>3.0% cap</strong></div>
+      <div className="ld-verdict ld-scr-foot"><small>Saved locally</small><strong>Zero login · Zero tracking</strong></div>
     </div>
   );
 }
@@ -157,6 +166,8 @@ function ScreenMood() {
       <div className="ld-kv"><span>Breadth A/D</span><strong>62% ↑</strong></div>
       <div className="ld-kv"><span>Above SMA 50</span><strong>58%</strong></div>
       <div className="ld-kv"><span>India VIX</span><strong>Calm</strong></div>
+      <div className="ld-kv"><span>Momentum avg</span><strong>64 / 100</strong></div>
+      <div className="ld-verdict ld-scr-foot"><small>Formula</small><strong>4-pillar transparent index</strong></div>
     </div>
   );
 }
@@ -182,6 +193,8 @@ function ScreenScorecard() {
         <small>Est. 1D 95% VaR</small>
         <strong>−1.85% · Moderate Risk</strong>
       </div>
+      <div className="ld-kv"><span>Verdict</span><strong>Strong Setup</strong></div>
+      <div className="ld-verdict ld-scr-foot"><small>Coverage</small><strong>All NIFTY 500 stocks</strong></div>
     </div>
   );
 }
@@ -195,6 +208,8 @@ function ScreenSmartMoney() {
       <div className="ld-bar"><em>IT</em><span><u className="dn" style={{ width: "38%" }} /></span></div>
       <div className="ld-kv"><span>FII / DII</span><strong>NSE EOD</strong></div>
       <div className="ld-kv"><span>OI / PCR</span><strong>1.14</strong></div>
+      <div className="ld-kv"><span>Accumulation</span><strong>High vol</strong></div>
+      <div className="ld-verdict ld-scr-foot"><small>Data status</small><strong>Signed &amp; timestamped</strong></div>
     </div>
   );
 }
@@ -940,6 +955,9 @@ function Landing() {
       </header>
 
       <main id="ld-main">
+        {/* Mobile-only Cinematic Orbital Hero Stage (desktop keeps exact #top hero below) */}
+        <MobileHeroStage onEnter={enter} />
+
         {/* ---------------- I · Arrival ---------------- */}
         <section className="ld-hero" id="top">
           <div className="ld-sky" aria-hidden="true">
@@ -1046,8 +1064,11 @@ function Landing() {
           <div className="ld-welcome" aria-hidden="true"><span>{CAPS.welcome[0]}</span><strong>{CAPS.welcome[1]}</strong></div>
         </section>
 
-        {/* Mobile-only Sticky Stacked Wallet Cards (Apple Wallet / Revolut scroll pattern) */}
-        <MobileCardStack />
+        {/* Mobile-only Interactive Playground (Mood Simulator + 1-Tap Scanner) */}
+        <MobileWelcomeExperience />
+
+        {/* Mobile-only Cinematic Finale (replaces monotonous lower sections & mini-phone fan) */}
+        <MobileWelcomeFinale onEnter={enter} />
 
         {/* ---------------- II · Clarity ---------------- */}
         <section className="ld-steps" id="how">

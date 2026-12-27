@@ -15,7 +15,7 @@ import { MarketChronograph } from "./MarketChronograph";
 import { SmartMoneyPanel } from "./SmartMoneyPanel";
 import { PriceChart, type ChartMode } from "./PriceChart";
 import { Badge, Button, Card, Popover, SectionHeader, Sparkline, StatusPill, Tabs } from "./ui";
-import { DeskHero } from "./DeskHero";
+import { DeskHero, type MobileLens } from "./DeskHero";
 
 function indexMood(key: string, pct: number, level: number | undefined): { label: string; tone: "up" | "down" | "flat" } {
   if (key === "INDIAVIX") {
@@ -92,6 +92,7 @@ export function OverviewWorkspace({
   const [showChartData, setShowChartData] = useState(false);
   const [formulaOpen, setFormulaOpen] = useState(false);
   const [moverTab, setMoverTab] = useState<"gainers" | "losers" | "volume" | "extremes">("gainers");
+  const [mobileLens, setMobileLens] = useState<MobileLens>("pulse");
   const [foundingDismissed, setFoundingDismissed] = useState(() => {
     try {
       return window.localStorage.getItem("ce.foundingBanner.dismissed.v1") === "1";
@@ -292,13 +293,39 @@ export function OverviewWorkspace({
         advances={advances}
         declines={declines}
         vix={quotes["INDIAVIX"]?.ltp ?? null}
-        onNavigate={onNavigate}
+        niftyQuote={quotes["NIFTY50"]}
+        niftyHist={(analytics["NIFTY50"]?.hist ?? []).slice(-24)}
+        onOpenNiftyChart={() => onWorkbenchStock("NIFTY50")}
+        onSelectLens={setMobileLens}
       />
+
+      {/* Mobile-only Sticky Lens Bar (turns /desk into 5 instant, zero-scroll-fatigue views) */}
+      <nav className="ce-lens-bar" aria-label="Desk lenses">
+        {(
+          [
+            { id: "pulse", label: "Pulse" },
+            { id: "flow", label: "Flow" },
+            { id: "signals", label: "Signals" },
+            { id: "breadth", label: "Breadth" },
+            { id: "macro", label: "Macro" },
+          ] as { id: MobileLens; label: string }[]
+        ).map((l) => (
+          <button
+            key={l.id}
+            type="button"
+            className={`ce-lens-pill${mobileLens === l.id ? " is-active" : ""}`}
+            aria-pressed={mobileLens === l.id}
+            onClick={() => setMobileLens(l.id)}
+          >
+            {l.label}
+          </button>
+        ))}
+      </nav>
 
       {/* =================================================================
           Ordered Home Terminal
          ================================================================= */}
-      <div id="home-terminal" className="sd-home-terminal">
+      <div id="home-terminal" className="sd-home-terminal" data-active-lens={mobileLens}>
         {/* Flagship Bento Row: Market Mood Gauge + 24H Radial Market Chronograph */}
         <div className="ce-mood-clock-grid">
           <MarketMoodGauge
