@@ -227,10 +227,16 @@ function appRoutePages() {
 
   const staticRoutes = [
     ["markets", `Indian Markets Today (${AS_OF_LABEL}) | ${BRAND}`, `Indian market breadth, NIFTY indices, near-52W counts, and unusual volume movers (${pricedNote}).`, "/markets/", "Markets", "Indian Markets Today"],
+    ["top-movers", `Top Movers — NIFTY 500 (${AS_OF_LABEL}) | ${BRAND}`, `Today's top gainers, losers, volume surges, and 52-week breakouts across NIFTY 500 (${pricedNote}).`, "/top-movers/", "Top Movers", "NIFTY 500 Top Movers"],
     ["heatmap", `NIFTY 500 Sector Heatmap (${AS_OF_LABEL}) | ${BRAND}`, `Interactive treemap of ${stocks.length} NIFTY 500 stocks across ${secList.length} sectors (${pricedNote}).`, "/heatmap/", "Heatmap", "NIFTY 500 Sector Heatmap"],
     ["screener", `NIFTY 500 Stock Screener (${AS_OF_LABEL}) | ${BRAND}`, `Screen ${stocks.length} NIFTY 500 stocks across Momentum, Volume Anomaly, Relative Strength, and Rotation (${pricedNote}).`, "/screener/", "Screener", "NIFTY 500 Stock Screener"],
     ["charts", `Stock Charts & Technicals (${AS_OF_LABEL}) | ${BRAND}`, `OHLC Candlestick charts, volume, SMA 20/50, and RSI(14) for NIFTY 500 stocks (${pricedNote}).`, "/charts/", "Charts", "Stock Charts & Technicals"],
     ["portfolio", `Paper Portfolio Risk Manager | ${BRAND}`, "Browser-local simulated paper portfolio with trailing stops and risk sizing.", "/portfolio/", "Portfolio", "Paper Portfolio Risk Manager"],
+    ["evidence", `Signal Track Record & Evidence | ${BRAND}`, "Transparent rule-based signal backtest statistics and data provenance checks for NIFTY 500.", "/evidence/", "Signal Evidence", "Signal Track Record & Evidence"],
+    ["news", `Indian Market News & Headlines | ${BRAND}`, "Latest curated Indian stock market headlines and macro context.", "/news/", "Market News", "Indian Market News"],
+    ["about", `About ${BRAND} | Free Indian Market Intelligence`, `${BRAND} is a free, zero-tracker research workspace for NIFTY 500 breadth, rule-based signals, and paper risk.`, "/about/", "About", `About ${BRAND}`],
+    ["team", `The Founders | ${BRAND}`, `Meet the builders behind ${BRAND}: Vidit Pandey and Vedant Shekhar Tripathi.`, "/team/", "Team", "The Founders"],
+    ["privacy", `Privacy & Terms | ${BRAND}`, `${BRAND} stores watchlists and paper portfolios locally in your browser with zero trackers or logins.`, "/privacy/", "Privacy", "Privacy & Terms"],
   ];
 
   for (const [slugName, title, desc, p, label, h1] of staticRoutes) {
@@ -950,17 +956,17 @@ writeRssFeed(recapItems, [...guideUrls, ...toolUrls, ...listUrls]);
 
 const urls = [
   "/",
-  "/markets",
-  "/top-movers",
-  "/heatmap",
-  "/screener",
-  "/charts",
-  "/portfolio",
-  "/evidence",
-  "/news",
-  "/about",
-  "/team",
-  "/privacy",
+  "/markets/",
+  "/top-movers/",
+  "/heatmap/",
+  "/screener/",
+  "/charts/",
+  "/portfolio/",
+  "/evidence/",
+  "/news/",
+  "/about/",
+  "/team/",
+  "/privacy/",
   ...guideUrls,
   ...toolUrls,
   ...listUrls,
