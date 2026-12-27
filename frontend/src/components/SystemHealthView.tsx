@@ -36,8 +36,8 @@ export function SystemHealthView({
   withHistory,
   missing,
   stale,
-  theme,
-  onSetTheme,
+  theme: _theme,
+  onSetTheme: _onSetTheme,
   colorBlind,
   onToggleColorBlind,
   onOpenHelp,
@@ -107,31 +107,6 @@ export function SystemHealthView({
           <section className="panel" aria-label="Terminal display preferences">
             <h2 className="panel-title">Terminal Settings</h2>
             <div className="settings-list">
-              <div className="setting-row">
-                <div>
-                  <strong>Appearance Theme</strong>
-                  <p className="muted small">Switch between obsidian dark and paper light terminal surfaces.</p>
-                </div>
-                <div className="seg seg-small" role="group" aria-label="Theme mode">
-                  <button
-                    type="button"
-                    className={theme === "dark" ? "seg-on" : ""}
-                    aria-pressed={theme === "dark"}
-                    onClick={() => onSetTheme("dark")}
-                  >
-                    Dark
-                  </button>
-                  <button
-                    type="button"
-                    className={theme === "light" ? "seg-on" : ""}
-                    aria-pressed={theme === "light"}
-                    onClick={() => onSetTheme("light")}
-                  >
-                    Light
-                  </button>
-                </div>
-              </div>
-
               <div className="setting-row">
                 <div>
                   <strong>Colour-blind Safe Palette</strong>

@@ -269,42 +269,60 @@ export function TopCommandBar({
     onSubmitLookup();
   };
 
-  // Native scroll-aware mobile header on non-overview routes (hide on scroll down, show immediately on scroll up)
-  const [headerHidden, setHeaderHidden] = useState(false);
+  // Native 120fps scroll-aware mobile header on non-overview routes (direct DOM class toggle — zero React re-renders)
+  const headerRef = useRef<HTMLElement>(null);
   useEffect(() => {
+    const el = headerRef.current;
+    if (!el) return;
     if (view === "overview") {
-      setHeaderHidden(false);
+      el.classList.remove("is-scroll-hidden");
       return;
     }
     let lastY = window.scrollY || 0;
+    let hidden = false;
     let ticking = false;
     const onScroll = () => {
       if (window.innerWidth > 767) {
-        setHeaderHidden(false);
+        if (hidden) {
+          hidden = false;
+          el.classList.remove("is-scroll-hidden");
+        }
         return;
       }
       if (ticking) return;
       ticking = true;
       window.requestAnimationFrame(() => {
-        const y = window.scrollY || 0;
+        const y = Math.max(0, window.scrollY || 0);
         const delta = y - lastY;
-        if (y <= 28) {
-          setHeaderHidden(false);
-        } else if (delta >= 6 && y > 72) {
-          setHeaderHidden(true);
-        } else if (delta <= -6) {
-          setHeaderHidden(false);
+        if (y <= 20) {
+          if (hidden) {
+            hidden = false;
+            el.classList.remove("is-scroll-hidden");
+          }
+        } else if (delta >= 4 && y > 64) {
+          if (!hidden) {
+            hidden = true;
+            el.classList.add("is-scroll-hidden");
+          }
+        } else if (delta <= -4) {
+          if (hidden) {
+            hidden = false;
+            el.classList.remove("is-scroll-hidden");
+          }
         }
         lastY = y;
         ticking = false;
       });
     };
     window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      el.classList.remove("is-scroll-hidden");
+    };
   }, [view]);
 
   return (
-    <header className={`t-header${headerHidden && view !== "overview" ? " is-scroll-hidden" : ""}`}>
+    <header ref={headerRef} className="t-header">
       {/* Row 1: Compact clickable index tape + connection pill */}
       <div className="t-tape-row" role="region" aria-label="Indian market indices">
         <div className="t-tape-scroll">

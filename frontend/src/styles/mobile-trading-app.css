@@ -531,11 +531,13 @@
   }
   .t-header {
     padding-inline: 10px !important;
-    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translate3d(0, 0, 0);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
     will-change: transform;
+    backface-visibility: hidden;
   }
   .t-header.is-scroll-hidden {
-    transform: translateY(-100%) !important;
+    transform: translate3d(0, -100%, 0) !important;
   }
   .t-tape-row {
     -webkit-overflow-scrolling: touch;
