@@ -37,6 +37,10 @@
     {
       "source": "/data/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=300, s-maxage=1800" }]
+    },
+    {
+      "source": "/((?!assets/|data/).*)",
+      "headers": [{ "key": "Cache-Control", "value": "no-cache, no-store, must-revalidate" }]
     }
   ],
   "rewrites": [
