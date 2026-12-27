@@ -78,10 +78,10 @@ function layout({ title, desc, path: p, body, jsonld }) {
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${url}">
 <meta name="theme-color" content="#070b12"><link rel="icon" href="/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="48x48" href="/favicon-48.png"><link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><link rel="icon" type="image/svg+xml" href="/favicon.svg"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
-<meta property="og:type" content="website"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png">
-<meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>
+<meta property="og:type" content="website"><meta property="og:locale" content="en_IN"><meta property="og:site_name" content="${BRAND}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:url" content="${url}"><meta property="og:image" content="${SITE}/og-image.png">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${SITE}/og-image.png"><style>${CSS}</style>
 <script type="application/ld+json">${JSON.stringify(jsonld).replace(/</g, "\\u003c")}</script></head>
-<body><header class="sd-hd"><div class="sd-hd-in"><a class="sd-brand" href="/">Caveat <span>Emptor</span></a><nav class="sd-nav" aria-label="Primary"><a href="/markets">Markets</a><a href="/top-movers">Top Movers</a><a href="/heatmap">Heatmap</a><a href="/screener">Screener</a><a href="/stocks/">Stocks</a><a href="/sectors/">Sectors</a></nav></div></header><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a> · <a href="/about/">About</a> · <a href="/team/">Team</a> · <a href="/privacy/">Privacy</a></p></footer></main></body></html>`;
+<body><header class="sd-hd"><div class="sd-hd-in"><a class="sd-brand" href="/">Caveat <span>Emptor</span></a><nav class="sd-nav" aria-label="Primary"><a href="/markets/">Markets</a><a href="/top-movers/">Top Movers</a><a href="/heatmap/">Heatmap</a><a href="/screener/">Screener</a><a href="/stocks/">Stocks</a><a href="/sectors/">Sectors</a><a href="/recaps/">Recaps</a></nav></div></header><main>${body}<footer class="note"><p>${esc(DISCLAIMER)}</p><p><a href="/">${BRAND}</a> · <a href="/stocks/">All NIFTY 500 stocks</a> · <a href="/sectors/">Sectors</a> · <a href="/guides/">Guides</a> · <a href="/about/">About</a> · <a href="/team/">Team</a> · <a href="/privacy/">Privacy</a></p></footer></main></body></html>`;
 }
 
 const crumbs = (items) => ({ "@type": "BreadcrumbList", itemListElement: items.map(([n, u], i) => ({ "@type": "ListItem", position: i + 1, name: n, item: `${SITE}${u}` })) });
@@ -101,9 +101,10 @@ function stockPage(s) {
   const trendNote = hasNum(snap?.close) && hasNum(snap?.sma20) && hasNum(snap?.sma50)
     ? `${s.symbol} closed ${snap.close >= snap.sma20 ? "above" : "below"} its 20-day SMA (₹${snap.sma20.toFixed(2)}) and ${snap.close >= snap.sma50 ? "above" : "below"} its 50-day SMA (₹${snap.sma50.toFixed(2)}).`
     : "";
-  const pxTag = snapPx ? ` — ${snapPx} (${snapPct})` : "";
-  const title = `${s.name} (${s.symbol})${pxTag} | ${BRAND}`;
-  const desc = `${s.name} (NSE: ${s.symbol})${snapPx ? ` closed at ${snapPx} (${snapPct})` : ""}${hasNum(snap?.rsi14) ? `, RSI(14) ${snap.rsi14.toFixed(1)}` : ""}${hasNum(snap?.atr14) ? `, ATR(14) ₹${snap.atr14.toFixed(2)}` : ""} as of ${AS_OF_LABEL}. Free NIFTY 500 technical snapshot on ${BRAND}.`;
+  const title = snapPx
+    ? `${s.symbol} Share Price ${snapPx} (${snapPct}) — Technicals | ${BRAND}`
+    : `${s.name} (${s.symbol}) — Technical Snapshot | ${BRAND}`;
+  const desc = `${s.name} (NSE: ${s.symbol})${snapPx ? ` closed at ${snapPx} (${snapPct})` : ""}${hasNum(snap?.rsi14) ? `, RSI(14) ${snap.rsi14.toFixed(1)}` : ""}${hasNum(snap?.atr14) ? `, ATR(14) ₹${snap.atr14.toFixed(2)}` : ""}${hasNum(snap?.h52) && hasNum(snap?.l52) ? `, 52W ₹${snap.l52.toFixed(0)}–₹${snap.h52.toFixed(0)}` : ""} as of ${AS_OF_LABEL}. Free NIFTY 500 snapshot.`;
   const faqs = [
     [`What is ${s.symbol}?`, `${s.symbol} is the NSE trading symbol of ${s.name}, a constituent of the NIFTY 500 index in the ${s.industry} industry group${s.isin ? `, with ISIN ${s.isin}` : ""}.`],
     [`What is ${s.symbol}'s latest technical snapshot?`, `${snapPx ? `As of ${AS_OF_LABEL}, ${s.symbol} closed at ${snapPx} (${snapPct})` : `Latest price data pending for ${s.symbol}`}${hasNum(snap?.rsi14) ? `, with RSI(14) at ${snap.rsi14.toFixed(1)}` : ""}${hasNum(snap?.atr14) ? ` and ATR(14) at ₹${snap.atr14.toFixed(2)}` : ""}. ${trendNote}`],
@@ -183,7 +184,7 @@ function trustPages() {
     body: `<nav class="bc"><a href="/">Home</a> › About</nav>
 <h1>About ${BRAND}</h1>
 <p>${BRAND} is an independent, free dashboard for the NIFTY 500. It brings live prices, market breadth and technical indicators into one place, and it tells you where every number comes from.</p>
-<div class="card"><h2>Data sources</h2><p>NSE (live polling) · Yahoo Finance (delayed fallback). Quote provenance is stamped directly in the interface.</p></div>
+<div class="card"><h2>Data sources</h2><p>Fyers &amp; Upstox (optional live feeds) · NSE (end-of-day &amp; polling) · Yahoo Finance (delayed fallback). Quote provenance and IST timestamps are stamped directly in the interface.</p></div>
 <p><a class="cta" href="/#about">Open About in live terminal</a></p>`,
   }));
 
@@ -209,7 +210,7 @@ function trustPages() {
 <h1>Privacy &amp; Terms</h1>
 <div class="card"><h2>What stays on your device</h2><p>Watchlists, paper holdings, trade logs, research notes, and UI preferences are stored locally in your browser's <code>localStorage</code> (<code>marketmind.*</code>).</p></div>
 <div class="card"><h2>What our servers receive</h2><p>Market API requests transmit standard HTTP headers, requested symbols, and client IP metadata needed for quote streaming and rate limiting.</p></div>
-<div class="card"><h2>Third parties</h2><p>Frontend hosted on Vercel, backend hosted on Render, market quotes sourced via NSE and Yahoo Finance.</p></div>
+<div class="card"><h2>Third parties</h2><p>Frontend hosted on Vercel, backend hosted on Render, market quotes sourced via Fyers/Upstox (when configured), NSE, and Yahoo Finance.</p></div>
 <p><a class="cta" href="/#privacy">Open Privacy in live terminal</a></p>`,
   }));
 }
@@ -505,10 +506,17 @@ function recapPages() {
 <h1>Daily NIFTY 500 Market Breadth Recaps</h1>
 <p>Automated, source-stamped end-of-day breadth snapshots from official NSE files. Educational data only, not investment advice. Subscribe via <a href="/feed.xml">RSS feed</a>.</p>
 <div class="card"><img src="/recaps/breadth-card.svg" alt="Latest NIFTY 500 Market Breadth Card" style="width:100%;height:auto;border-radius:10px;display:block"></div>
-<ul>${loaded.map((r) => `<li style="margin:10px 0"><a href="/recaps/${r.asOf}/" style="font-weight:600">NIFTY 500 Recap — ${esc(r.asOf)}</a> <span class="note">· ${r.breadth.adv} adv / ${r.breadth.dec} dec (A/D ${r.breadth.adRatio ?? "—"})</span></li>`).join("")}</ul>`,
+<ul>${loaded.map((r) => {
+    const n50 = r.indices?.find((i) => i.key === "NIFTY50");
+    const lead = r.topSectors?.[0];
+    return `<li style="margin:12px 0"><a href="/recaps/${r.asOf}/" style="font-weight:600">NIFTY 500 Recap — ${esc(r.asOf)}</a><br><span class="note">${r.breadth.adv} adv / ${r.breadth.dec} dec (A/D ${r.breadth.adRatio ?? "—"})${n50 ? ` · Nifty 50 ${fmtNum(n50.close)} (${fmtPct(n50.changePct)})` : ""}${lead ? ` · Leader: ${esc(lead.name)} (${fmtPct(lead.avgChangePct)})` : ""}</span></li>`;
+  }).join("")}</ul>`,
   }));
 
-  for (const r of loaded) {
+  for (let idx = 0; idx < loaded.length; idx++) {
+    const r = loaded[idx];
+    const newer = idx > 0 ? loaded[idx - 1] : null;
+    const older = idx < loaded.length - 1 ? loaded[idx + 1] : null;
     const p = `/recaps/${r.asOf}/`;
     const b = r.breadth;
     const n50 = r.indices?.find((i) => i.key === "NIFTY50");
@@ -517,11 +525,25 @@ function recapPages() {
     urls.push(p);
     items.push({ title, desc, link: `${SITE}${p}`, pubDate: new Date(`${r.asOf}T15:30:00+05:30`).toUTCString() });
 
+    const anomaliesHtml = Array.isArray(r.anomalies) && r.anomalies.length
+      ? `<h2>Session Takeaways</h2><div class="card"><ul style="margin:0;padding-left:18px">${r.anomalies.map((a) => `<li>${esc(a)}</li>`).join("")}</ul></div>`
+      : "";
+    const sectorsHtml = (Array.isArray(r.topSectors) && r.topSectors.length) || (Array.isArray(r.bottomSectors) && r.bottomSectors.length)
+      ? `<h2>Sector Rotation</h2><div class="card"><table><tr><th>Group</th><th>Avg Move</th><th>Advancing</th></tr>${(r.topSectors || []).map((sec) => `<tr><td><a href="/sectors/${esc(sec.slug)}/">${esc(sec.name)}</a> <span class="note">(Leading)</span></td><td>${fmtPct(sec.avgChangePct)}</td><td>${Number(sec.advPct).toFixed(0)}%</td></tr>`).join("")}${(r.bottomSectors || []).map((sec) => `<tr><td><a href="/sectors/${esc(sec.slug)}/">${esc(sec.name)}</a> <span class="note">(Lagging)</span></td><td>${fmtPct(sec.avgChangePct)}</td><td>${Number(sec.advPct).toFixed(0)}%</td></tr>`).join("")}</table></div>`
+      : "";
+    const volHtml = Array.isArray(r.volumeSpikes) && r.volumeSpikes.length
+      ? `<h2>Unusual Volume Spikes</h2><div class="card"><table><tr><th>Stock</th><th>Day %</th><th>Vol vs 20D Avg</th></tr>${r.volumeSpikes.map((v) => `<tr><td><a href="/stocks/${esc(v.slug)}/"><strong>${esc(v.symbol)}</strong></a><br><span class="note">${esc(v.industry || "")}</span></td><td>${fmtPct(v.changePct)}</td><td>${Number(v.volRatio).toFixed(2)}×</td></tr>`).join("")}</table></div>`
+      : "";
+    const pagerHtml = (older || newer)
+      ? `<nav class="card" aria-label="Recap navigation" style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px">${older ? `<a href="/recaps/${older.asOf}/">← Previous recap (${esc(older.asOf)})</a>` : `<span></span>`}${newer ? `<a href="/recaps/${newer.asOf}/">Next recap (${esc(newer.asOf)}) →</a>` : `<span></span>`}</nav>`
+      : "";
+
     const body = `<nav class="bc"><a href="/">Home</a> › <a href="/recaps/">Recaps</a> › ${esc(r.asOf)}</nav>
 <article>
 <h1>NIFTY 500 Market Breadth Recap — ${esc(r.asOf)}</h1>
 <p class="note">As of ${esc(r.asOf)}, ${esc(r.asOfTimeIst || "15:30 IST")} · Source: ${esc(r.source || "NSE end-of-day files")} · Educational data only.</p>
 <div class="card"><img src="/recaps/breadth-card.svg" alt="NIFTY 500 Breadth Card for ${esc(r.asOf)}" style="width:100%;height:auto;border-radius:10px;display:block"></div>
+${anomaliesHtml}
 <div class="card"><table>
 <tr><th>Advancing / Declining</th><td>${b.adv} (${b.advPct}%) / ${b.dec}</td></tr>
 <tr><th>Advance-Decline Ratio</th><td>${b.adRatio ?? "—"}</td></tr>
@@ -530,11 +552,14 @@ function recapPages() {
 </table></div>
 <h2>Key Indices</h2>
 <div class="card"><table>${(r.indices || []).map((i) => `<tr><td>${esc(i.label)}</td><td>${fmtNum(i.close)}</td><td>${fmtPct(i.changePct)}</td></tr>`).join("")}</table></div>
+${sectorsHtml}
 <h2>Top 5 Session Gainers</h2>
 <ul class="grid">${(r.gainers || []).map((g) => `<li><a href="/stocks/${g.slug}/">${esc(g.symbol)} (${fmtPct(g.changePct)})</a></li>`).join("")}</ul>
 <h2>Top 5 Session Decliners</h2>
 <ul class="grid">${(r.losers || []).map((l) => `<li><a href="/stocks/${l.slug}/">${esc(l.symbol)} (${fmtPct(l.changePct)})</a></li>`).join("")}</ul>
-<p style="margin-top:20px"><a class="cta" href="/heatmap">Explore Interactive Heatmap</a></p>
+${volHtml}
+<p style="margin-top:20px"><a class="cta" href="/heatmap/">Explore Interactive Heatmap</a></p>
+${pagerHtml}
 ${shareBar(`NIFTY 500 Breadth (${r.asOf}): ${b.adv} adv / ${b.dec} dec (A/D ${b.adRatio ?? "—"}) — Caveat Emptor`, `${SITE}${p}`)}
 </article>`;
 
@@ -947,6 +972,8 @@ ${tableHtml}
 }
 
 if (!fs.existsSync(DIST)) { console.error("dist/ not found. Run `vite build` first."); process.exit(1); }
+appRoutePages();
+trustPages();
 stocks.forEach(stockPage); Object.values(sectors).forEach(sectorPage); indexPages();
 const guideUrls = guidePages();
 const toolUrls = toolPages();
