@@ -796,7 +796,7 @@ export function PortfolioModal({
         <div className="pfp-deploy">
           <div className="pfp-deploy-head">
             <span>Capital deployed</span>
-            <strong>{deployedPct.toFixed(1)}% of {fmtCurrency(meta.startingCapital)}</strong>
+            <strong>{deployedPct.toFixed(1)}% of <span className="pfp-maskable">{fmtCurrency(meta.startingCapital)}</span></strong>
           </div>
           <div className="pfp-deploy-track">
             <div className="pfp-deploy-fill" style={{ width: `${deployedPct}%` }} />
