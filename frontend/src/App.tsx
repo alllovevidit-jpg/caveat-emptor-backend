@@ -246,8 +246,9 @@ function CaveatEmptorApp() {
   }, [colorBlind]);
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
+    document.documentElement.dataset.theme = "dark";
+    if (theme !== "dark") setTheme("dark");
+  }, [theme, setTheme]);
 
   useEffect(() => {
     prefetchRouteChunks();

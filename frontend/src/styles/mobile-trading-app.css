@@ -531,6 +531,11 @@
   }
   .t-header {
     padding-inline: 10px !important;
+    transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .t-header.is-scroll-hidden {
+    transform: translateY(-100%) !important;
   }
   .t-tape-row {
     -webkit-overflow-scrolling: touch;

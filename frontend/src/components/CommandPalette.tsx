@@ -23,7 +23,7 @@ export function CommandPalette({
   onWorkbenchStock,
   onNavigate,
   onOpenPortfolio,
-  onToggleTheme,
+  onToggleTheme: _onToggleTheme,
   onLookupSymbol,
   onOpenFriendshipNote,
 }: {
@@ -78,7 +78,6 @@ export function CommandPalette({
       { id: "v-screener", kind: "action", title: "Open Pro Stock Screener", subtitle: "Filters, saved screens, compare & CSV export", run: () => onNavigate("screener") },
       { id: "v-portfolio", kind: "action", title: "Open Paper Portfolio Risk Desk", subtitle: "Live P&L, trailing stops, Sharpe & drawdown", run: () => onOpenPortfolio() },
       { id: "v-research", kind: "action", title: "Inspect Signal Track Record & Feed Health", subtitle: "10-day backtest & quote provenance telemetry", run: () => onNavigate("research") },
-      { id: "v-theme", kind: "action", title: "Toggle Dark / Light Theme", subtitle: "Switch terminal visual contrast", run: () => onToggleTheme() },
     ];
 
     const matchedActions = q
@@ -112,7 +111,7 @@ export function CommandPalette({
       });
     }
     return out;
-  }, [query, rows, onNavigate, onOpenPortfolio, onToggleTheme, onSelectStock, onLookupSymbol, onOpenFriendshipNote]);
+  }, [query, rows, onNavigate, onOpenPortfolio, onSelectStock, onLookupSymbol, onOpenFriendshipNote]);
 
   const clampedIdx = items.length > 0 ? Math.min(activeIdx, items.length - 1) : 0;
 

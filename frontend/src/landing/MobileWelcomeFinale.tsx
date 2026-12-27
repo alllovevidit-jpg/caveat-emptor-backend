@@ -114,7 +114,7 @@ export function MobileWelcomeFinale({
                   <path d="M 16 78 A 64 64 0 0 1 116 26" fill="none" stroke="#3ddc97" strokeWidth="9" strokeLinecap="round" />
                 </svg>
                 <div className="mwf-core-metric num">
-                  <strong>64</strong>
+                  <strong>67</strong>
                   <span>Greed</span>
                 </div>
               </div>

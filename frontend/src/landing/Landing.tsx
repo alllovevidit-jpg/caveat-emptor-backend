@@ -160,13 +160,13 @@ function ScreenMood() {
           <line x1="70" y1="70" x2="96" y2="30" stroke="#f4f5f7" strokeWidth="2.4" strokeLinecap="round" />
           <circle cx="70" cy="70" r="4.5" fill="#0c121c" stroke="#f4f5f7" strokeWidth="2" />
         </svg>
-        <strong>64<small>/100</small></strong>
+        <strong>67<small>/100</small></strong>
         <span className="ld-mg-pill">Greed</span>
       </div>
       <div className="ld-kv"><span>Breadth A/D</span><strong>62% ↑</strong></div>
       <div className="ld-kv"><span>Above SMA 50</span><strong>58%</strong></div>
       <div className="ld-kv"><span>India VIX</span><strong>Calm</strong></div>
-      <div className="ld-kv"><span>Momentum avg</span><strong>64 / 100</strong></div>
+      <div className="ld-kv"><span>Momentum avg</span><strong>67 / 100</strong></div>
       <div className="ld-verdict ld-scr-foot"><small>Formula</small><strong>4-pillar transparent index</strong></div>
     </div>
   );

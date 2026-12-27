@@ -53,7 +53,7 @@ function moodMeta(score: number): { label: string; color: string; line: string }
  *   2. 1-Tap Plain-English Scanner Sandbox (instant sample NIFTY results)
  */
 export function MobileWelcomeExperience() {
-  const [mood, setMood] = useState(64);
+  const [mood, setMood] = useState(67);
   const [scanId, setScanId] = useState("high");
   const info = moodMeta(mood);
   const arcLen = 188.5;

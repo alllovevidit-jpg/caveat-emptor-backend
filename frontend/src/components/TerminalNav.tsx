@@ -196,8 +196,8 @@ export function TopCommandBar({
   onSelectIndex,
   view,
   onNavigate,
-  theme,
-  onToggleTheme,
+  theme: _theme,
+  onToggleTheme: _onToggleTheme,
   colorBlind,
   onToggleColorBlind,
   onOpenPalette,
@@ -269,8 +269,42 @@ export function TopCommandBar({
     onSubmitLookup();
   };
 
+  // Native scroll-aware mobile header on non-overview routes (hide on scroll down, show immediately on scroll up)
+  const [headerHidden, setHeaderHidden] = useState(false);
+  useEffect(() => {
+    if (view === "overview") {
+      setHeaderHidden(false);
+      return;
+    }
+    let lastY = window.scrollY || 0;
+    let ticking = false;
+    const onScroll = () => {
+      if (window.innerWidth > 767) {
+        setHeaderHidden(false);
+        return;
+      }
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(() => {
+        const y = window.scrollY || 0;
+        const delta = y - lastY;
+        if (y <= 28) {
+          setHeaderHidden(false);
+        } else if (delta >= 6 && y > 72) {
+          setHeaderHidden(true);
+        } else if (delta <= -6) {
+          setHeaderHidden(false);
+        }
+        lastY = y;
+        ticking = false;
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [view]);
+
   return (
-    <header className="t-header">
+    <header className={`t-header${headerHidden && view !== "overview" ? " is-scroll-hidden" : ""}`}>
       {/* Row 1: Compact clickable index tape + connection pill */}
       <div className="t-tape-row" role="region" aria-label="Indian market indices">
         <div className="t-tape-scroll">
@@ -451,16 +485,6 @@ export function TopCommandBar({
           >
             <span>Watchlist</span>
             {watchCount > 0 && <span className="badge">{watchCount}</span>}
-          </button>
-          <button
-            type="button"
-            className="icon-btn"
-            onClick={onToggleTheme}
-            aria-pressed={theme === "light"}
-            aria-label={theme === "light" ? "Switch to dark theme" : "Switch to light theme"}
-            title={theme === "light" ? "Dark terminal theme" : "Light terminal theme"}
-          >
-            <NavIcon name={theme === "light" ? "moon" : "sun"} size={15} />
           </button>
           <button
             type="button"
