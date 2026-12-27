@@ -1200,7 +1200,28 @@
   font-size: 12.5px;
 }
 
-/* ---------- Responsive (Mobile-first usability) ---------- */
+/* ---------- Responsive (Rhythmic Desktop + Native Phone Sheet) ---------- */
+.pfp,
+.pfp-head,
+.pfp-kpi,
+.pfp-hold,
+.pfp-card,
+.pfp-ticket,
+.pfp-charges {
+  min-width: 0;
+}
+
+.pfp-table-wrap {
+  -webkit-overflow-scrolling: touch;
+}
+.pfp-table th:first-child,
+.pfp-table td:first-child {
+  position: sticky;
+  left: 0;
+  background: var(--pfp-surface);
+  z-index: 1;
+}
+
 @media (max-width: 900px) {
   .pfp-hero-kpis { grid-template-columns: repeat(2, 1fr); }
   .pfp-ticket-grid { grid-template-columns: 1fr; }
@@ -1209,25 +1230,300 @@
   .pfp-hold-grid { grid-template-columns: repeat(3, 1fr); }
 }
 
-@media (max-width: 600px) {
-  .modal.pfp-modal,
+@media (max-width: 680px) {
+  /* Native bottom-sheet modal experience on phones */
+  .modal-backdrop.pfp-backdrop {
+    align-items: flex-end !important;
+    padding: 0 !important;
+  }
+  .modal.pfp-modal {
+    width: 100% !important;
+    max-width: 100vw !important;
+    max-height: 94dvh !important;
+    margin: 0 !important;
+    border-radius: 22px 22px 0 0 !important;
+    border-left: 0 !important;
+    border-right: 0 !important;
+    border-bottom: 0 !important;
+    padding: 16px 14px calc(22px + env(safe-area-inset-bottom)) !important;
+  }
+  .modal.pfp-modal::before {
+    content: "";
+    display: block;
+    width: 38px;
+    height: 4px;
+    margin: 0 auto 12px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.2);
+  }
   .panel.pfp-inline {
-    padding: 14px;
+    padding: 14px 12px calc(20px + env(safe-area-inset-bottom));
     border-radius: 16px;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: clip;
+  }
+
+  .pfp {
+    gap: 14px;
+  }
+
+  /* Header stacks cleanly with full-width action strip */
+  .pfp-head {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  .pfp-title-row {
+    gap: 8px;
+  }
+  .pfp-title {
+    font-size: 21px;
+  }
+  .pfp-sub {
+    font-size: 12.5px;
+    line-height: 1.45;
+  }
+  .pfp-head-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 8px;
+  }
+  .pfp-zen-btn,
+  .pfp-cap-btn {
+    min-height: 38px;
+    justify-content: center;
+    font-size: 11px;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  .pfp-close {
+    width: 38px;
+    height: 38px;
+  }
+
+  /* Capital presets fill evenly */
+  .pfp-cap-editor {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 12px;
+    gap: 10px;
+  }
+  .pfp-cap-presets {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
+  }
+  .pfp-cap-presets .pfp-chip {
+    text-align: center;
+    padding: 7px 4px;
+    font-size: 10.5px;
+  }
+
+  /* Crisp 2x2 hero KPI cards that never clip rupee values */
+  .pfp-hero-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .pfp-kpi {
+    padding: 12px;
+    gap: 4px;
+    border-radius: 13px;
+  }
+  .pfp-kpi-label {
+    font-size: 9.5px;
+    letter-spacing: 0.06em;
+  }
+  .pfp-kpi-val {
+    font-size: clamp(14px, 4.1vw, 17px);
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .pfp-kpi-sub {
+    font-size: 10.5px;
+    line-height: 1.3;
+  }
+
+  /* Segmented 4-tab bar */
+  .pfp-tabs {
+    padding: 3px;
+    border-radius: 12px;
+  }
+  .pfp-tabs-thumb {
+    top: 3px;
+    bottom: 3px;
+    left: 3px;
+    width: calc((100% - 6px) / 4);
+    border-radius: 9px;
   }
   .pfp-tab {
     font-size: 11px;
-    padding: 8px 4px;
-    min-height: 42px;
+    padding: 8px 3px;
+    min-height: 40px;
+    letter-spacing: -0.01em;
   }
   .pfp-tab-count { display: none; }
-  .pfp-hold-grid { grid-template-columns: repeat(2, 1fr); }
-  .pfp-edit-row { grid-template-columns: 1fr 1fr; }
-  .pfp-row-2 { grid-template-columns: 1fr; }
+
+  /* Empty state buttons fill width nicely */
+  .pfp-empty {
+    padding: 28px 16px;
+  }
+  .pfp-empty-actions {
+    width: 100%;
+    flex-direction: column;
+  }
+  .pfp-empty-actions .pfp-btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  /* Toolbar: full-width search + symmetric sort/action row */
+  .pfp-toolbar {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+  }
+  .pfp-search {
+    grid-column: 1 / -1;
+    min-height: 42px;
+  }
+  .pfp-sort-sel {
+    min-height: 40px;
+    width: 100%;
+  }
+  .pfp-toolbar .pfp-btn {
+    min-height: 40px;
+    white-space: nowrap;
+  }
+
+  /* Holding cards */
+  .pfp-hold {
+    padding: 14px 12px;
+    gap: 10px;
+    border-radius: 14px;
+  }
+  .pfp-hold-head {
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .pfp-hold-pnl {
+    font-size: 15px;
+    margin-left: auto;
+    flex: none;
+  }
+  .pfp-hold-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 10px;
+  }
+  .pfp-cell strong {
+    font-size: 12.5px;
+  }
+
+  /* Inline SL / Target edit row */
+  .pfp-edit-row {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 10px;
+  }
+  .pfp-edit-row input[type="text"] {
+    grid-column: 1 / -1;
+  }
+  .pfp-edit-row > div {
+    grid-column: 1 / -1;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+  }
+
+  /* Thumb-friendly symmetric action buttons */
+  .pfp-hold-actions {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .pfp-hold-btns {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 7px;
+  }
+  .pfp-hold-btns .pfp-btn,
+  .pfp-hold-actions > .pfp-btn {
+    min-height: 38px;
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Order ticket */
+  .pfp-ticket,
+  .pfp-charges,
+  .pfp-card {
+    padding: 14px 12px;
+    border-radius: 14px;
+  }
+  .pfp-row-2 { grid-template-columns: 1fr; gap: 10px; }
+  .pfp-sizer-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .pfp-sizer-row .pfp-btn {
+    grid-column: 1 / -1;
+    margin-left: 0 !important;
+    min-height: 40px;
+  }
   .pfp-field input,
   .pfp-field select,
   .pfp-field textarea,
-  .pfp-search {
-    font-size: 16px !important; /* stops iOS Safari auto-zoom */
+  .pfp-search,
+  .pfp-sort-sel,
+  .pfp-edit-row input {
+    font-size: 16px !important; /* prevents iOS Safari auto-zoom */
+  }
+
+  /* Pending orders */
+  .pfp-pending-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .pfp-pending-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  /* Calendar heatmap compact mobile readability */
+  .pfp-cal-weekdays {
+    font-size: 9px;
+    gap: 3px;
+  }
+  .pfp-cal-grid {
+    gap: 3px;
+  }
+  .pfp-cal-cell {
+    min-height: 40px;
+    padding: 4px 3px;
+    border-radius: 7px;
+  }
+  .pfp-cal-day { font-size: 9px; }
+  .pfp-cal-pnl { font-size: 8px; }
+
+  /* Strategy & Backup rows */
+  .pfp-play-list {
+    grid-template-columns: 1fr;
+  }
+  .backup-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .backup-row .btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 40px;
+    font-size: 12px;
+    padding: 0 10px;
   }
 }
