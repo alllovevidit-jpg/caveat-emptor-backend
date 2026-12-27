@@ -50,6 +50,15 @@ export function EasterLayer() {
   };
 
   useEffect(() => {
+    if (!open) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [open]);
+
+  useEffect(() => {
     let t1 = 0;
     const onFounder = (e: Event) => {
       const detail = (e as CustomEvent<{ source?: string }>).detail;
@@ -125,63 +134,76 @@ export function EasterLayer() {
         >
           <div className="ce-bp-card" onClick={(e) => e.stopPropagation()}>
             <div className="ce-bp-beam" aria-hidden="true" />
+            <div className="ce-bp-glow" aria-hidden="true" />
+            <div className="ce-bp-grab" aria-hidden="true"><span /></div>
 
-            <header className="ce-bp-head">
-              <div className="ce-bp-head-left">
-                <div className="ce-bp-crests" aria-hidden="true">
-                  <OwnerCrest initials="VP" variant="primary" />
-                  <OwnerCrest initials="VT" variant="secondary" />
+            <div className="ce-bp-top">
+              <header className="ce-bp-head">
+                <div className="ce-bp-head-left">
+                  <div className="ce-bp-crests" aria-hidden="true">
+                    <OwnerCrest initials="VP" variant="primary" />
+                    <OwnerCrest initials="VT" variant="secondary" />
+                  </div>
+                  <div className="ce-bp-heading">
+                    <span className="ce-bp-kicker">
+                      <i className="ce-bp-dot" aria-hidden="true" />
+                      Founders&apos; Edition · Unlocked
+                    </span>
+                    <h2 id="ce-bp-title" className="ce-bp-title">
+                      {FOUNDERS_LINE}
+                    </h2>
+                  </div>
                 </div>
-                <div>
-                  <span className="ce-bp-kicker">Founders&apos; Edition · Unlocked</span>
-                  <h2 id="ce-bp-title" className="ce-bp-title">
-                    {FOUNDERS_LINE}
-                  </h2>
-                </div>
-              </div>
-              <button
-                ref={closeBtnRef}
-                type="button"
-                className="ce-bp-close"
-                onClick={dismiss}
-                aria-label="Close Founders' Blueprint"
-              >
-                ✕
-              </button>
-            </header>
-
-            <div className="ce-bp-meta">
-              <span className="ce-bp-source">Unlocked via: <strong>{source}</strong></span>
-              <span className="ce-bp-motto">Every quote. Its source. Its time.</span>
-            </div>
-
-            <div className="ce-bp-tabs" role="tablist" aria-label="Blueprint sections">
-              <span
-                className="ce-bp-thumb"
-                style={{
-                  transform: `translateX(${tab === "story" ? 0 : tab === "notes" ? 100 : 200}%)`,
-                }}
-                aria-hidden="true"
-              />
-              {([
-                ["story", "Build Story"],
-                ["notes", "Founder Notes"],
-                ["triggers", "Hidden Triggers"],
-              ] as const).map(([key, label]) => (
                 <button
-                  key={key}
+                  ref={closeBtnRef}
                   type="button"
-                  role="tab"
-                  aria-selected={tab === key}
-                  className={`ce-bp-tab ${tab === key ? "is-active" : ""}`}
-                  onClick={() => {
-                    triggerHaptic("select");
-                    setTab(key);
-                  }}
+                  className="ce-bp-close"
+                  onClick={dismiss}
+                  aria-label="Close Founders' Blueprint"
                 >
-                  {label}
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true">
+                    <path d="M18 6 6 18M6 6l12 12" />
+                  </svg>
                 </button>
-              ))}
+              </header>
+
+              <div className="ce-bp-meta">
+                <span className="ce-bp-source">
+                  <span className="ce-bp-source-lbl">Via</span>
+                  <strong>{source}</strong>
+                </span>
+                <span className="ce-bp-motto">Every quote. Its source. Its time.</span>
+              </div>
+
+              <div className="ce-bp-tabs" role="tablist" aria-label="Blueprint sections">
+                <span
+                  className="ce-bp-thumb"
+                  style={{
+                    transform: `translateX(${tab === "story" ? 0 : tab === "notes" ? 100 : 200}%)`,
+                  }}
+                  aria-hidden="true"
+                />
+                {([
+                  ["story", "Build Story", "Story"],
+                  ["notes", "Founder Notes", "Notes"],
+                  ["triggers", "Hidden Triggers", "Triggers"],
+                ] as const).map(([key, fullLabel, shortLabel]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    role="tab"
+                    aria-selected={tab === key}
+                    className={`ce-bp-tab ${tab === key ? "is-active" : ""}`}
+                    onClick={() => {
+                      triggerHaptic("select");
+                      setTab(key);
+                    }}
+                  >
+                    <span className="ce-bp-tab-full">{fullLabel}</span>
+                    <span className="ce-bp-tab-short">{shortLabel}</span>
+                  </button>
+                ))}
+              </div>
             </div>
 
             <div className="ce-bp-body">
@@ -189,8 +211,10 @@ export function EasterLayer() {
                 <ol className="ce-bp-timeline">
                   {BUILD_TIMELINE.map((c) => (
                     <li key={c.step} className="ce-bp-chapter">
-                      <span className="ce-bp-step">{c.step}</span>
-                      <div>
+                      <span className="ce-bp-step-col" aria-hidden="true">
+                        <span className="ce-bp-step">{c.step}</span>
+                      </span>
+                      <div className="ce-bp-chapter-card">
                         <div className="ce-bp-chapter-head">
                           <b>{c.title}</b>
                           <small>{c.owner}</small>
@@ -206,10 +230,14 @@ export function EasterLayer() {
                 <div className="ce-bp-notes">
                   {FOUNDERS.map((f) => (
                     <blockquote key={f.key} className={`ce-bp-quote ce-bp-quote--${f.accent}`}>
-                      <p>&ldquo;{f.easterQuote}&rdquo;</p>
+                      <span className="ce-bp-quote-mark" aria-hidden="true">&ldquo;</span>
+                      <p>{f.easterQuote}</p>
                       <footer>
-                        <strong>{f.name}</strong>
-                        <span>{f.pill} · {f.handle}</span>
+                        <span className="ce-bp-author">
+                          <i className={`ce-bp-avatar ce-bp-avatar--${f.accent}`} aria-hidden="true">{f.initials}</i>
+                          <strong>{f.name}</strong>
+                        </span>
+                        <span className="ce-bp-author-meta">{f.pill} · {f.handle}</span>
                       </footer>
                     </blockquote>
                   ))}
@@ -229,7 +257,7 @@ export function EasterLayer() {
             </div>
 
             <footer className="ce-bp-foot">
-              <span>Zero trackers · Zero storage · Crafted independently in India</span>
+              <span className="ce-bp-foot-note">Zero trackers · Zero storage · Crafted in India</span>
               <button type="button" className="ce-bp-done" onClick={dismiss}>
                 Back to the desk
               </button>
