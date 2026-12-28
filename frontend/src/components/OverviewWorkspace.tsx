@@ -119,19 +119,8 @@ export function OverviewWorkspace({
     pickedChartSpan ?? (idxHist.length >= 60 ? "3m" : idxHist.length >= 2 ? "1m" : "1d");
   const idxEffective: ChartMode = chartSpan === "1d" || idxHist.length < 2 ? "live" : "hist";
 
-  const shownIdxHist = useMemo(() => {
-    if (chartSpan === "1w") return idxHist.slice(-5);
-    if (chartSpan === "1m") return idxHist.slice(-22);
-    if (chartSpan === "3m") return idxHist.slice(-90);
-    return idxHist.slice(-250);
-  }, [idxHist, chartSpan]);
-
-  const shownIdxOhlcHist = useMemo(() => {
-    if (chartSpan === "1w") return idxOhlcHist.slice(-5);
-    if (chartSpan === "1m") return idxOhlcHist.slice(-22);
-    if (chartSpan === "3m") return idxOhlcHist.slice(-90);
-    return idxOhlcHist.slice(-250);
-  }, [idxOhlcHist, chartSpan]);
+  const shownIdxHist = idxEffective === "live" ? idxHist.slice(-5) : idxHist;
+  const shownIdxOhlcHist = idxEffective === "live" ? idxOhlcHist.slice(-5) : idxOhlcHist;
 
   const idxFreshness = classifyQuoteFreshness(idxQuote, feed, nowMs);
   const live = advances + declines + unchanged;

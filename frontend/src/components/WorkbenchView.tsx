@@ -68,7 +68,7 @@ export function WorkbenchView({
   const [railTab, setRailTab] = useState<"peers" | "indices" | "watchlist">("peers");
   const [railOpen, setRailOpen] = useState(true);
   const [compareSymbol, setCompareSymbol] = useState<string>("");
-  const [showData, setShowData] = useState(false);
+  const [showData] = useState(false);
   const [histLoading, setHistLoading] = useState(false);
   const [histError, setHistError] = useState<string | null>(null);
   const [retrySeq, setRetrySeq] = useState(0);
@@ -107,20 +107,8 @@ export function WorkbenchView({
   }, [stock.symbol, hist.length, ohlcHist.length, onEnsureHistory, retrySeq]);
 
   const effective: ChartMode = span === "1d" || hist.length < 2 ? "live" : "hist";
-  const shownHist = useMemo(() => {
-    if (span === "1w") return hist.slice(-5);
-    if (span === "1m") return hist.slice(-22);
-    if (span === "3m") return hist.slice(-90);
-    if (span === "6m") return hist.slice(-126);
-    return hist.slice(-250);
-  }, [hist, span]);
-  const shownOhlcHist = useMemo(() => {
-    if (span === "1w") return ohlcHist.slice(-5);
-    if (span === "1m") return ohlcHist.slice(-22);
-    if (span === "3m") return ohlcHist.slice(-90);
-    if (span === "6m") return ohlcHist.slice(-126);
-    return ohlcHist.slice(-250);
-  }, [ohlcHist, span]);
+  const shownHist = effective === "live" ? hist.slice(-5) : hist;
+  const shownOhlcHist = effective === "live" ? ohlcHist.slice(-5) : ohlcHist;
 
   const sectorPeers = useMemo(
     () =>
@@ -234,60 +222,38 @@ export function WorkbenchView({
       <div className={`wb-grid ${railOpen ? "" : "wb-grid-collapsed"}`.trim()}>
         {/* Main Left Analytical Column (8 cols) */}
         <div className="wb-main">
-          <article className="panel wb-chart-card">
-            <div className="ov-panel-head">
-              <div>
-                <div className="wb-price-line num">
-                  <strong className="wb-price">{live ? fmtCurrency(quote!.ltp) : "—"}</strong>
-                  {live && (
-                    <span className={`chg ${dirClass(d)}`}>
-                      {fmtDirCurrency(quote!.change)} ({fmtDirPct(quote!.changePct)})
-                    </span>
-                  )}
-                </div>
-                <div className="muted small num">
-                  {live
-                    ? `${quoteSourceName(quote!.source, quote!.exchange)} · ${quote!.timestampEstimated ? "Received" : "As of"} ${istClock(quote!.ts)} IST`
-                    : "Waiting for quote from backend"}
-                </div>
+          <article className="wb-chart-card wb-chart-flush">
+            <div className="wb-chart-subbar">
+              <div className="wb-chart-meta muted small num">
+                {live
+                  ? `${quoteSourceName(quote!.source, quote!.exchange)} · ${quote!.timestampEstimated ? "Received" : "As of"} ${istClock(quote!.ts)} IST`
+                  : "Waiting for quote from backend"}
               </div>
-
               <div className="ov-chart-tools">
                 <div
                   className="seg seg-small"
                   role="group"
-                  aria-label="Chart range"
-                  onKeyDown={(e) => {
-                    const order = (hist.length >= 2 ? ["1d", "1w", "1m", "3m", "6m", "1y"] : ["1d"]) as Array<"1d" | "1w" | "1m" | "3m" | "6m" | "1y">;
-                    const curIdx = order.indexOf(span);
-                    if (e.key === "ArrowRight" && order.length > 1) {
-                      e.preventDefault();
-                      setSpan(order[(curIdx + 1) % order.length]);
-                    } else if (e.key === "ArrowLeft" && order.length > 1) {
-                      e.preventDefault();
-                      setSpan(order[(curIdx - 1 + order.length) % order.length]);
-                    }
-                  }}
+                  aria-label="Data feed mode"
                 >
-                  {(["1d", "1w", "1m", "3m", "6m", "1y"] as const).map((sp) => {
-                    const disabled = sp !== "1d" && hist.length < 2;
-                    const pressed = sp === "1d" ? effective === "live" : effective === "hist" && span === sp;
-                    return (
-                      <button
-                        key={sp}
-                        type="button"
-                        className={pressed ? "seg-on" : ""}
-                        aria-pressed={pressed}
-                        disabled={disabled}
-                        title={disabled ? "Needs daily history" : undefined}
-                        onClick={() => setSpan(sp)}
-                      >
-                        {sp.toUpperCase()}
-                      </button>
-                    );
-                  })}
+                  <button
+                    type="button"
+                    className={effective === "live" ? "seg-on" : ""}
+                    aria-pressed={effective === "live"}
+                    onClick={() => setSpan("1d")}
+                  >
+                    Live
+                  </button>
+                  <button
+                    type="button"
+                    className={effective === "hist" ? "seg-on" : ""}
+                    aria-pressed={effective === "hist"}
+                    disabled={hist.length < 2}
+                    onClick={() => setSpan("3m")}
+                  >
+                    Daily
+                  </button>
                 </div>
-                <label className="select-wrap" style={{ minWidth: 130 }}>
+                <label className="select-wrap" style={{ minWidth: 120 }}>
                   <span>Compare</span>
                   <select
                     aria-label="Compare symbol"
@@ -303,14 +269,6 @@ export function WorkbenchView({
                     ))}
                   </select>
                 </label>
-                <button
-                  type="button"
-                  className="btn btn-ghost chart-data-btn"
-                  aria-expanded={showData}
-                  onClick={() => setShowData((v) => !v)}
-                >
-                  {showData ? "Hide Data" : "View Data"}
-                </button>
               </div>
             </div>
 

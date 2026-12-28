@@ -962,7 +962,10 @@ function CaveatEmptorApp() {
             onToggleColorBlind={() => setColorBlind((prev) => !prev)}
             onOpenPalette={() => setPaletteOpen(true)}
             onOpenHelp={() => setShowHelp(true)}
-            onOpenPortfolio={() => setShowPortfolio(true)}
+            onOpenPortfolio={() => {
+              setShowPortfolio(false);
+              navigateWorkspace("portfolio");
+            }}
             onOpenWatchlist={() => setWatchlistOpen(true)}
             watchCount={watchRows.length}
             holdingsCount={holdings.length}
@@ -1669,7 +1672,10 @@ function CaveatEmptorApp() {
         onSelectStock={open}
         onWorkbenchStock={openWorkbench}
         onNavigate={navigateWorkspace}
-        onOpenPortfolio={() => setShowPortfolio(true)}
+        onOpenPortfolio={() => {
+              setShowPortfolio(false);
+              navigateWorkspace("portfolio");
+            }}
         onToggleTheme={() => setTheme((prev) => (prev === "dark" ? "light" : "dark"))}
         onLookupSymbol={(sym) => {
           void doLookup(sym);

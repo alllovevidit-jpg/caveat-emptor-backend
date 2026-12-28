@@ -10,6 +10,7 @@ import { triggerHaptic } from "../lib/haptics";
 import type { ConnStatus, DataHealthResponse, FeedState, Quote, ThemeMode, WorkspaceView } from "../types/market";
 import { BrandLogo, NavIcon, type NavIconName } from "./BrandPrimitives";
 import { HeaderClockPill, SessionMiniBar } from "./MarketChronograph";
+import { AccountMenu } from "./AccountMenu";
 
 export function TerminalFeedPill({
   status,
@@ -528,6 +529,7 @@ export function TopCommandBar({
             <span>Portfolio</span>
             {holdingsCount > 0 && <span className="badge">{holdingsCount}</span>}
           </button>
+          <AccountMenu holdingsCount={holdingsCount} onOpenPortfolio={onOpenPortfolio} />
         </div>
       </div>
 

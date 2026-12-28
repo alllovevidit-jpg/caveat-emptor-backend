@@ -1,0 +1,661 @@
+/* Paper Portfolio Split-Vault Login — Private-Desk Orbital Obsidian-Gold Redesign */
+
+.pa-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10050;
+  display: grid;
+  place-items: center;
+  padding: 20px;
+  background:
+    radial-gradient(ellipse 65% 50% at 50% 0%, rgba(229, 193, 88, 0.12), transparent 65%),
+    radial-gradient(ellipse 55% 45% at 85% 95%, rgba(34, 211, 238, 0.08), transparent 60%),
+    rgba(2, 5, 11, 0.94);
+  overscroll-behavior: contain;
+  animation: pa-fade 0.22s ease both;
+}
+
+.pa-card {
+  position: relative;
+  width: min(920px, 100%);
+  max-height: min(90dvh, 650px);
+  display: grid;
+  grid-template-columns: 1.08fr 1fr;
+  overflow: hidden;
+  border-radius: 30px;
+  background: #060a13;
+  border: 1px solid rgba(229, 193, 88, 0.3);
+  box-shadow:
+    0 52px 130px rgba(0, 0, 0, 0.95),
+    0 0 0 1px rgba(255, 255, 255, 0.05),
+    inset 0 1px 0 rgba(255, 240, 195, 0.26);
+  color: #f4f8fc;
+  font-family: "Inter Variable", system-ui, -apple-system, sans-serif;
+  animation: pa-pop 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.pa-beam {
+  position: absolute;
+  top: 0;
+  left: 60px;
+  right: 60px;
+  height: 1px;
+  z-index: 4;
+  pointer-events: none;
+  background: linear-gradient(90deg, transparent, rgba(248, 224, 152, 0.96), transparent);
+}
+
+.pa-grab {
+  display: none;
+  justify-content: center;
+  padding: 10px 0 4px;
+}
+.pa-grab span {
+  width: 40px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+}
+
+.pa-close {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  z-index: 6;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 38, 0.92);
+  color: #d6e4f2;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+.pa-close:hover {
+  background: #1b2a45;
+  border-color: rgba(229, 193, 88, 0.6);
+  color: #ffffff;
+}
+.pa-close:active { transform: scale(0.93); }
+
+/* ---------- Left Orbital Vault Showcase (Desktop) ---------- */
+.pa-brand {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 38px 36px;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 18% 12%, rgba(229, 193, 88, 0.18), transparent 52%),
+    radial-gradient(circle at 86% 88%, rgba(45, 212, 191, 0.14), transparent 50%),
+    linear-gradient(160deg, #0d1628 0%, #070c17 58%, #04070e 100%);
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+/* Concentric orbital chronograph rings echoing Caveat Emptor's hero */
+.pa-brand-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 92% 82% at 30% 30%, #000 18%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 92% 82% at 30% 30%, #000 18%, transparent 100%);
+}
+.pa-brand-aura {
+  position: absolute;
+  right: -120px;
+  bottom: -120px;
+  width: 360px;
+  height: 360px;
+  border-radius: 50%;
+  pointer-events: none;
+  border: 1px dashed rgba(229, 193, 88, 0.18);
+  box-shadow:
+    inset 0 0 0 42px rgba(255, 255, 255, 0.015),
+    inset 0 0 0 43px rgba(34, 211, 238, 0.1),
+    inset 0 0 80px rgba(229, 193, 88, 0.08);
+  animation: pa-orbit 48s linear infinite;
+}
+
+.pa-brand-top,
+.pa-brand-mid,
+.pa-brand-foot {
+  position: relative;
+  z-index: 1;
+}
+
+.pa-brand-top {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pa-crest {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(145deg, rgba(229, 193, 88, 0.28), rgba(13, 21, 36, 0.96));
+  border: 1px solid rgba(229, 193, 88, 0.56);
+  box-shadow:
+    0 12px 28px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 244, 208, 0.36);
+  color: #f6da84;
+  flex: none;
+}
+.pa-brand-name {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+.pa-brand-name strong {
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: #f8fbff;
+  letter-spacing: -0.025em;
+}
+.pa-brand-name span {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e5c158;
+}
+
+.pa-hero-title {
+  margin: 0;
+  font-family: "Source Serif 4 Variable", Georgia, serif;
+  font-style: italic;
+  font-weight: 600;
+  font-size: clamp(30px, 3.2vw, 39px);
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+  color: #fcf8ee;
+}
+.pa-hero-title span {
+  display: block;
+  margin-top: 4px;
+  font-style: normal;
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  font-size: clamp(23px, 2.4vw, 29px);
+  font-weight: 700;
+  letter-spacing: -0.038em;
+  background: linear-gradient(120deg, #ffffff 8%, #f3d57b 58%, #2dd4bf 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Floating Vault Equity Preview Card */
+.pa-preview {
+  margin-top: 24px;
+  padding: 18px 18px 14px;
+  border-radius: 18px;
+  background: linear-gradient(165deg, rgba(18, 28, 46, 0.94), rgba(7, 12, 22, 0.98));
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow:
+    0 24px 52px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 244, 208, 0.16);
+}
+.pa-preview-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: #879bb2;
+}
+.pa-preview-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  color: #f5d882;
+  background: rgba(229, 193, 88, 0.14);
+  border: 1px solid rgba(229, 193, 88, 0.34);
+}
+.pa-preview-val {
+  margin: 6px 0 8px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 25px;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #ffffff;
+}
+.pa-preview-spark {
+  width: 100%;
+  height: 46px;
+  display: block;
+}
+.pa-preview-foot {
+  margin-top: 9px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  justify-content: space-between;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  color: #93a7be;
+}
+
+.pa-brand-foot {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  width: fit-content;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(38, 166, 154, 0.12);
+  border: 1px solid rgba(38, 166, 154, 0.32);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #8bf0e5;
+}
+
+/* ---------- Right Clean Auth Panel ---------- */
+.pa-panel {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 15px;
+  padding: 38px 36px 28px;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  background: linear-gradient(180deg, #090e18 0%, #060a12 100%);
+}
+.pa-head {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-right: 34px;
+}
+.pa-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #f0cf72;
+}
+.pa-title {
+  margin: 0;
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.032em;
+  color: #f8fbff;
+  line-height: 1.2;
+}
+.pa-sub {
+  margin: 2px 0 0;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: #93a7be;
+}
+
+/* Saved local vaults quick-switch */
+.pa-saved {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.pa-saved-lbl {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: #7c90a6;
+}
+.pa-saved-btn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 9px 12px;
+  border-radius: 13px;
+  border: 1px solid rgba(229, 193, 88, 0.3);
+  background: rgba(229, 193, 88, 0.08);
+  color: #f5f9ff;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+.pa-saved-btn:hover {
+  border-color: rgba(229, 193, 88, 0.62);
+  background: rgba(229, 193, 88, 0.15);
+}
+.pa-saved-id {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.pa-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  color: #09101a;
+  background: linear-gradient(135deg, #f3d9a4, #e5c158);
+  flex: none;
+}
+.pa-saved-id b {
+  display: block;
+  font-size: 12.5px;
+  color: #f5f9ff;
+}
+.pa-saved-id small {
+  font-size: 10.5px;
+  color: #93a7be;
+}
+
+/* Tactile SSO buttons (!important shields against global CSS resets) */
+.pa-providers {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.pa-providers-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.pa-btn {
+  appearance: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  width: 100%;
+  min-height: 46px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  box-sizing: border-box;
+  transition: transform 120ms ease, filter 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+.pa-btn:active { transform: scale(0.97); }
+
+.pa-btn-google {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border: 1px solid #ffffff !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.35) !important;
+}
+.pa-btn-google:hover { filter: brightness(0.94); }
+
+.pa-btn-apple {
+  background: #0f1625 !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
+}
+.pa-btn-apple:hover {
+  background: #172136 !important;
+  border-color: rgba(255, 255, 255, 0.44) !important;
+}
+
+.pa-btn-sub {
+  background: #101827 !important;
+  color: #e2ecf6 !important;
+  border: 1px solid rgba(255, 255, 255, 0.13) !important;
+  font-size: 12.5px;
+}
+.pa-btn-sub:hover {
+  background: #18253c !important;
+  border-color: rgba(229, 193, 88, 0.45) !important;
+  color: #ffffff !important;
+}
+
+.pa-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+  color: #6b7f94;
+}
+.pa-divider::before,
+.pa-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.pa-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pa-inline-form {
+  display: flex;
+  gap: 8px;
+}
+.pa-input {
+  width: 100%;
+  height: 46px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid rgba(255, 255, 255, 0.15) !important;
+  background: #04070e !important;
+  color: #f5f9ff !important;
+  font-size: 13.5px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 140ms ease, box-shadow 140ms ease;
+}
+.pa-input:focus {
+  border-color: rgba(229, 193, 88, 0.72) !important;
+  box-shadow: 0 0 0 3px rgba(229, 193, 88, 0.14) !important;
+}
+.pa-btn-gold {
+  min-height: 46px;
+  padding: 0 20px;
+  border-radius: 13px;
+  border: 1px solid rgba(243, 217, 164, 0.58) !important;
+  background: linear-gradient(135deg, #f6dfa8 0%, #e5c158 55%, #d4aa42 100%) !important;
+  color: #09101a !important;
+  font-weight: 700 !important;
+  box-shadow: 0 10px 24px rgba(229, 193, 88, 0.24) !important;
+}
+.pa-btn-gold:hover { filter: brightness(1.06); }
+.pa-inline-form .pa-btn-gold {
+  width: auto;
+  flex: none;
+}
+
+.pa-err {
+  margin: 0;
+  font-size: 11.5px;
+  color: #fca5a5;
+  animation: pa-shake 0.28s ease both;
+}
+
+.pa-trust {
+  margin: 0;
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #7c90a6;
+  text-align: center;
+}
+
+.pa-foot-links {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.pa-guest-link {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #9ab0c7;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  padding: 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.pa-guest-link:hover { color: #ffffff; }
+
+/* Account Banner Buttons */
+.pfv2-auth-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pfv2-auth-btn {
+  appearance: none;
+  border: 1px solid rgba(243, 217, 164, 0.55);
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #f3d9a4 0%, #e5c158 100%);
+  color: #09101a;
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  touch-action: manipulation;
+  transition: filter 140ms ease, transform 120ms ease;
+}
+.pfv2-auth-btn:hover { filter: brightness(1.06); }
+.pfv2-auth-btn:active { transform: scale(0.96); }
+.pfv2-auth-ghost {
+  appearance: none;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(16, 24, 38, 0.8);
+  color: #cfd9e4;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.pfv2-auth-ghost:hover {
+  border-color: rgba(255, 255, 255, 0.35);
+  color: #fff;
+}
+
+@keyframes pa-fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pa-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pa-sheet-up {
+  from { opacity: 0; transform: translateY(48px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes pa-orbit {
+  to { transform: rotate(360deg); }
+}
+@keyframes pa-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-5px); }
+  75% { transform: translateX(5px); }
+}
+
+/* ---------- Mobile Native Bottom Sheet ---------- */
+@media (max-width: 759px) {
+  .pa-backdrop {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .pa-card {
+    width: 100%;
+    max-height: 94dvh;
+    grid-template-columns: 1fr;
+    border-radius: 28px 28px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+    animation: pa-sheet-up 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .pa-beam {
+    left: 28px;
+    right: 28px;
+  }
+  .pa-grab {
+    display: flex;
+  }
+  .pa-brand {
+    padding: 8px 20px 14px;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    gap: 8px;
+  }
+  .pa-brand-mid,
+  .pa-brand-foot,
+  .pa-brand-aura {
+    display: none;
+  }
+  .pa-crest {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .pa-close {
+    top: 14px;
+    right: 14px;
+  }
+  .pa-panel {
+    padding: 18px 18px calc(22px + env(safe-area-inset-bottom, 0px));
+    gap: 12px;
+  }
+  .pa-head {
+    padding-right: 0;
+    text-align: center;
+    align-items: center;
+  }
+  .pa-title {
+    font-size: 20px;
+  }
+  .pa-sub {
+    font-size: 12px;
+    max-width: 300px;
+  }
+  .pa-btn {
+    min-height: 48px;
+  }
+  .pa-inline-form {
+    flex-direction: column;
+  }
+  .pa-inline-form .pa-btn-gold {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pa-brand-aura,
+  .pa-card,
+  .pa-backdrop {
+    animation: none !important;
+  }
+}

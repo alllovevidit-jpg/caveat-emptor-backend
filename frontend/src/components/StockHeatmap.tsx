@@ -5,6 +5,7 @@ import { avatarHue, dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, istTimestam
 import { formatEodBadge, quoteSourceName } from "../lib/freshness";
 import { SegmentedControl } from "./ui";
 import {
+  fitTile,
   heatmapStepClass,
   slugifySector,
   squarify,
@@ -108,31 +109,36 @@ function computeTileMetrics(row: Row, a?: Analytics): {
 }
 
 const DAY_LEGEND = [
-  { cls: "hm-d3", label: "≤ −3%" },
-  { cls: "hm-d2", label: "−1.5% to −3%" },
-  { cls: "hm-d1", label: "−0.5% to −1.5%" },
-  { cls: "hm-flat", label: "±0.5%" },
-  { cls: "hm-u1", label: "+0.5% to +1.5%" },
-  { cls: "hm-u2", label: "+1.5% to +3%" },
-  { cls: "hm-u3", label: "≥ +3%" },
+  { cls: "hm-d5", label: "≤ −5%" },
+  { cls: "hm-d4", label: "−3 to −5%" },
+  { cls: "hm-d3", label: "−1.8 to −3%" },
+  { cls: "hm-d2", label: "−0.9 to −1.8%" },
+  { cls: "hm-d1", label: "−0.25 to −0.9%" },
+  { cls: "hm-flat", label: "Flat" },
+  { cls: "hm-u1", label: "+0.25 to +0.9%" },
+  { cls: "hm-u2", label: "+0.9 to +1.8%" },
+  { cls: "hm-u3", label: "+1.8 to +3%" },
+  { cls: "hm-u4", label: "+3 to +5%" },
+  { cls: "hm-u5", label: "≥ +5%" },
 ];
 
 const VOL_LEGEND = [
-  { cls: "hm-d2", label: "< 0.5×" },
-  { cls: "hm-d1", label: "0.5–0.8×" },
-  { cls: "hm-flat", label: "0.8–1.3×" },
-  { cls: "hm-u1", label: "1.3–2.0×" },
-  { cls: "hm-u2", label: "2.0–3.0×" },
-  { cls: "hm-u3", label: "≥ 3.0×" },
+  { cls: "hm-v0", label: "< 0.75×" },
+  { cls: "hm-v1", label: "0.75–1.2×" },
+  { cls: "hm-v2", label: "1.2–1.75×" },
+  { cls: "hm-v3", label: "1.75–2.5×" },
+  { cls: "hm-v4", label: "2.5–4.0×" },
+  { cls: "hm-v5", label: "≥ 4.0×" },
 ];
 
 const POS52_LEGEND = [
-  { cls: "hm-d2", label: "< 15% (near 52W low)" },
-  { cls: "hm-d1", label: "15–35%" },
-  { cls: "hm-flat", label: "35–50%" },
-  { cls: "hm-u1", label: "50–65%" },
-  { cls: "hm-u2", label: "65–85%" },
-  { cls: "hm-u3", label: "≥ 85% (near 52W high)" },
+  { cls: "hm-d5", label: "< 4% (52W low)" },
+  { cls: "hm-d3", label: "10–20%" },
+  { cls: "hm-d1", label: "30–40%" },
+  { cls: "hm-flat", label: "40–48%" },
+  { cls: "hm-u1", label: "48–56%" },
+  { cls: "hm-u3", label: "68–80%" },
+  { cls: "hm-u5", label: "≥ 92% (52W high)" },
 ];
 
 export const StockHeatmap = memo(function StockHeatmap({
@@ -151,9 +157,25 @@ export const StockHeatmap = memo(function StockHeatmap({
   const [sizeMode, setSizeMode] = useState<HeatmapSizeMode>("value");
   const [colorMode, setColorMode] = useState<HeatmapColorMode>("day");
   const [tableView, setTableView] = useState(false);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showRail, setShowRail] = useState(true);
   const [stageSize, setStageSize] = useState({ width: 1120, height: 960 });
   const [layoutEpoch, setLayoutEpoch] = useState(() => Math.floor(Date.now() / 60000));
   const [tooltip, setTooltip] = useState<TooltipState | null>(null);
+
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsFullscreen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.style.overflow = prev;
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isFullscreen]);
 
   // Measure treemap container with ResizeObserver
   useEffect(() => {
@@ -240,19 +262,44 @@ export const StockHeatmap = memo(function StockHeatmap({
     return { up, down, flat, missing, total: scopedRows.length };
   }, [scopedRows]);
 
-  // Top movers (4 up, 4 down)
+  // Top movers (5 up, 5 down for the Who Moved the Market rail)
   const topMovers = useMemo(() => {
     const withPct = scopedRows.filter((r) => r.pct != null);
     const up = [...withPct]
       .filter((r) => (r.pct ?? 0) > 0)
       .sort((a, b) => (b.pct ?? 0) - (a.pct ?? 0))
-      .slice(0, 4);
+      .slice(0, 5);
     const down = [...withPct]
       .filter((r) => (r.pct ?? 0) < 0)
       .sort((a, b) => (a.pct ?? 0) - (b.pct ?? 0))
-      .slice(0, 4);
+      .slice(0, 5);
     return { up, down };
   }, [scopedRows]);
+
+  // Sorted rank ("Best to worst") entries for equal-tile grid
+  const rankedTiles = useMemo(() => {
+    if (sizeMode !== "rank") return [];
+    const list = scopedRows.map((row) => ({
+      row,
+      ...computeTileMetrics(row, analytics[row.stock.symbol]),
+    }));
+    list.sort((a, b) => {
+      const av =
+        colorMode === "vol"
+          ? (a.volRatio ?? -Infinity)
+          : colorMode === "pos52"
+            ? (a.pos52 ?? -Infinity)
+            : (a.row.pct ?? -Infinity);
+      const bv =
+        colorMode === "vol"
+          ? (b.volRatio ?? -Infinity)
+          : colorMode === "pos52"
+            ? (b.pos52 ?? -Infinity)
+            : (b.row.pct ?? -Infinity);
+      return bv - av;
+    });
+    return list;
+  }, [sizeMode, colorMode, scopedRows, analytics]);
 
   // Sector buckets with breadth stats (sorted best first)
   const sectorBuckets = useMemo<SectorBucket[]>(() => {
@@ -435,7 +482,7 @@ export const StockHeatmap = memo(function StockHeatmap({
   }, []);
 
   return (
-    <div className="hm-wrap">
+    <div className={`hm-wrap${isFullscreen ? " hm-fullscreen" : ""}`}>
       {/* Summary & controls bar */}
       <div className="hm-bar" role="region" aria-label="Heatmap controls and breadth">
         <div className="hm-controls-row">
@@ -510,6 +557,7 @@ export const StockHeatmap = memo(function StockHeatmap({
             >
               <option value="value">Traded value</option>
               <option value="equal">Equal</option>
+              <option value="rank">Best to worst</option>
               <option value="mcap" disabled title="Market-cap data is not available yet">
                 Market cap (unavailable)
               </option>
@@ -528,6 +576,24 @@ export const StockHeatmap = memo(function StockHeatmap({
               <option value="pos52">52W position</option>
             </select>
           </label>
+
+          <button
+            type="button"
+            className="hm-fs-btn"
+            onClick={() => setShowRail((v) => !v)}
+            aria-pressed={showRail}
+          >
+            {showRail ? "Hide movers" : "Show movers"}
+          </button>
+
+          <button
+            type="button"
+            className="hm-fs-btn"
+            onClick={() => setIsFullscreen((v) => !v)}
+            aria-pressed={isFullscreen}
+          >
+            {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+          </button>
         </div>
 
         <div className="hm-status-row">
@@ -537,7 +603,7 @@ export const StockHeatmap = memo(function StockHeatmap({
             <span className="hm-count-pill flat">– {counts.flat} Unchanged</span>
           </div>
           <span className="hm-note">
-            Size = {sizeMode === "value" ? "√(traded value)" : "equal"} · {asOfText}
+            Mode = {sizeMode === "value" ? "√(traded value)" : sizeMode === "rank" ? "best → worst" : "equal"} · {asOfText}
           </span>
         </div>
 
@@ -557,7 +623,8 @@ export const StockHeatmap = memo(function StockHeatmap({
         )}
       </div>
 
-      {/* Main treemap or accessible table view */}
+      {/* Main treemap, Best-to-Worst rank grid, or accessible table view + Who Moved rail */}
+      <div className={`hm-shell${!showRail ? " hm-shell-wide" : ""}`}>
       {tableView ? (
         <div className="hm-table-wrap">
           <table className="hm-breadth-table">
@@ -611,6 +678,65 @@ export const StockHeatmap = memo(function StockHeatmap({
               Showing first 120 of {scopedRows.length} stocks in table mode. Filter by sector to inspect any group in full.
             </p>
           )}
+        </div>
+      ) : sizeMode === "rank" ? (
+        <div className="hm-rank-grid" role="region" aria-label="Stocks sorted best to worst">
+          {rankedTiles.map((live) => {
+            const { row } = live;
+            const stepCls = heatmapStepClass(colorMode, {
+              pct: row.pct ?? 0,
+              hasQuote: row.pct != null,
+              volRatio: live.volRatio,
+              pos52: live.pos52,
+            });
+            const sym = tickerOf(row.stock.symbol);
+            const metricText =
+              colorMode === "vol"
+                ? live.volRatio != null
+                  ? `${live.volRatio.toFixed(1)}×`
+                  : "—"
+                : colorMode === "pos52"
+                  ? live.pos52 != null
+                    ? `${live.pos52.toFixed(0)}%`
+                    : "—"
+                  : row.pct != null
+                    ? `${dirGlyph(row.pct)} ${Math.abs(row.pct).toFixed(2)}%`
+                    : "—";
+            return (
+              <button
+                key={row.stock.symbol}
+                type="button"
+                className={`hm-rank-tile ${stepCls}${selected === row.stock.symbol ? " hm-tile-active" : ""}`}
+                onClick={() => onOpen(row.stock.symbol)}
+                aria-label={tileAriaLabel({
+                  id: row.stock.symbol,
+                  value: 1,
+                  row,
+                  sectorName: row.stock.sector || "Other",
+                  sectorSlug: slugifySector(row.stock.sector || "Other"),
+                  volRatio: live.volRatio,
+                  pos52: live.pos52,
+                  dayRangePct: live.dayRangePct,
+                })}
+              >
+                <span
+                  className="hm-tile-medallion"
+                  style={{
+                    width: 24,
+                    height: 24,
+                    fontSize: 9.5,
+                    background: `linear-gradient(145deg, hsl(${avatarHue(sym)}, 68%, 42%), hsl(${avatarHue(sym)}, 62%, 24%))`,
+                  }}
+                  aria-hidden="true"
+                >
+                  {sym.slice(0, 2)}
+                </span>
+                <b>{sym}</b>
+                <span>{metricText}</span>
+                {row.price != null && <small>{fmtCurrency(row.price)}</small>}
+              </button>
+            );
+          })}
         </div>
       ) : (
         <div
@@ -670,14 +796,7 @@ export const StockHeatmap = memo(function StockHeatmap({
                     pos52: live.pos52,
                   });
                   const sym = tickerOf(row.stock.symbol);
-                  const canFitFullTicker =
-                    t.h >= 18 && (t.w >= 54 || (sym.length <= 6 && t.w >= 44) || (sym.length <= 4 && t.w >= 32));
-                  const showMiniLogo = !canFitFullTicker && t.w >= 16 && t.h >= 11;
-                  const miniLabel = t.w >= 24 && t.h >= 14 ? sym.slice(0, 2) : sym.slice(0, 1);
-                  const showMetric = t.w >= 48 && t.h >= 32;
-                  const showPrice = t.w >= 78 && t.h >= 56;
-                  const showCompanyName = t.w >= 116 && t.h >= 82;
-                  const tileFontPx = t.w < 46 ? 9 : t.w < 68 ? 10.5 : 12;
+                  const lod = fitTile(t.w, t.h, sym);
                   const metricText =
                     colorMode === "vol"
                       ? live.volRatio != null
@@ -725,22 +844,44 @@ export const StockHeatmap = memo(function StockHeatmap({
                       }
                       onBlur={() => setTooltip((prev) => (prev?.entry.id === live.id ? null : prev))}
                     >
-                      {canFitFullTicker && (
-                        <span className="hm-tile-sym" style={{ fontSize: tileFontPx }}>
+                      {lod.markSize > 0 && (
+                        <span
+                          className="hm-tile-medallion"
+                          style={{
+                            width: lod.markSize,
+                            height: lod.markSize,
+                            fontSize: lod.markFont,
+                            marginBottom: lod.showTicker ? lod.markGap : 0,
+                            borderWidth: lod.markSize >= 20 ? 1.5 : 1,
+                            background: `linear-gradient(145deg, hsl(${avatarHue(sym)}, 68%, 42%), hsl(${avatarHue(sym)}, 62%, 24%))`,
+                          }}
+                          aria-hidden="true"
+                        >
+                          {lod.markSize >= 16 ? sym.slice(0, 2) : sym.slice(0, 1)}
+                        </span>
+                      )}
+                      {lod.showTicker && (
+                        <span className="hm-tile-sym" style={{ fontSize: lod.symPx }}>
                           {sym}
                         </span>
                       )}
-                      {showMiniLogo && (
+                      {lod.showMini && (
                         <span className="hm-tile-mini" aria-hidden="true">
-                          {miniLabel}
+                          {lod.miniLabel}
                         </span>
                       )}
-                      {showCompanyName && (
+                      {lod.showCompany && (
                         <span className="hm-tile-co">{row.stock.name}</span>
                       )}
-                      {showMetric && <span className="hm-tile-pct">{metricText}</span>}
-                      {showPrice && row.price != null && (
-                        <span className="hm-tile-px">{fmtCurrency(row.price)}</span>
+                      {lod.showMetric && (
+                        <span className="hm-tile-pct" style={{ fontSize: lod.metricPx }}>
+                          {metricText}
+                        </span>
+                      )}
+                      {lod.showPrice && row.price != null && (
+                        <span className="hm-tile-px" style={{ fontSize: lod.pricePx }}>
+                          {fmtCurrency(row.price)}
+                        </span>
                       )}
                     </button>
                   );
@@ -812,6 +953,92 @@ export const StockHeatmap = memo(function StockHeatmap({
           )}
         </div>
       )}
+
+      {showRail && (
+        <aside className="hm-rail" aria-label="Top market movers">
+          <div className="hm-rail-head">
+            <div>
+              <h3>Market Movers</h3>
+              <p className="hm-rail-sub">Strongest &amp; weakest in current view</p>
+            </div>
+          </div>
+          <div className="hm-rail-groups">
+            <div className="hm-rail-group">
+              <h4>Pushed it up</h4>
+              <div className="hm-rail-list">
+                {topMovers.up.length === 0 ? (
+                  <p className="hm-note">No gainers in view.</p>
+                ) : (
+                  topMovers.up.map((r) => (
+                    <button
+                      key={r.stock.symbol}
+                      type="button"
+                      className="hm-rail-row"
+                      onClick={() => onOpen(r.stock.symbol)}
+                    >
+                      <span className="hm-rail-id">
+                        <span
+                          className="hm-rail-logo"
+                          style={{
+                            background: `linear-gradient(145deg, hsl(${avatarHue(tickerOf(r.stock.symbol))}, 68%, 42%), hsl(${avatarHue(tickerOf(r.stock.symbol))}, 62%, 24%))`,
+                          }}
+                          aria-hidden="true"
+                        >
+                          {tickerOf(r.stock.symbol).slice(0, 2)}
+                        </span>
+                        <span className="hm-rail-sym">
+                          <b>{tickerOf(r.stock.symbol)}</b>
+                          <small>{r.stock.sector}</small>
+                        </span>
+                      </span>
+                      <span className={`hm-rail-pct ${dirClass(dirOf(r.pct))}`}>
+                        {fmtDirPct(r.pct)}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+            <div className="hm-rail-group">
+              <h4>Pulled it down</h4>
+              <div className="hm-rail-list">
+                {topMovers.down.length === 0 ? (
+                  <p className="hm-note">No losers in view.</p>
+                ) : (
+                  topMovers.down.map((r) => (
+                    <button
+                      key={r.stock.symbol}
+                      type="button"
+                      className="hm-rail-row"
+                      onClick={() => onOpen(r.stock.symbol)}
+                    >
+                      <span className="hm-rail-id">
+                        <span
+                          className="hm-rail-logo"
+                          style={{
+                            background: `linear-gradient(145deg, hsl(${avatarHue(tickerOf(r.stock.symbol))}, 68%, 42%), hsl(${avatarHue(tickerOf(r.stock.symbol))}, 62%, 24%))`,
+                          }}
+                          aria-hidden="true"
+                        >
+                          {tickerOf(r.stock.symbol).slice(0, 2)}
+                        </span>
+                        <span className="hm-rail-sym">
+                          <b>{tickerOf(r.stock.symbol)}</b>
+                          <small>{r.stock.sector}</small>
+                        </span>
+                      </span>
+                      <span className={`hm-rail-pct ${dirClass(dirOf(r.pct))}`}>
+                        {fmtDirPct(r.pct)}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </aside>
+      )}
+      </div>
 
       {/* Top Movers (4 up, 4 down) */}
       <section className="hm-section" aria-label="Top movers">

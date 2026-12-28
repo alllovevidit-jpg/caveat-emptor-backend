@@ -106,8 +106,76 @@ export function squarify<T extends TreemapInput>(
 }
 
 export type HeatmapColorMode = "day" | "vol" | "pos52";
-export type HeatmapSizeMode = "equal" | "value";
+export type HeatmapSizeMode = "equal" | "value" | "rank";
 
+export interface TileLod {
+  markSize: number;
+  markGap: number;
+  markFont: number;
+  showTicker: boolean;
+  showMini: boolean;
+  miniLabel: string;
+  showMetric: boolean;
+  showPrice: boolean;
+  showCompany: boolean;
+  symPx: number;
+  metricPx: number;
+  pricePx: number;
+}
+
+/**
+ * Dynamic per-tile level-of-detail calculator inspired by Alphave's fitTile().
+ * Scales circular brand medallions down cleanly so nearly ALL visible tiles carry a logo.
+ */
+export function fitTile(w: number, h: number, sym: string): TileLod {
+  const len = sym.length;
+  const minDim = Math.min(w, h);
+  const showTicker = h >= 18 && (w >= 48 || (len <= 6 && w >= 38) || (len <= 4 && w >= 28));
+  const showMetric = w >= 42 && h >= 32;
+  const showPrice = w >= 78 && h >= 62;
+  const showCompany = w >= 122 && h >= 92;
+
+  // Aggressive medallion scaling (Alphave style): show a logo on almost every tile!
+  let markSize = 0;
+  if (showTicker && h >= 50 && w >= 44) {
+    markSize = Math.min(36, Math.max(18, Math.round(minDim * 0.30)));
+  } else if (showTicker && h >= 34 && w >= 34) {
+    markSize = Math.min(18, Math.max(13, Math.round(h * 0.32)));
+  } else if (w >= 20 && h >= 18 && !showTicker) {
+    // Small tiles get a crisp centered logo medallion instead of blank color!
+    markSize = Math.min(22, Math.max(12, Math.round(minDim * 0.68)));
+  }
+
+  const showMini = !showTicker && markSize === 0 && w >= 14 && h >= 11;
+  const miniLabel = w >= 22 && h >= 13 ? sym.slice(0, 2) : sym.slice(0, 1);
+  const markGap = markSize >= 24 ? 3 : 2;
+  const markFont = Math.max(6.5, Math.round(markSize * 0.42));
+
+  const symPx = minDim >= 110 ? 15 : minDim >= 76 ? 13 : w < 44 ? 8.5 : w < 64 ? 10 : 11.5;
+  const metricPx = minDim >= 110 ? 12.5 : minDim >= 76 ? 11 : 10;
+  const pricePx = minDim >= 110 ? 11 : 10;
+
+  return {
+    markSize,
+    markGap,
+    markFont,
+    showTicker,
+    showMini,
+    miniLabel,
+    showMetric,
+    showPrice,
+    showCompany,
+    symPx,
+    metricPx,
+    pricePx,
+  };
+}
+
+/**
+ * 11-step diverging ramp for day % (hm-d5..hm-d1, hm-flat, hm-u1..hm-u5),
+ * 6-step sequential blue ramp for volume ratio (hm-v0..hm-v5),
+ * and 11-step ramp for 52W range position.
+ */
 export function heatmapStepClass(
   mode: HeatmapColorMode,
   opts: { pct: number; hasQuote: boolean; volRatio?: number | null; pos52?: number | null },
@@ -115,33 +183,42 @@ export function heatmapStepClass(
   if (!opts.hasQuote) return "hm-none";
   if (mode === "day") {
     const p = opts.pct;
-    if (Math.abs(p) < 0.005) return "hm-flat";
-    if (p <= -3) return "hm-d3";
-    if (p <= -1.5) return "hm-d2";
-    if (p <= -0.5) return "hm-d1";
-    if (p < 0.5) return "hm-flat";
-    if (p < 1.5) return "hm-u1";
-    if (p < 3) return "hm-u2";
-    return "hm-u3";
+    if (Math.abs(p) < 0.05) return "hm-flat";
+    if (p <= -5) return "hm-d5";
+    if (p <= -3) return "hm-d4";
+    if (p <= -1.8) return "hm-d3";
+    if (p <= -0.9) return "hm-d2";
+    if (p <= -0.25) return "hm-d1";
+    if (p < 0.25) return "hm-flat";
+    if (p < 0.9) return "hm-u1";
+    if (p < 1.8) return "hm-u2";
+    if (p < 3) return "hm-u3";
+    if (p < 5) return "hm-u4";
+    return "hm-u5";
   }
   if (mode === "vol") {
     const r = opts.volRatio;
     if (r == null || !Number.isFinite(r) || r <= 0) return "hm-none";
-    if (r >= 3) return "hm-u3";
-    if (r >= 2) return "hm-u2";
-    if (r >= 1.3) return "hm-u1";
-    if (r >= 0.8) return "hm-flat";
-    if (r >= 0.5) return "hm-d1";
-    return "hm-d2";
+    if (r >= 4.0) return "hm-v5";
+    if (r >= 2.5) return "hm-v4";
+    if (r >= 1.75) return "hm-v3";
+    if (r >= 1.2) return "hm-v2";
+    if (r >= 0.75) return "hm-v1";
+    return "hm-v0";
   }
   const pos = opts.pos52;
   if (pos == null || !Number.isFinite(pos)) return "hm-none";
-  if (pos >= 85) return "hm-u3";
-  if (pos >= 65) return "hm-u2";
-  if (pos >= 50) return "hm-u1";
-  if (pos >= 35) return "hm-flat";
-  if (pos >= 15) return "hm-d1";
-  return "hm-d2";
+  if (pos >= 92) return "hm-u5";
+  if (pos >= 80) return "hm-u4";
+  if (pos >= 68) return "hm-u3";
+  if (pos >= 56) return "hm-u2";
+  if (pos >= 48) return "hm-u1";
+  if (pos >= 40) return "hm-flat";
+  if (pos >= 30) return "hm-d1";
+  if (pos >= 20) return "hm-d2";
+  if (pos >= 10) return "hm-d3";
+  if (pos >= 4) return "hm-d4";
+  return "hm-d5";
 }
 
 export function slugifySector(name: string): string {

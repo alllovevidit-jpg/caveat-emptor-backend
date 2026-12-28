@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDialogFocus } from "../hooks/useMotion";
+import { PortfolioAuthBanner, PortfolioHealthXRay } from "./PortfolioXRay";
 import {
   dirClass,
   dirOf,
@@ -803,6 +804,8 @@ export function PortfolioModal({
           </div>
         </div>
 
+        <PortfolioAuthBanner />
+
         {/* Sliding 4-Tab Bar */}
         <div className="pfp-tabs" role="tablist" aria-label="Paper portfolio sections">
           <span
@@ -1501,6 +1504,16 @@ export function PortfolioModal({
                 </div>
               </div>
             </div>
+
+            <PortfolioHealthXRay
+              holdings={summary.rows.map((r) => ({
+                symbol: r.holding.symbol,
+                sector: stocks.find((s) => s.symbol === r.holding.symbol)?.sector || "Other",
+                marketValue: r.holding.qty * r.ltp,
+              }))}
+              totalEquity={summary.value}
+              beta={beta}
+            />
           </>
         )}
 

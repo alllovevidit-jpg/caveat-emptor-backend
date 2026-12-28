@@ -543,3 +543,274 @@
     -webkit-overflow-scrolling: touch;
   }
 }
+
+
+/* ============================================================================
+   Mobile Button, Dropdown, Tab & Chip Design System Polish (<= 640px)
+   Strictly scoped to mobile — desktop layout stays untouched.
+   ============================================================================ */
+@media (max-width: 640px) {
+  /* 1. Unified compact obsidian-matte dropdown boxes (.select-wrap) across ALL pages */
+  .select-wrap {
+    display: inline-flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    border-radius: 10px !important;
+    background: linear-gradient(180deg, rgba(16, 24, 38, 0.94) 0%, rgba(10, 16, 28, 0.96) 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.11) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+    box-sizing: border-box !important;
+    min-width: 0 !important;
+    max-width: 100% !important;
+  }
+  .select-wrap span {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace !important;
+    font-size: 9.5px !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.05em !important;
+    text-transform: uppercase !important;
+    color: #7c90a6 !important;
+    white-space: nowrap !important;
+    flex: none !important;
+  }
+  .select-wrap select {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 32px !important;
+    padding: 0 18px 0 0 !important;
+    border: 0 !important;
+    background-color: transparent !important;
+    font-size: 12.5px !important;
+    font-weight: 600 !important;
+    color: #eef4fa !important;
+    text-align: left !important;
+    text-overflow: ellipsis !important;
+  }
+
+  /* 2. Sleek single-line scrollable tabs (All · Watchlist · Uptrend · Downtrend) */
+  .tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 2px 16px 4px 0 !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+  .tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+  .tabs button {
+    flex: 0 0 auto !important;
+    white-space: nowrap !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 12px !important;
+    border-radius: 9px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    color: #9cb0c5 !important;
+    background: rgba(14, 22, 36, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+    scroll-snap-align: start;
+  }
+  .tabs button.tab-on {
+    color: #09101a !important;
+    background: linear-gradient(135deg, #f3d9a4 0%, #e5c158 100%) !important;
+    border-color: rgba(243, 217, 164, 0.6) !important;
+    box-shadow: 0 4px 12px rgba(229, 193, 88, 0.2) !important;
+  }
+
+  /* 3. Clean paired Controls row (Sort + View Segmented Control) */
+  .controls-right {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .controls-right .select-wrap {
+    width: 100% !important;
+  }
+  .controls-right .seg {
+    display: grid !important;
+    grid-template-columns: repeat(3, 1fr) !important;
+    width: 100% !important;
+    padding: 3px !important;
+    border-radius: 10px !important;
+    background: #060b14 !important;
+    border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  }
+  .controls-right .seg button {
+    height: 32px !important;
+    min-height: 32px !important;
+    border-radius: 7px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    white-space: nowrap !important;
+  }
+
+  /* 4. Screener Technical Filters — clean 2-col RSI/Trend + compact full-width Export CSV */
+  .screener-filters {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    width: 100% !important;
+  }
+  .screener-filters .select-wrap {
+    width: 100% !important;
+  }
+  .screener-filters > .btn {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    border-radius: 10px !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    justify-content: center !important;
+    background: rgba(16, 24, 38, 0.9) !important;
+    border: 1px solid rgba(229, 193, 88, 0.28) !important;
+    color: #f3d9a4 !important;
+  }
+  .screener-filters .filter-chips {
+    grid-column: 1 / -1 !important;
+  }
+
+  /* 5. Fix tall oval "egg" sector chips -> crisp single-line horizontal pills */
+  .chips {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 4px 18px 4px 0 !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+  .chips::-webkit-scrollbar {
+    display: none !important;
+  }
+  .chips .chip,
+  .chips .reset-pill {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 13px !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    color: #b7c8da !important;
+    background: rgba(15, 23, 36, 0.9) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    scroll-snap-align: start;
+  }
+  .chips .chip.chip-on {
+    color: #061018 !important;
+    background: #22d3ee !important;
+    border-color: #22d3ee !important;
+    box-shadow: 0 4px 12px rgba(34, 211, 238, 0.25) !important;
+  }
+
+  /* 6. Top Movers / Markets filter bar consistency */
+  .tm-filters,
+  .tm-controls {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 7px !important;
+    width: 100% !important;
+  }
+  .tm-filters .select-wrap,
+  .tm-controls .select-wrap {
+    width: 100% !important;
+  }
+  .tm-filters .tm-search,
+  .tm-controls .tm-search {
+    grid-column: 1 / -1 !important;
+    width: 100% !important;
+  }
+}
+
+@media (max-width: 640px) {
+  /* 7. ScreenerBoards tabs & action buttons (All Stocks · Momentum · Volume · RS · Rotation) */
+  .sc-board-bar {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .sc-board-tabs {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+    gap: 6px !important;
+    width: 100% !important;
+    padding: 2px 18px 4px 0 !important;
+    -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+    mask-image: linear-gradient(90deg, #000 88%, transparent 100%);
+  }
+  .sc-board-tabs::-webkit-scrollbar {
+    display: none !important;
+  }
+  .sc-board-tabs > button {
+    flex: 0 0 auto !important;
+    width: auto !important;
+    height: 34px !important;
+    min-height: 34px !important;
+    padding: 0 13px !important;
+    border-radius: 999px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+    font-size: 12px !important;
+    font-weight: 600 !important;
+    line-height: 1 !important;
+    scroll-snap-align: start;
+  }
+  .sc-board-actions {
+    display: flex !important;
+    flex-wrap: nowrap !important;
+    overflow-x: auto !important;
+    scrollbar-width: none !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+  .sc-board-actions::-webkit-scrollbar {
+    display: none !important;
+  }
+  .sc-board-actions .btn {
+    flex: 0 0 auto !important;
+    height: 32px !important;
+    min-height: 32px !important;
+    padding: 0 11px !important;
+    border-radius: 8px !important;
+    font-size: 11.5px !important;
+    white-space: nowrap !important;
+  }
+}

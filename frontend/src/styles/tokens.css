@@ -238,36 +238,78 @@
 }
 
 :root {
-  /* Institutional dark-mode 7-step heatmap ramp (crimson -> slate -> emerald) */
-  --hm-d3-bg: #881326;
-  --hm-d3-fg: #fff1f2;
-  --hm-d2-bg: #6b1523;
-  --hm-d2-fg: #ffe4e6;
-  --hm-d1-bg: #3b1720;
-  --hm-d1-fg: #fda4af;
-  --hm-flat-bg: #1e293b;
-  --hm-flat-fg: #cbd5e1;
-  --hm-u1-bg: #12332a;
-  --hm-u1-fg: #6ee7b7;
-  --hm-u2-bg: #14533c;
-  --hm-u2-fg: #d1fae5;
-  --hm-u3-bg: #0f7650;
-  --hm-u3-fg: #ecfdf5;
+  /* Vivid Alphave-inspired 11-step diverging ramp (crimson -> slate -> emerald) */
+  --hm-d5-bg: #6b0f13;
+  --hm-d5-fg: #ffffff;
+  --hm-d4-bg: #9f1419;
+  --hm-d4-fg: #ffffff;
+  --hm-d3-bg: #c62428;
+  --hm-d3-fg: #ffffff;
+  --hm-d2-bg: #8a2429;
+  --hm-d2-fg: #ffe9ea;
+  --hm-d1-bg: #4d2025;
+  --hm-d1-fg: #ffc6c9;
+  --hm-flat-bg: #1f2a3a;
+  --hm-flat-fg: #e2e8f0;
+  --hm-u1-bg: #144a32;
+  --hm-u1-fg: #bbf7d0;
+  --hm-u2-bg: #166e43;
+  --hm-u2-fg: #ecfdf5;
+  --hm-u3-bg: #19934e;
+  --hm-u3-fg: #ffffff;
+  --hm-u4-bg: #0f783b;
+  --hm-u4-fg: #ffffff;
+  --hm-u5-bg: #094d24;
+  --hm-u5-fg: #ffffff;
+
+  /* 6-step sequential sapphire volume ramp */
+  --hm-v0-bg: #1b2433;
+  --hm-v0-fg: #9fb0c7;
+  --hm-v1-bg: #163656;
+  --hm-v1-fg: #c9e3fb;
+  --hm-v2-bg: #154e80;
+  --hm-v2-fg: #e0f1ff;
+  --hm-v3-bg: #1469ad;
+  --hm-v3-fg: #f0f8ff;
+  --hm-v4-bg: #1a83d4;
+  --hm-v4-fg: #ffffff;
+  --hm-v5-bg: #3aa0f2;
+  --hm-v5-fg: #051324;
 }
 
 :root[data-cb="true"] {
-  --hm-d3-bg: #431407;
+  --hm-d5-bg: #341005;
+  --hm-d5-fg: #ffedd5;
+  --hm-d4-bg: #4f1808;
+  --hm-d4-fg: #eef4fa;
+  --hm-d3-bg: #6c230d;
   --hm-d3-fg: #eef4fa;
-  --hm-d2-bg: #6c230d;
+  --hm-d2-bg: #9a3412;
   --hm-d2-fg: #eef4fa;
-  --hm-d1-bg: #9a3412;
-  --hm-d1-fg: #eef4fa;
+  --hm-d1-bg: #c2410c;
+  --hm-d1-fg: #fff7ed;
   --hm-flat-bg: #475569;
   --hm-flat-fg: #eef4fa;
-  --hm-u1-bg: #0369a1;
-  --hm-u1-fg: #eef4fa;
-  --hm-u2-bg: #38bdf8;
-  --hm-u2-fg: #070b12;
-  --hm-u3-bg: #7dd3fc;
-  --hm-u3-fg: #070b12;
+  --hm-u1-bg: #0c4a6e;
+  --hm-u1-fg: #e0f2fe;
+  --hm-u2-bg: #0369a1;
+  --hm-u2-fg: #eef4fa;
+  --hm-u3-bg: #0284c7;
+  --hm-u3-fg: #f0f9ff;
+  --hm-u4-bg: #38bdf8;
+  --hm-u4-fg: #070b12;
+  --hm-u5-bg: #7dd3fc;
+  --hm-u5-fg: #070b12;
+  --hm-v0-bg: #1e293b;
+  --hm-v0-fg: #cbd5e1;
+  --hm-v1-bg: #0c4a6e;
+  --hm-v1-fg: #e0f2fe;
+  --hm-v2-bg: #0369a1;
+  --hm-v2-fg: #f0f9ff;
+  --hm-v3-bg: #0284c7;
+  --hm-v3-fg: #ffffff;
+  --hm-v4-bg: #38bdf8;
+  --hm-v4-fg: #070b12;
+  --hm-v5-bg: #bae6fd;
+  --hm-v5-fg: #070b12;
 }

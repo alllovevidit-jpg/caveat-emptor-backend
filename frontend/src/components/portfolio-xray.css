@@ -1,0 +1,360 @@
+/* Paper Portfolio v2 — Obsidian-Gold Indian Cost Receipt, X-Ray & Auth Gate */
+
+.pfv2-receipt {
+  margin-top: 12px;
+  padding: 13px 14px;
+  border-radius: 14px;
+  background: linear-gradient(175deg, #0c1423 0%, #070c15 100%);
+  border: 1px solid rgba(229, 193, 88, 0.22);
+  box-shadow: inset 0 1px 0 rgba(255, 240, 195, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.pfv2-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.pfv2-kicker {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #f0cf72;
+}
+.pfv2-toggle {
+  display: inline-flex;
+  padding: 2px;
+  border-radius: 8px;
+  background: #050911;
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+.pfv2-toggle button {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: #8ea2b8;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+.pfv2-toggle button.is-on {
+  background: #1a2840;
+  color: #f5d882;
+}
+
+.pfv2-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 14px;
+  font-size: 11.5px;
+}
+.pfv2-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  color: #93a7be;
+}
+.pfv2-line b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 11px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #e6eef7;
+}
+.pfv2-total {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 12px;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.11);
+  font-size: 12px;
+}
+.pfv2-total strong {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #f5d882;
+}
+.pfv2-note {
+  margin: 0;
+  font-size: 10px;
+  color: #70849b;
+}
+
+/* X-Ray Health Panel */
+.pfv2-xray {
+  margin-top: 14px;
+  padding: 14px;
+  border-radius: 14px;
+  background: linear-gradient(175deg, #0d1524 0%, #070c15 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.pfv2-xray-title {
+  margin: 0;
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+  color: #f4f8fc;
+}
+.pfv2-flags {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pfv2-flag {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(16, 25, 42, 0.72);
+  color: #d6e2ef;
+}
+.pfv2-flag.is-warn {
+  border-color: rgba(245, 158, 11, 0.34);
+  background: rgba(245, 158, 11, 0.08);
+  color: #fde68a;
+}
+.pfv2-flag.is-ok {
+  border-color: rgba(38, 166, 154, 0.32);
+  background: rgba(38, 166, 154, 0.08);
+  color: #99f6e4;
+}
+.pfv2-flag-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex: none;
+  margin-top: 5px;
+  background: currentColor;
+}
+
+/* STCG / LTCG holding meter */
+.pfv2-tax-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.pfv2-tax-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: rgba(10, 16, 28, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.pfv2-tax-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.pfv2-tax-top b {
+  font-family: "Sora", "Inter Variable", system-ui, sans-serif;
+  color: #f4f8fc;
+}
+.pfv2-tax-badge {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(245, 158, 11, 0.14);
+  color: #fcd34d;
+}
+.pfv2-tax-badge.is-ltcg {
+  background: rgba(38, 166, 154, 0.16);
+  color: #5eead4;
+}
+.pfv2-tax-bar {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+.pfv2-tax-bar span {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #e5c158, #26a69a);
+}
+
+/* Optional Paper-Portfolio-only Login Banner */
+.pfv2-auth-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: linear-gradient(120deg, rgba(229, 193, 88, 0.1), rgba(11, 18, 30, 0.92) 60%);
+  border: 1px solid rgba(229, 193, 88, 0.28);
+  font-size: 11.5px;
+  color: #d6e2ef;
+}
+.pfv2-auth-banner strong {
+  color: #f5d882;
+}
+.pfv2-auth-pill {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+  color: #09101a;
+  background: linear-gradient(135deg, #f3d9a4, #e5c158);
+  white-space: nowrap;
+}
+
+@media (max-width: 600px) {
+  .pfv2-grid {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+  .pfv2-receipt,
+  .pfv2-xray {
+    padding: 11px 12px;
+  }
+}
+
+/* ============================================================================
+   Mobile Paper Portfolio Full-Page Polish (<= 640px)
+   Crisp hierarchy, zero clipping, all 4 tabs visible, generous dock clearance.
+   ============================================================================ */
+@media (max-width: 640px) {
+  #portfolio {
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+  .pfp-shell,
+  .pfp-inline,
+  .pfp-card {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box !important;
+    padding: 16px 12px !important;
+    border-radius: 18px !important;
+    gap: 12px !important;
+  }
+  .pfp-head {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+  }
+  .pfp-title {
+    font-size: 22px !important;
+    line-height: 1.15 !important;
+  }
+  .pfp-sub {
+    font-size: 12px !important;
+    line-height: 1.48 !important;
+  }
+  .pfp-head-actions {
+    display: flex !important;
+    gap: 8px !important;
+    width: 100% !important;
+  }
+  .pfp-head-actions > * {
+    flex: 1 1 auto !important;
+    min-height: 36px !important;
+    font-size: 11.5px !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+  }
+  .pfp-kpis {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+  .pfp-kpi {
+    padding: 11px 11px !important;
+    border-radius: 12px !important;
+    min-width: 0 !important;
+  }
+  .pfp-kpi-label {
+    font-size: 9.5px !important;
+    letter-spacing: 0.06em !important;
+  }
+  .pfp-kpi-val {
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .pfp-kpi-sub {
+    font-size: 10.5px !important;
+  }
+  .pfp-deploy {
+    font-size: 11px !important;
+  }
+  .pfv2-auth-banner {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+    padding: 11px 12px !important;
+    font-size: 11.5px !important;
+    line-height: 1.45 !important;
+  }
+  .pfv2-auth-actions {
+    width: 100% !important;
+  }
+  .pfv2-auth-btn {
+    width: 100% !important;
+    min-height: 38px !important;
+    font-size: 12px !important;
+  }
+  .pfp-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    width: 100% !important;
+    padding: 3px !important;
+    gap: 2px !important;
+  }
+  .pfp-tabs-thumb {
+    width: calc((100% - 6px) / 4) !important;
+  }
+  .pfp-tab {
+    min-height: 36px !important;
+    padding: 6px 4px !important;
+    font-size: 11px !important;
+    white-space: nowrap !important;
+    gap: 3px !important;
+  }
+  .pfp-tab-count {
+    display: none !important;
+  }
+  .pfp-empty {
+    padding: 24px 14px !important;
+  }
+  .pfp-empty-acts {
+    flex-direction: column !important;
+    width: 100% !important;
+    gap: 8px !important;
+  }
+  .pfp-empty-acts > * {
+    width: 100% !important;
+    min-height: 42px !important;
+    justify-content: center !important;
+  }
+}
