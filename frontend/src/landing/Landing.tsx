@@ -313,10 +313,22 @@ function Landing() {
         start();
         intro.play();
       } else {
+        let finished = false;
+        const finishLoad = () => {
+          if (finished) return;
+          finished = true;
+          gsap.set(all(".ld-load"), { yPercent: -100, display: "none" });
+          try { sessionStorage.setItem("sd.welcome.seen", "1"); } catch { /* storage blocked */ }
+          start();
+        };
+        const safetyTimer = window.setTimeout(() => {
+          finishLoad();
+          intro.play();
+        }, 900);
         gsap.timeline({
           onComplete: () => {
-            try { sessionStorage.setItem("sd.welcome.seen", "1"); } catch { /* storage blocked */ }
-            start();
+            window.clearTimeout(safetyTimer);
+            finishLoad();
           },
         })
           .to(counter, {
