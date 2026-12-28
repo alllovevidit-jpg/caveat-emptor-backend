@@ -1,160 +1,160 @@
 {
   "available": true,
   "stale": false,
-  "asOf": "24-Dec-2026",
-  "updatedAt": "2026-12-25T19:47:21.552986+00:00",
+  "asOf": "28-Dec-2026",
+  "updatedAt": "2026-12-28T23:24:00.722368+00:00",
   "source": "NSE India",
   "fiiDii": [
     {
       "category": "DII",
-      "date": "24-Dec-2026",
-      "buyValue": 14492.91,
-      "sellValue": 12281.71,
-      "netValue": 2211.2
+      "date": "28-Dec-2026",
+      "buyValue": 10670.94,
+      "sellValue": 11112.79,
+      "netValue": -441.85
     },
     {
       "category": "FII/FPI",
-      "date": "24-Dec-2026",
-      "buyValue": 7177.25,
-      "sellValue": 9032.4,
-      "netValue": -1855.15
+      "date": "28-Dec-2026",
+      "buyValue": 7639.89,
+      "sellValue": 6341.95,
+      "netValue": 1297.94
     }
   ],
   "largeDeals": [
     {
       "type": "BULK",
-      "symbol": "AFIL",
-      "client": "STELLANT SECURITIES (INDIA) LIMITED",
+      "symbol": "ACETEC",
+      "client": "ARIHANT CAPITAL MARKETS LIMITED",
       "side": "BUY",
-      "qty": 3487671.0,
-      "price": 7.34,
-      "date": "24-Dec-2026"
+      "qty": 4800.0,
+      "price": 85.66,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "AIRPRO",
-      "client": "KAMLADEVI N GANNA",
+      "symbol": "ACEVECTOR",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 123600.0,
-      "price": 57.86,
-      "date": "24-Dec-2026"
+      "qty": 7618992.0,
+      "price": 17.15,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "GOLDMINE STOCKS PRIVATE LIMITED",
+      "symbol": "APOLLOPIPE",
+      "client": "ALGOCORE TRADING LLP",
       "side": "BUY",
-      "qty": 79879.0,
-      "price": 888.86,
-      "date": "24-Dec-2026"
+      "qty": 463612.0,
+      "price": 431.09,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "DIPAN MEHTA COMMODITIES PRIVATE LIMITED",
+      "symbol": "APOLLOPIPE",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 128682.0,
-      "price": 886.98,
-      "date": "24-Dec-2026"
+      "qty": 1011462.0,
+      "price": 433.04,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "ELIXIR WEALTH MANAGEMENT PRIVATE LIMITED",
+      "symbol": "APOLLOPIPE",
+      "client": "JUNOMONETA FINSOL PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 82453.0,
-      "price": 916.43,
-      "date": "24-Dec-2026"
+      "qty": 450959.0,
+      "price": 431.56,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "SIXTH SENSE SECURITIES PRIVATE LIMITED",
+      "symbol": "APOLLOPIPE",
+      "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 203000.0,
-      "price": 853.7,
-      "date": "24-Dec-2026"
+      "qty": 683580.0,
+      "price": 432.74,
+      "date": "28-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APOLLOPIPE",
+      "client": "IMC INDIA SECURITIES PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 235989.0,
+      "price": 424.52,
+      "date": "28-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "APOLLOPIPE",
+      "client": "QE SECURITIES LLP",
+      "side": "BUY",
+      "qty": 297375.0,
+      "price": 424.88,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
       "symbol": "APPLCONTNR",
       "client": "MICROCURVES TRADING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 249070.0,
-      "price": 929.14,
-      "date": "24-Dec-2026"
+      "qty": 165679.0,
+      "price": 945.39,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
       "symbol": "APPLCONTNR",
-      "client": "RAMESHCHANDRA VINAYCHAND SHAH",
+      "client": "ALPHAGREP SECURITIES PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 117000.0,
-      "price": 850.15,
-      "date": "24-Dec-2026"
+      "qty": 75514.0,
+      "price": 963.33,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
       "symbol": "APPLCONTNR",
-      "client": "ARHAM SHARE PRIVATE LIMITED",
+      "client": "ALGOCORE TRADING LLP",
       "side": "BUY",
-      "qty": 90754.0,
-      "price": 891.34,
-      "date": "24-Dec-2026"
+      "qty": 91617.0,
+      "price": 957.4,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
       "symbol": "APPLCONTNR",
-      "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
+      "client": "J4S FINANCIAL SOLUTIONS LLP",
       "side": "BUY",
-      "qty": 95425.0,
-      "price": 922.65,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "MADHUSILICA PVT.LTD.",
-      "side": "BUY",
-      "qty": 177000.0,
-      "price": 850.84,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "PURE BROKING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 78690.0,
-      "price": 883.17,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "GRT STRATEGIC VENTURES LLP",
-      "side": "BUY",
-      "qty": 81898.0,
-      "price": 912.32,
-      "date": "24-Dec-2026"
+      "qty": 103353.0,
+      "price": 939.06,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
       "symbol": "APPLCONTNR",
       "client": "IRAGE BROKING SERVICES LLP",
       "side": "BUY",
-      "qty": 69955.0,
-      "price": 927.61,
-      "date": "24-Dec-2026"
+      "qty": 85365.0,
+      "price": 993.93,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "PLUTUS WEALTH MANAGEMENT LLP",
+      "symbol": "BLSPOLY",
+      "client": "QE SECURITIES LLP",
       "side": "BUY",
-      "qty": 184426.0,
-      "price": 911.79,
-      "date": "24-Dec-2026"
+      "qty": 375225.0,
+      "price": 271.31,
+      "date": "28-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BLSPOLY",
+      "client": "HRTI PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 584106.0,
+      "price": 264.28,
+      "date": "28-Dec-2026"
     },
     {
       "type": "BLOCK",
