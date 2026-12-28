@@ -6,6 +6,8 @@ import {
   listSavedPaperUsers,
   signInExistingVault,
   signInLocalVault,
+  signInWithCloudMagicLink,
+  signInWithCloudOAuth,
   type AuthProvider,
   type PaperUser,
 } from "../lib/paperAuth";
@@ -74,9 +76,38 @@ export function PaperAuthModal({ onSuccess, onClose }: PaperAuthModalProps) {
   const [quickEmail, setQuickEmail] = useState("");
   const [displayName, setDisplayName] = useState("");
   const [err, setErr] = useState("");
+  const [cloudNotice, setCloudNotice] = useState("");
+  const [cloudBusy, setCloudBusy] = useState(false);
   const [unlockedName, setUnlockedName] = useState<string | null>(null);
   const saved = listSavedPaperUsers();
   const cloudReady = isCloudAuthConfigured();
+
+  const handleCloudOAuth = async (provider: Exclude<AuthProvider, "email">) => {
+    setErr("");
+    setCloudNotice("");
+    setCloudBusy(true);
+    const res = await signInWithCloudOAuth(provider);
+    setCloudBusy(false);
+    if (res.error) setErr(res.error);
+  };
+
+  const handleCloudMagicLink = async () => {
+    const cleaned = (selected === "email" ? address : quickEmail).trim().toLowerCase();
+    if (!cleaned || !cleaned.includes("@") || !cleaned.includes(".")) {
+      setErr("Enter a valid email address for a magic link.");
+      return;
+    }
+    setErr("");
+    setCloudNotice("");
+    setCloudBusy(true);
+    const res = await signInWithCloudMagicLink(cleaned);
+    setCloudBusy(false);
+    if (res.error) {
+      setErr(res.error);
+    } else {
+      setCloudNotice(`Magic link sent to ${cleaned}. Open it to sync your cloud vault.`);
+    }
+  };
 
   const finishWithSuccess = (user: PaperUser) => {
     setUnlockedName(user.displayName);
@@ -330,6 +361,19 @@ export function PaperAuthModal({ onSuccess, onClose }: PaperAuthModalProps) {
                 </button>
               </form>
               {err && <p className="pa-err">{err}</p>}
+              {cloudNotice && <p className="pa-trust" style={{ color: "#2dd4bf" }}>{cloudNotice}</p>}
+              {cloudReady && (
+                <div className="pa-foot-links" style={{ marginTop: 4 }}>
+                  <button
+                    type="button"
+                    className="pa-guest-link"
+                    disabled={cloudBusy}
+                    onClick={handleCloudMagicLink}
+                  >
+                    {cloudBusy ? "Sending…" : "Send cloud magic link (cross-device sync)"}
+                  </button>
+                </div>
+              )}
             </>
           ) : (
             <form className="pa-form" onSubmit={handleSubmitAddress}>
@@ -358,6 +402,17 @@ export function PaperAuthModal({ onSuccess, onClose }: PaperAuthModalProps) {
               <button type="submit" className="pa-btn pa-btn-gold" style={{ width: "100%" }}>
                 Enter Vault &amp; stay signed in
               </button>
+              {cloudReady && selected !== "email" && (
+                <button
+                  type="button"
+                  className="pa-btn pa-btn-sub"
+                  style={{ width: "100%" }}
+                  disabled={cloudBusy}
+                  onClick={() => handleCloudOAuth(selected)}
+                >
+                  {cloudBusy ? "Connecting…" : `Use ${getProviderLabel(selected)} Cloud OAuth`}
+                </button>
+              )}
               <div className="pa-foot-links">
                 <button
                   type="button"

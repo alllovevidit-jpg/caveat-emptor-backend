@@ -1,14 +1,16 @@
 /**
- * Paper Portfolio-only Account & Local Vault Store.
+ * Paper Portfolio-only Account & Vault Store (Local Vault + Supabase Cloud Auth).
  *
  * Security note:
  * - Zero passwords are ever collected or stored in browser storage.
- * - Stores only non-sensitive profile metadata (opaque vault ID, display name,
+ * - Local Vault stores only non-sensitive profile metadata (opaque vault ID, display name,
  *   provider, optional email) under `ce.paperAuth.v1`.
- * - For true cross-device cloud OAuth (Google / Apple / GitHub / Email OTP),
- *   configure VITE_SUPABASE_URL + VITE_SUPABASE_ANON_KEY in Vercel/.env and
- *   connect `isCloudAuthConfigured()`.
+ * - When `VITE_SUPABASE_URL` + `VITE_SUPABASE_PUBLISHABLE_KEY` (or `VITE_SUPABASE_ANON_KEY`)
+ *   are set, real cross-device Supabase OAuth / Magic Link and Postgres RLS sync are enabled.
  */
+
+import type { Provider, User } from "@supabase/supabase-js";
+import { getSupabaseClient, isSupabaseConfigured } from "./supabaseClient";
 
 export type AuthProvider = "google" | "apple" | "github" | "microsoft" | "email";
 
@@ -40,9 +42,103 @@ function notifyAuthChange(): void {
 }
 
 export function isCloudAuthConfigured(): boolean {
-  const url = import.meta.env.VITE_SUPABASE_URL;
-  const key = import.meta.env.VITE_SUPABASE_ANON_KEY;
-  return Boolean(url && key);
+  return isSupabaseConfigured;
+}
+
+function mapSupabaseProvider(user: User): AuthProvider {
+  const raw = String(user.app_metadata?.provider || "email").toLowerCase();
+  if (raw === "google") return "google";
+  if (raw === "apple") return "apple";
+  if (raw === "github") return "github";
+  if (raw === "azure" || raw === "microsoft") return "microsoft";
+  return "email";
+}
+
+function mapSupabaseUser(user: User): PaperUser {
+  const provider = mapSupabaseProvider(user);
+  const metaName =
+    typeof user.user_metadata?.full_name === "string"
+      ? user.user_metadata.full_name
+      : typeof user.user_metadata?.name === "string"
+        ? user.user_metadata.name
+        : "";
+  const displayName =
+    metaName.trim() ||
+    (user.email ? user.email.split("@")[0].replace(/[._-]+/g, " ") : "Cloud Trader");
+  const now = Date.now();
+  return {
+    id: user.id,
+    provider,
+    displayName,
+    email: user.email ?? undefined,
+    avatarInitials: makeInitials(displayName),
+    createdAt: user.created_at ? Date.parse(user.created_at) : now,
+    lastLoginAt: now,
+    mode: "cloud",
+  };
+}
+
+/**
+ * Start a real Supabase OAuth flow (Google / Apple / GitHub / Microsoft).
+ * Redirects back to `/portfolio/`.
+ */
+export async function signInWithCloudOAuth(
+  provider: Exclude<AuthProvider, "email">,
+): Promise<{ error: string | null }> {
+  const sb = getSupabaseClient();
+  if (!sb) return { error: "Cloud auth is not configured yet." };
+  const sbProvider: Provider = provider === "microsoft" ? "azure" : provider;
+  const redirectTo = `${window.location.origin}/portfolio/`;
+  const { error } = await sb.auth.signInWithOAuth({
+    provider: sbProvider,
+    options: { redirectTo },
+  });
+  return { error: error ? error.message : null };
+}
+
+/**
+ * Send a passwordless Supabase Magic Link to the user's email.
+ */
+export async function signInWithCloudMagicLink(
+  email: string,
+): Promise<{ error: string | null }> {
+  const sb = getSupabaseClient();
+  if (!sb) return { error: "Cloud auth is not configured yet." };
+  const redirectTo = `${window.location.origin}/portfolio/`;
+  const { error } = await sb.auth.signInWithOtp({
+    email: email.trim().toLowerCase(),
+    options: { emailRedirectTo: redirectTo },
+  });
+  return { error: error ? error.message : null };
+}
+
+/**
+ * Hydrate active Supabase session into the Paper Portfolio store and ensure
+ * a `paper_accounts` row exists for the user (RLS-protected).
+ */
+export async function syncCloudSession(): Promise<PaperUser | null> {
+  const sb = getSupabaseClient();
+  if (!sb) return null;
+  const { data } = await sb.auth.getUser();
+  if (!data.user) return null;
+
+  const user = mapSupabaseUser(data.user);
+  const store = readStore();
+  store.profiles[user.id] = user;
+  store.activeUserId = user.id;
+  writeStore(store);
+
+  await sb.from("paper_accounts").upsert(
+    {
+      user_id: user.id,
+      display_name: user.displayName,
+      provider: user.provider,
+    },
+    { onConflict: "user_id", ignoreDuplicates: true },
+  );
+
+  notifyAuthChange();
+  return user;
 }
 
 function readStore(): AuthStore {
@@ -143,8 +239,13 @@ export function signInExistingVault(userId: string): PaperUser | null {
 
 export function signOutPaperUser(): void {
   const store = readStore();
+  const active = store.activeUserId ? store.profiles[store.activeUserId] : null;
   store.activeUserId = null;
   writeStore(store);
+  if (active?.mode === "cloud") {
+    const sb = getSupabaseClient();
+    sb?.auth.signOut().catch(() => {});
+  }
   notifyAuthChange();
 }
 

@@ -4,9 +4,11 @@ import {
   PAPER_AUTH_EVENT,
   getActivePaperUser,
   getProviderLabel,
+  isCloudAuthConfigured,
   listSavedPaperUsers,
   signInExistingVault,
   signOutPaperUser,
+  syncCloudSession,
   updatePaperUserName,
   type PaperUser,
 } from "../lib/paperAuth";
@@ -35,6 +37,11 @@ export function AccountMenu({ holdingsCount, onOpenPortfolio }: AccountMenuProps
     const sync = () => setUser(getActivePaperUser());
     window.addEventListener(PAPER_AUTH_EVENT, sync);
     window.addEventListener("storage", sync);
+    if (isCloudAuthConfigured()) {
+      syncCloudSession().then((cloudUser) => {
+        if (cloudUser) setUser(cloudUser);
+      }).catch(() => {});
+    }
     return () => {
       window.removeEventListener(PAPER_AUTH_EVENT, sync);
       window.removeEventListener("storage", sync);
