@@ -1,6 +1,6 @@
 # Caveat Emptor — Agent Health Report
 
-Generated: 2026-12-25T19:27:46.499Z  
+Generated: 2026-12-28T23:31:00.101Z  
 Site: https://caveat-emptor-nse.vercel.app  
 Status: **12/12 checks passed**
 
@@ -17,4 +17,4 @@ Status: **12/12 checks passed**
 | Single canonical tag | ✅ | count=1, pointsToSite=true |
 | No-JS semantic H1 | ✅ | present |
 | Sitemap URL count | ✅ | 556 URLs |
-| EOD data freshness | ✅ | asOf=2026-12-24 (1d old) |
+| EOD data freshness | ✅ | asOf=2026-12-28 (0d old) |
