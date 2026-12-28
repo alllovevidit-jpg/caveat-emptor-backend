@@ -57,6 +57,26 @@
   font-size: 10px;
 }
 
+@media (max-width: 1480px) {
+  .am-id-label {
+    max-width: 78px;
+  }
+}
+
+@media (max-width: 1040px) {
+  .am-chip {
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+  }
+  .am-id-label,
+  .am-chip-caret {
+    display: none;
+  }
+}
+
 .am-backdrop {
   position: fixed;
   inset: 0;
