@@ -1,22 +1,22 @@
 # Caveat Emptor
 
-> Free, source-aware NIFTY 500 market research desk for Indian retail investors. Shows sector breadth, rule-based technical signals, honest backtests with Indian statutory costs, and a browser-local paper portfolio—with provider source and IST timestamp stamped on every quote. Educational research only; not SEBI-registered investment advice.
+> Free, source-aware NIFTY 500 market research desk for Indian retail investors. Features TradingView Lightweight Charts v5 candlesticks, a sector treemap heatmap with universal logo medallions, rule-based technical signals, honest backtests with Indian statutory costs, and a dedicated Paper Portfolio v2 workspace (₹10L virtual wallet, Zerodha-style STT/GST/stamp duty receipt, X-Ray concentration checks, and STCG/LTCG holding-period meter)—with provider source and IST timestamp stamped on every quote. Educational research only; not SEBI-registered investment advice.
 
 Canonical URL: https://caveat-emptor-nse.vercel.app/
 
 ## Core Pages
 
-- [Home](https://caveat-emptor-nse.vercel.app/): Interactive overview of NIFTY 500 breadth, signals, and quote provenance.
-- [Markets](https://caveat-emptor-nse.vercel.app/markets): Major Indian indices, breadth counts, near-52W stats, and unusual volume.
-- [Top Movers](https://caveat-emptor-nse.vercel.app/top-movers): Gainers, losers, and momentum movers across the NIFTY 500.
-- [Heatmap](https://caveat-emptor-nse.vercel.app/heatmap): Proportional sector treemap of NIFTY 500 constituents.
-- [Screener](https://caveat-emptor-nse.vercel.app/screener): Momentum, Volume Anomaly, Relative Strength, and Sector Rotation boards.
-- [Charts](https://caveat-emptor-nse.vercel.app/charts): OHLC candlestick charts with volume, SMA 20/50, and RSI(14).
-- [Evidence & Backtest](https://caveat-emptor-nse.vercel.app/evidence): Walk-forward signal track record net of brokerage, STT, GST, stamp duty, and slippage.
-- [Paper Portfolio](https://caveat-emptor-nse.vercel.app/portfolio): Browser-local simulated portfolio with ATR-based position sizing and trailing stops.
-- [All NIFTY 500 Stocks](https://caveat-emptor-nse.vercel.app/stocks/): Static profile pages for every NIFTY 500 constituent.
+- [Home](https://caveat-emptor-nse.vercel.app/): Interactive overview of NIFTY 500 breadth, Market Mood, signals, and quote provenance.
+- [Markets](https://caveat-emptor-nse.vercel.app/markets/): Major Indian indices, breadth counts, near-52W stats, and unusual volume.
+- [Top Movers](https://caveat-emptor-nse.vercel.app/top-movers/): Gainers, losers, volume surges, and momentum movers across the NIFTY 500.
+- [Heatmap](https://caveat-emptor-nse.vercel.app/heatmap/): 11-step diverging + 6-step sapphire volume treemap of NIFTY 500 constituents with logo medallions, Best-to-Worst rank grid, fullscreen mode, and Market Movers rail.
+- [Screener](https://caveat-emptor-nse.vercel.app/screener/): Momentum, Volume Anomaly, Relative Strength, and Sector Rotation boards.
+- [Charts](https://caveat-emptor-nse.vercel.app/charts/): Interactive TradingView Lightweight Charts v5 candlesticks with full scrollable history, multi-pane RSI/MACD, Supertrend, VWAP, round-number guides, and persistent H-line drawings.
+- [Evidence & Backtest](https://caveat-emptor-nse.vercel.app/evidence/): Walk-forward signal track record net of brokerage, STT, GST, stamp duty, and slippage.
+- [Paper Portfolio](https://caveat-emptor-nse.vercel.app/portfolio/): Dedicated full-page simulated trading desk with ₹10,00,000 virtual wallet, Indian statutory cost receipt, Ghostfolio-style X-Ray concentration checks, STCG/LTCG 365-day holding meter, and optional Paper-Portfolio-only Vault Login (Google, Apple, GitHub, Microsoft, Email).
+- [All NIFTY 500 Stocks](https://caveat-emptor-nse.vercel.app/stocks/): Static profile pages for every NIFTY 500 constituent with live technical snapshots.
 - [Sectors](https://caveat-emptor-nse.vercel.app/sectors/): NIFTY 500 industry group breakdowns.
-- [Daily Recaps](https://caveat-emptor-nse.vercel.app/recaps/): Archived end-of-day NIFTY 500 breadth recaps and shareable breadth cards.
+- [Daily Recaps](https://caveat-emptor-nse.vercel.app/recaps/): Archived end-of-day NIFTY 500 breadth recaps with Session Takeaways, Sector Rotation, and Unusual Volume Spikes.
 - [RSS Feed](https://caveat-emptor-nse.vercel.app/feed.xml): Subscribe to daily breadth recaps and research guides.
 - [Free Tools](https://caveat-emptor-nse.vercel.app/tools/): Browser-local Indian market research utilities.
 - [ATR Position Size Calculator (₹)](https://caveat-emptor-nse.vercel.app/tools/position-size-calculator/): Instant volatility-adjusted share quantity, stop distance, and capital allocation calculator for NSE equities.
@@ -38,6 +38,6 @@ Canonical URL: https://caveat-emptor-nse.vercel.app/
 
 ## About & Trust
 
-- [About](https://caveat-emptor-nse.vercel.app/about/): Methodology and data sources (Fyers, NSE, delayed Yahoo Finance).
+- [About](https://caveat-emptor-nse.vercel.app/about/): Methodology and data sources (Fyers, Upstox, NSE, delayed Yahoo Finance).
 - [Team](https://caveat-emptor-nse.vercel.app/team/): Built by Vidit Pandey and Vedant Shekhar Tripathi.
 - [Privacy & Terms](https://caveat-emptor-nse.vercel.app/privacy/): Browser-local storage details and disclaimers.
