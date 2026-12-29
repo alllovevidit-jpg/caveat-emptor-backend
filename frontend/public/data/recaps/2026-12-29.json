@@ -1,0 +1,327 @@
+{
+  "asOf": "2026-12-29",
+  "asOfTimeIst": "15:30 IST",
+  "source": "NSE end-of-day files",
+  "generatedAt": "2026-12-29T20:57:37.605Z",
+  "indices": [
+    {
+      "key": "NIFTY50",
+      "label": "Nifty 50",
+      "close": 25274.85,
+      "changePct": -0.46
+    },
+    {
+      "key": "BANKNIFTY",
+      "label": "Bank Nifty",
+      "close": 62849.75,
+      "changePct": -0.86
+    },
+    {
+      "key": "FINNIFTY",
+      "label": "Fin Nifty",
+      "close": 28269.6,
+      "changePct": -0.41
+    },
+    {
+      "key": "MIDCPNIFTY",
+      "label": "Midcap Select",
+      "close": 14197.25,
+      "changePct": -0.31
+    },
+    {
+      "key": "NIFTYIT",
+      "label": "Nifty IT",
+      "close": 31752.1,
+      "changePct": -0.37
+    },
+    {
+      "key": "INDIAVIX",
+      "label": "India VIX",
+      "close": 13.1,
+      "changePct": 1.16
+    },
+    {
+      "key": "NIFTY500",
+      "label": "Nifty 500",
+      "close": 23656.8,
+      "changePct": -0.34
+    }
+  ],
+  "breadth": {
+    "total": 502,
+    "adv": 187,
+    "dec": 309,
+    "unch": 6,
+    "adRatio": 0.61,
+    "advPct": 37.25,
+    "pctAboveSma20": 25.75,
+    "pctAboveSma50": 41.73,
+    "nearHigh52Count": 38,
+    "nearLow52Count": 73
+  },
+  "topSectors": [
+    {
+      "name": "Information Technology",
+      "slug": "information-technology",
+      "count": 25,
+      "avgChangePct": 0.21,
+      "advPct": 32
+    },
+    {
+      "name": "Automobile and Auto Components",
+      "slug": "automobile-and-auto-components",
+      "count": 40,
+      "avgChangePct": 0.06,
+      "advPct": 47.5
+    },
+    {
+      "name": "Healthcare",
+      "slug": "healthcare",
+      "count": 44,
+      "avgChangePct": 0.03,
+      "advPct": 38.64
+    }
+  ],
+  "bottomSectors": [
+    {
+      "name": "Construction",
+      "slug": "construction",
+      "count": 13,
+      "avgChangePct": -1.08,
+      "advPct": 23.08
+    },
+    {
+      "name": "Media Entertainment & Publication",
+      "slug": "media-entertainment-and-publication",
+      "count": 4,
+      "avgChangePct": -1.02,
+      "advPct": 0
+    },
+    {
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": -0.92,
+      "advPct": 9.09
+    }
+  ],
+  "gainers": [
+    {
+      "symbol": "EMAMILTD",
+      "slug": "emamiltd",
+      "name": "Emami Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 432.8,
+      "changePct": 6.29,
+      "volRatio": 14.05,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "FRACTAL",
+      "slug": "fractal",
+      "name": "Fractal Analytics Ltd.",
+      "industry": "Information Technology",
+      "sectorSlug": "information-technology",
+      "close": 851.5,
+      "changePct": 6.15,
+      "volRatio": 6.12,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HUDCO",
+      "slug": "hudco",
+      "name": "Housing & Urban Development Corporation Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 153.96,
+      "changePct": 5.63,
+      "volRatio": 8.15,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "VEDPOWER",
+      "slug": "vedpower",
+      "name": "Vedanta Power Ltd.",
+      "industry": "Power",
+      "sectorSlug": "power",
+      "close": 32.59,
+      "changePct": 4.82,
+      "volRatio": 1.49,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "TEGA",
+      "slug": "tega",
+      "name": "Tega Industries Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 1395.5,
+      "changePct": 4.14,
+      "volRatio": 15.11,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "INOXWIND",
+      "slug": "inoxwind",
+      "name": "Inox Wind Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 49.5,
+      "changePct": -8.16,
+      "volRatio": 2.99,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "KAYNES",
+      "slug": "kaynes",
+      "name": "Kaynes Technology India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 2584.9,
+      "changePct": -5.11,
+      "volRatio": 1.27,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": true
+    },
+    {
+      "symbol": "FLUOROCHEM",
+      "slug": "fluorochem",
+      "name": "Gujarat Fluorochemicals Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 5254.1,
+      "changePct": -4.82,
+      "volRatio": 0.86,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "ECLERX",
+      "slug": "eclerx",
+      "name": "eClerx Services Ltd.",
+      "industry": "Services",
+      "sectorSlug": "services",
+      "close": 1596.1,
+      "changePct": -4.76,
+      "volRatio": 3.31,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "FIRSTCRY",
+      "slug": "firstcry",
+      "name": "Brainbees Solutions Ltd.",
+      "industry": "Consumer Services",
+      "sectorSlug": "consumer-services",
+      "close": 163.74,
+      "changePct": -3.82,
+      "volRatio": 0.53,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "volumeSpikes": [
+    {
+      "symbol": "TEGA",
+      "slug": "tega",
+      "name": "Tega Industries Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 1395.5,
+      "changePct": 4.14,
+      "volRatio": 15.11,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "EMAMILTD",
+      "slug": "emamiltd",
+      "name": "Emami Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 432.8,
+      "changePct": 6.29,
+      "volRatio": 14.05,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "IKS",
+      "slug": "iks",
+      "name": "Inventurus Knowledge Solutions Ltd.",
+      "industry": "Information Technology",
+      "sectorSlug": "information-technology",
+      "close": 1456.3,
+      "changePct": 1.99,
+      "volRatio": 8.32,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HUDCO",
+      "slug": "hudco",
+      "name": "Housing & Urban Development Corporation Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 153.96,
+      "changePct": 5.63,
+      "volRatio": 8.15,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "GLAXO",
+      "slug": "glaxo",
+      "name": "Glaxosmithkline Pharmaceuticals Ltd.",
+      "industry": "Healthcare",
+      "sectorSlug": "healthcare",
+      "close": 2895.3,
+      "changePct": 2.98,
+      "volRatio": 6.77,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "anomalies": [
+    "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
+  ]
+}

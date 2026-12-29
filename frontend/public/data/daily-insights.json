@@ -1,328 +1,327 @@
 {
-  "asOf": "2026-12-28",
+  "asOf": "2026-12-29",
   "asOfTimeIst": "15:30 IST",
   "source": "NSE end-of-day files",
-  "generatedAt": "2026-12-28T23:30:57.553Z",
+  "generatedAt": "2026-12-29T20:57:37.605Z",
   "indices": [
     {
       "key": "NIFTY50",
       "label": "Nifty 50",
-      "close": 25390.65,
-      "changePct": 0.44
+      "close": 25274.85,
+      "changePct": -0.46
     },
     {
       "key": "BANKNIFTY",
       "label": "Bank Nifty",
-      "close": 63391.75,
-      "changePct": 0.66
+      "close": 62849.75,
+      "changePct": -0.86
     },
     {
       "key": "FINNIFTY",
       "label": "Fin Nifty",
-      "close": 28386.05,
-      "changePct": 0.4
+      "close": 28269.6,
+      "changePct": -0.41
     },
     {
       "key": "MIDCPNIFTY",
       "label": "Midcap Select",
-      "close": 14241.4,
-      "changePct": 0.41
+      "close": 14197.25,
+      "changePct": -0.31
     },
     {
       "key": "NIFTYIT",
       "label": "Nifty IT",
-      "close": 31871.55,
-      "changePct": 0.92
+      "close": 31752.1,
+      "changePct": -0.37
     },
     {
       "key": "INDIAVIX",
       "label": "India VIX",
-      "close": 12.95,
-      "changePct": 2.29
+      "close": 13.1,
+      "changePct": 1.16
     },
     {
       "key": "NIFTY500",
       "label": "Nifty 500",
-      "close": 23737.3,
-      "changePct": 0.31
+      "close": 23656.8,
+      "changePct": -0.34
     }
   ],
   "breadth": {
     "total": 502,
-    "adv": 249,
-    "dec": 251,
-    "unch": 2,
-    "adRatio": 0.99,
-    "advPct": 49.6,
+    "adv": 187,
+    "dec": 309,
+    "unch": 6,
+    "adRatio": 0.61,
+    "advPct": 37.25,
     "pctAboveSma20": 25.75,
-    "pctAboveSma50": 43.75,
-    "nearHigh52Count": 40,
-    "nearLow52Count": 64
+    "pctAboveSma50": 41.73,
+    "nearHigh52Count": 38,
+    "nearLow52Count": 73
   },
   "topSectors": [
-    {
-      "name": "Automobile and Auto Components",
-      "slug": "automobile-and-auto-components",
-      "count": 40,
-      "avgChangePct": 0.79,
-      "advPct": 57.5
-    },
-    {
-      "name": "Construction Materials",
-      "slug": "construction-materials",
-      "count": 11,
-      "avgChangePct": 0.69,
-      "advPct": 72.73
-    },
-    {
-      "name": "Consumer Durables",
-      "slug": "consumer-durables",
-      "count": 16,
-      "avgChangePct": 0.23,
-      "advPct": 56.25
-    }
-  ],
-  "bottomSectors": [
-    {
-      "name": "Media Entertainment & Publication",
-      "slug": "media-entertainment-and-publication",
-      "count": 4,
-      "avgChangePct": -2.07,
-      "advPct": 0
-    },
     {
       "name": "Information Technology",
       "slug": "information-technology",
       "count": 25,
-      "avgChangePct": -0.75,
-      "advPct": 36
+      "avgChangePct": 0.21,
+      "advPct": 32
     },
     {
-      "name": "Chemicals",
-      "slug": "chemicals",
-      "count": 26,
-      "avgChangePct": -0.52,
-      "advPct": 42.31
+      "name": "Automobile and Auto Components",
+      "slug": "automobile-and-auto-components",
+      "count": 40,
+      "avgChangePct": 0.06,
+      "advPct": 47.5
+    },
+    {
+      "name": "Healthcare",
+      "slug": "healthcare",
+      "count": 44,
+      "avgChangePct": 0.03,
+      "advPct": 38.64
+    }
+  ],
+  "bottomSectors": [
+    {
+      "name": "Construction",
+      "slug": "construction",
+      "count": 13,
+      "avgChangePct": -1.08,
+      "advPct": 23.08
+    },
+    {
+      "name": "Media Entertainment & Publication",
+      "slug": "media-entertainment-and-publication",
+      "count": 4,
+      "avgChangePct": -1.02,
+      "advPct": 0
+    },
+    {
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": -0.92,
+      "advPct": 9.09
     }
   ],
   "gainers": [
     {
-      "symbol": "TENNIND",
-      "slug": "tennind",
-      "name": "Tenneco Clean Air India Ltd.",
-      "industry": "Automobile and Auto Components",
-      "sectorSlug": "automobile-and-auto-components",
-      "close": 523.2,
-      "changePct": 14.62,
-      "volRatio": 12.78,
+      "symbol": "EMAMILTD",
+      "slug": "emamiltd",
+      "name": "Emami Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 432.8,
+      "changePct": 6.29,
+      "volRatio": 14.05,
       "aboveSma20": true,
       "aboveSma50": true,
       "nearHigh52": false,
       "nearLow52": false
     },
     {
-      "symbol": "YESBANK",
-      "slug": "yesbank",
-      "name": "Yes Bank Ltd.",
+      "symbol": "FRACTAL",
+      "slug": "fractal",
+      "name": "Fractal Analytics Ltd.",
+      "industry": "Information Technology",
+      "sectorSlug": "information-technology",
+      "close": 851.5,
+      "changePct": 6.15,
+      "volRatio": 6.12,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HUDCO",
+      "slug": "hudco",
+      "name": "Housing & Urban Development Corporation Ltd.",
       "industry": "Financial Services",
       "sectorSlug": "financial-services",
-      "close": 21.2,
-      "changePct": 7.67,
-      "volRatio": 5.61,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "TEJASNET",
-      "slug": "tejasnet",
-      "name": "Tejas Networks Ltd.",
-      "industry": "Telecommunication",
-      "sectorSlug": "telecommunication",
-      "close": 414,
-      "changePct": 5.75,
-      "volRatio": 1.23,
+      "close": 153.96,
+      "changePct": 5.63,
+      "volRatio": 8.15,
       "aboveSma20": true,
       "aboveSma50": false,
       "nearHigh52": false,
       "nearLow52": false
     },
     {
-      "symbol": "HEGAM",
-      "slug": "hegam",
-      "name": "HEG Advanced Materials Ltd.",
-      "industry": "Capital Goods",
-      "sectorSlug": "capital-goods",
-      "close": 340.4,
-      "changePct": 5.31,
-      "volRatio": 0.49,
+      "symbol": "VEDPOWER",
+      "slug": "vedpower",
+      "name": "Vedanta Power Ltd.",
+      "industry": "Power",
+      "sectorSlug": "power",
+      "close": 32.59,
+      "changePct": 4.82,
+      "volRatio": 1.49,
       "aboveSma20": false,
-      "aboveSma50": true,
+      "aboveSma50": false,
       "nearHigh52": false,
       "nearLow52": false
     },
     {
-      "symbol": "ENDURANCE",
-      "slug": "endurance",
-      "name": "Endurance Technologies Ltd.",
-      "industry": "Automobile and Auto Components",
-      "sectorSlug": "automobile-and-auto-components",
-      "close": 3000.5,
-      "changePct": 5.03,
-      "volRatio": 0.94,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": true,
+      "symbol": "TEGA",
+      "slug": "tega",
+      "name": "Tega Industries Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 1395.5,
+      "changePct": 4.14,
+      "volRatio": 15.11,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
       "nearLow52": false
     }
   ],
   "losers": [
-    {
-      "symbol": "CUPID",
-      "slug": "cupid",
-      "name": "Cupid Ltd.",
-      "industry": "Fast Moving Consumer Goods",
-      "sectorSlug": "fast-moving-consumer-goods",
-      "close": 373.65,
-      "changePct": -7.82,
-      "volRatio": 1.29,
-      "aboveSma20": false,
-      "aboveSma50": false,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "JBMA",
-      "slug": "jbma",
-      "name": "JBM Auto Ltd.",
-      "industry": "Automobile and Auto Components",
-      "sectorSlug": "automobile-and-auto-components",
-      "close": 455.55,
-      "changePct": -5.18,
-      "volRatio": 1.14,
-      "aboveSma20": false,
-      "aboveSma50": false,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "CYIENT",
-      "slug": "cyient",
-      "name": "Cyient Ltd.",
-      "industry": "Information Technology",
-      "sectorSlug": "information-technology",
-      "close": 1400.1,
-      "changePct": -5.03,
-      "volRatio": 2.72,
-      "aboveSma20": false,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "BOSCHLTD",
-      "slug": "boschltd",
-      "name": "Bosch Ltd.",
-      "industry": "Automobile and Auto Components",
-      "sectorSlug": "automobile-and-auto-components",
-      "close": 2765,
-      "changePct": -4.66,
-      "volRatio": 3.59,
-      "aboveSma20": false,
-      "aboveSma50": false,
-      "nearHigh52": false,
-      "nearLow52": true
-    },
-    {
-      "symbol": "TTML",
-      "slug": "ttml",
-      "name": "Tata Teleservices (Maharashtra) Ltd.",
-      "industry": "Telecommunication",
-      "sectorSlug": "telecommunication",
-      "close": 28.22,
-      "changePct": -4.27,
-      "volRatio": 0.98,
-      "aboveSma20": false,
-      "aboveSma50": false,
-      "nearHigh52": false,
-      "nearLow52": true
-    }
-  ],
-  "volumeSpikes": [
-    {
-      "symbol": "TENNIND",
-      "slug": "tennind",
-      "name": "Tenneco Clean Air India Ltd.",
-      "industry": "Automobile and Auto Components",
-      "sectorSlug": "automobile-and-auto-components",
-      "close": 523.2,
-      "changePct": 14.62,
-      "volRatio": 12.78,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "OLECTRA",
-      "slug": "olectra",
-      "name": "Olectra Greentech Ltd.",
-      "industry": "Automobile and Auto Components",
-      "sectorSlug": "automobile-and-auto-components",
-      "close": 1015.3,
-      "changePct": 4.74,
-      "volRatio": 7.24,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "YESBANK",
-      "slug": "yesbank",
-      "name": "Yes Bank Ltd.",
-      "industry": "Financial Services",
-      "sectorSlug": "financial-services",
-      "close": 21.2,
-      "changePct": 7.67,
-      "volRatio": 5.61,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "GABRIEL",
-      "slug": "gabriel",
-      "name": "Gabriel India Ltd.",
-      "industry": "Automobile and Auto Components",
-      "sectorSlug": "automobile-and-auto-components",
-      "close": 1457.9,
-      "changePct": 3.17,
-      "volRatio": 5.54,
-      "aboveSma20": false,
-      "aboveSma50": false,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
     {
       "symbol": "INOXWIND",
       "slug": "inoxwind",
       "name": "Inox Wind Ltd.",
       "industry": "Capital Goods",
       "sectorSlug": "capital-goods",
-      "close": 53.9,
-      "changePct": 2.03,
-      "volRatio": 4.96,
+      "close": 49.5,
+      "changePct": -8.16,
+      "volRatio": 2.99,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "KAYNES",
+      "slug": "kaynes",
+      "name": "Kaynes Technology India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 2584.9,
+      "changePct": -5.11,
+      "volRatio": 1.27,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": true
+    },
+    {
+      "symbol": "FLUOROCHEM",
+      "slug": "fluorochem",
+      "name": "Gujarat Fluorochemicals Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 5254.1,
+      "changePct": -4.82,
+      "volRatio": 0.86,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "ECLERX",
+      "slug": "eclerx",
+      "name": "eClerx Services Ltd.",
+      "industry": "Services",
+      "sectorSlug": "services",
+      "close": 1596.1,
+      "changePct": -4.76,
+      "volRatio": 3.31,
       "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "FIRSTCRY",
+      "slug": "firstcry",
+      "name": "Brainbees Solutions Ltd.",
+      "industry": "Consumer Services",
+      "sectorSlug": "consumer-services",
+      "close": 163.74,
+      "changePct": -3.82,
+      "volRatio": 0.53,
+      "aboveSma20": false,
       "aboveSma50": false,
       "nearHigh52": false,
       "nearLow52": false
     }
   ],
+  "volumeSpikes": [
+    {
+      "symbol": "TEGA",
+      "slug": "tega",
+      "name": "Tega Industries Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 1395.5,
+      "changePct": 4.14,
+      "volRatio": 15.11,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "EMAMILTD",
+      "slug": "emamiltd",
+      "name": "Emami Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 432.8,
+      "changePct": 6.29,
+      "volRatio": 14.05,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "IKS",
+      "slug": "iks",
+      "name": "Inventurus Knowledge Solutions Ltd.",
+      "industry": "Information Technology",
+      "sectorSlug": "information-technology",
+      "close": 1456.3,
+      "changePct": 1.99,
+      "volRatio": 8.32,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HUDCO",
+      "slug": "hudco",
+      "name": "Housing & Urban Development Corporation Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 153.96,
+      "changePct": 5.63,
+      "volRatio": 8.15,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "GLAXO",
+      "slug": "glaxo",
+      "name": "Glaxosmithkline Pharmaceuticals Ltd.",
+      "industry": "Healthcare",
+      "sectorSlug": "healthcare",
+      "close": 2895.3,
+      "changePct": 2.98,
+      "volRatio": 6.77,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
   "anomalies": [
-    "Sector rotation spread of 2.86% between Automobile and Auto Components and Media Entertainment & Publication",
     "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
   ]
 }
