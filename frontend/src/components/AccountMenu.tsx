@@ -2,8 +2,10 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   PAPER_AUTH_EVENT,
+  exportVaultBackup,
   getActivePaperUser,
   getProviderLabel,
+  importVaultBackup,
   isCloudAuthConfigured,
   listSavedPaperUsers,
   signInExistingVault,
@@ -30,6 +32,7 @@ export function AccountMenu({ holdingsCount, onOpenPortfolio }: AccountMenuProps
   const [open, setOpen] = useState(false);
   const [authOpen, setAuthOpen] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [backupMsg, setBackupMsg] = useState<string | null>(null);
   const [editingName, setEditingName] = useState(false);
   const [draftName, setDraftName] = useState("");
 
@@ -90,6 +93,39 @@ export function AccountMenu({ holdingsCount, onOpenPortfolio }: AccountMenuProps
       triggerHaptic("medium");
     }
     setEditingName(false);
+  };
+
+  const handleExportBackup = () => {
+    const out = exportVaultBackup(user.id);
+    if (!out) return;
+    const blob = new Blob([out.json], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = out.filename;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    triggerHaptic("light");
+    setBackupMsg("Backup downloaded ✓");
+    window.setTimeout(() => setBackupMsg(null), 2200);
+  };
+
+  const handleImportBackup = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+    file.text().then((raw) => {
+      const res = importVaultBackup(raw);
+      if (res.error) {
+        setBackupMsg(res.error);
+      } else if (res.user) {
+        setUser(res.user);
+        setBackupMsg(`Restored ${res.user.displayName} ✓`);
+      }
+      window.setTimeout(() => setBackupMsg(null), 2800);
+    }).catch(() => {
+      setBackupMsg("Could not read backup file.");
+    });
   };
 
   return (
@@ -259,6 +295,22 @@ export function AccountMenu({ holdingsCount, onOpenPortfolio }: AccountMenuProps
                   <span>Add or Switch Account</span>
                   <span aria-hidden="true">+</span>
                 </button>
+                <button
+                  type="button"
+                  className="am-act"
+                  onClick={handleExportBackup}
+                >
+                  <span>Export Vault Backup</span>
+                  <span aria-hidden="true">↓</span>
+                </button>
+                <label className="am-act" style={{ cursor: "pointer" }}>
+                  <span>Restore Vault Backup</span>
+                  <span aria-hidden="true">↑</span>
+                  <input type="file" accept="application/json,.json" hidden onChange={handleImportBackup} />
+                </label>
+                {backupMsg && (
+                  <small style={{ textAlign: "center", color: "#2dd4bf", fontSize: 11 }}>{backupMsg}</small>
+                )}
                 <button
                   type="button"
                   className="am-act is-danger"

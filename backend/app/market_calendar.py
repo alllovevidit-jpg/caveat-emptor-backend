@@ -228,7 +228,12 @@ class NseTradingCalendar:
             os.getenv("NSE_SPECIAL_SESSIONS", "")
         )
         self._live_override_open: Optional[Tuple[str, float, str]] = None  # (YYYY-MM-DD, expires_at, label)
-        self.calendar_source: str = "Official NSE 2026 schedule + fixed national holidays"
+        now_year = datetime.now(IST).year
+        self.calendar_source: str = (
+            "Official NSE 2026 schedule + fixed national holidays"
+            if now_year <= 2026
+            else f"Fixed national holidays (awaiting official NSE {now_year} circular)"
+        )
         self.last_refreshed_at: float = 0.0
 
     def update_from_nse_holidays(self, holidays: Dict[str, str], fetched_at: Optional[float] = None) -> None:

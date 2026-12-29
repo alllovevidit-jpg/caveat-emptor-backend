@@ -28,6 +28,7 @@ document.documentElement.classList.add("has-js");
 installEasterEggs();
 
 // Auto-recover once if a user's open tab requests a stale JS chunk right after a Vercel deploy.
+// Falls back to a URL query flag if sessionStorage is blocked (e.g. private browsing) to avoid loops.
 window.addEventListener("vite:preloadError", (event) => {
   event.preventDefault();
   try {
@@ -37,7 +38,11 @@ window.addEventListener("vite:preloadError", (event) => {
       window.location.reload();
     }
   } catch {
-    window.location.reload();
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("ce_r") !== "1") {
+      url.searchParams.set("ce_r", "1");
+      window.location.replace(url.toString());
+    }
   }
 });
 

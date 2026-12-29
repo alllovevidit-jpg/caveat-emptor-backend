@@ -300,3 +300,77 @@ export function loadVaultPortfolioSnapshot<T = unknown>(userId: string): T | nul
     return null;
   }
 }
+
+export interface VaultBackupPayload {
+  schemaVersion: 1;
+  exportedAt: string;
+  user: PaperUser;
+  portfolioSnapshot: unknown;
+}
+
+const MAX_BACKUP_BYTES = 1_000_000;
+const ALLOWED_PROVIDERS: ReadonlySet<string> = new Set(["google", "apple", "github", "microsoft", "email"]);
+
+export function exportVaultBackup(userId: string): { filename: string; json: string } | null {
+  const store = readStore();
+  const user = store.profiles[userId];
+  if (!user) return null;
+  const payload: VaultBackupPayload = {
+    schemaVersion: 1,
+    exportedAt: new Date().toISOString(),
+    user,
+    portfolioSnapshot: loadVaultPortfolioSnapshot(userId),
+  };
+  const dateStamp = new Date().toISOString().slice(0, 10);
+  return {
+    filename: `caveat-emptor-vault-${user.provider}-${dateStamp}.json`,
+    json: JSON.stringify(payload, null, 2),
+  };
+}
+
+export function importVaultBackup(rawJson: string): { user?: PaperUser; error?: string } {
+  if (!rawJson || rawJson.length > MAX_BACKUP_BYTES) {
+    return { error: "Backup file is empty or exceeds 1 MB." };
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(rawJson);
+  } catch {
+    return { error: "Backup file is not valid JSON." };
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    return { error: "Invalid backup structure." };
+  }
+  const rec = parsed as Partial<VaultBackupPayload>;
+  if (rec.schemaVersion !== 1 || !rec.user || typeof rec.user !== "object") {
+    return { error: "Unsupported backup schema version." };
+  }
+  const u = rec.user as Partial<PaperUser>;
+  if (
+    typeof u.id !== "string" ||
+    !/^[a-zA-Z0-9_-]{4,80}$/.test(u.id) ||
+    typeof u.displayName !== "string" ||
+    !ALLOWED_PROVIDERS.has(String(u.provider))
+  ) {
+    return { error: "Backup account metadata is invalid." };
+  }
+  const safeUser: PaperUser = {
+    id: u.id,
+    provider: u.provider as AuthProvider,
+    displayName: u.displayName.trim().slice(0, 64) || "Trader",
+    email: typeof u.email === "string" ? u.email.trim().slice(0, 120) : undefined,
+    avatarInitials: makeInitials(u.displayName),
+    createdAt: typeof u.createdAt === "number" && Number.isFinite(u.createdAt) ? u.createdAt : Date.now(),
+    lastLoginAt: Date.now(),
+    mode: isCloudAuthConfigured() && u.mode === "cloud" ? "cloud" : "local-vault",
+  };
+  const store = readStore();
+  store.profiles[safeUser.id] = safeUser;
+  store.activeUserId = safeUser.id;
+  writeStore(store);
+  if (rec.portfolioSnapshot !== null && rec.portfolioSnapshot !== undefined) {
+    saveVaultPortfolioSnapshot(safeUser.id, rec.portfolioSnapshot);
+  }
+  notifyAuthChange();
+  return { user: safeUser };
+}
