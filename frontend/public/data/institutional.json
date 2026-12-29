@@ -1,23 +1,23 @@
 {
   "available": true,
   "stale": false,
-  "asOf": "28-Dec-2026",
-  "updatedAt": "2026-12-28T23:47:13.743129+00:00",
+  "asOf": "29-Dec-2026",
+  "updatedAt": "2026-12-29T20:48:39.732880+00:00",
   "source": "NSE India",
   "fiiDii": [
     {
       "category": "DII",
-      "date": "28-Dec-2026",
-      "buyValue": 10670.94,
-      "sellValue": 11112.79,
-      "netValue": -441.85
+      "date": "29-Dec-2026",
+      "buyValue": 14085.27,
+      "sellValue": 16179.36,
+      "netValue": -2094.09
     },
     {
       "category": "FII/FPI",
-      "date": "28-Dec-2026",
-      "buyValue": 7639.89,
-      "sellValue": 6341.95,
-      "netValue": 1297.94
+      "date": "29-Dec-2026",
+      "buyValue": 13090.16,
+      "sellValue": 8359.14,
+      "netValue": 4731.02
     }
   ],
   "largeDeals": [
@@ -26,135 +26,135 @@
       "symbol": "ACETEC",
       "client": "ARIHANT CAPITAL MARKETS LIMITED",
       "side": "BUY",
-      "qty": 4800.0,
-      "price": 85.66,
-      "date": "28-Dec-2026"
+      "qty": 2400.0,
+      "price": 82.55,
+      "date": "29-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ACEVECTOR",
+      "symbol": "ATALREAL",
+      "client": "VENKATESHWARA INDUSTRIAL PROMOTION CO LIMITED",
+      "side": "BUY",
+      "qty": 642000.0,
+      "price": 13.82,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "PLUTUS WEALTH MANAGEMENT LLP",
+      "side": "BUY",
+      "qty": 203072.0,
+      "price": 535.27,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
       "client": "MICROCURVES TRADING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 7618992.0,
-      "price": 17.15,
-      "date": "28-Dec-2026"
+      "qty": 1180061.0,
+      "price": 537.28,
+      "date": "29-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "APOLLOPIPE",
-      "client": "ALGOCORE TRADING LLP",
+      "symbol": "BAJAJHCARE",
+      "client": "BLITZQUANT RESEARCH LLP",
       "side": "BUY",
-      "qty": 463612.0,
-      "price": 431.09,
-      "date": "28-Dec-2026"
+      "qty": 376407.0,
+      "price": 540.0,
+      "date": "29-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "APOLLOPIPE",
-      "client": "MICROCURVES TRADING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 1011462.0,
-      "price": 433.04,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APOLLOPIPE",
-      "client": "JUNOMONETA FINSOL PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 450959.0,
-      "price": 431.56,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APOLLOPIPE",
-      "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 683580.0,
-      "price": 432.74,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APOLLOPIPE",
-      "client": "IMC INDIA SECURITIES PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 235989.0,
-      "price": 424.52,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APOLLOPIPE",
-      "client": "QE SECURITIES LLP",
-      "side": "BUY",
-      "qty": 297375.0,
-      "price": 424.88,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "MICROCURVES TRADING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 165679.0,
-      "price": 945.39,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "ALPHAGREP SECURITIES PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 75514.0,
-      "price": 963.33,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "ALGOCORE TRADING LLP",
-      "side": "BUY",
-      "qty": 91617.0,
-      "price": 957.4,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "J4S FINANCIAL SOLUTIONS LLP",
-      "side": "BUY",
-      "qty": 103353.0,
-      "price": 939.06,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "APPLCONTNR",
-      "client": "IRAGE BROKING SERVICES LLP",
-      "side": "BUY",
-      "qty": 85365.0,
-      "price": 993.93,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BLSPOLY",
-      "client": "QE SECURITIES LLP",
-      "side": "BUY",
-      "qty": 375225.0,
-      "price": 271.31,
-      "date": "28-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BLSPOLY",
+      "symbol": "BAJAJHCARE",
       "client": "HRTI PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 584106.0,
-      "price": 264.28,
-      "date": "28-Dec-2026"
+      "qty": 473653.0,
+      "price": 531.45,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "JUMP TRADING FINANCIAL INDIA PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 239736.0,
+      "price": 537.36,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "JUNOMONETA FINSOL PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 530934.0,
+      "price": 537.3,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "PLUSWEALTH CAPITAL MANAGEMENT LLP",
+      "side": "BUY",
+      "qty": 263452.0,
+      "price": 533.79,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "QE SECURITIES LLP",
+      "side": "BUY",
+      "qty": 703540.0,
+      "price": 531.13,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "IRAGE BROKING SERVICES LLP",
+      "side": "BUY",
+      "qty": 318054.0,
+      "price": 540.28,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "ALPHAGREP SECURITIES PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 285684.0,
+      "price": 533.79,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "ALGOCORE TRADING LLP",
+      "side": "BUY",
+      "qty": 675119.0,
+      "price": 536.51,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 233976.0,
+      "price": 539.11,
+      "date": "29-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "BAJAJHCARE",
+      "client": "MARWADI SHARES AND FINANCE LTD.",
+      "side": "BUY",
+      "qty": 170964.0,
+      "price": 536.2,
+      "date": "29-Dec-2026"
     },
     {
       "type": "BLOCK",
