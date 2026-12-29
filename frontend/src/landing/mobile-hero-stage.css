@@ -615,21 +615,4 @@
     color: #e5c158;
     letter-spacing: 0.02em;
   }
-
-  @media (prefers-reduced-motion: reduce) {
-    .mhs-ribbon-track,
-    .mhs-halo,
-    .mhs-saturn-gold,
-    .mhs-saturn-cyan,
-    .mhs-motes i,
-    .mhs-ring-outer,
-    .mhs-ring-inner,
-    .mhs-sat-tl,
-    .mhs-sat-tr,
-    .mhs-sat-bl,
-    .mhs-sat-br,
-    .mhs-portal {
-      animation: none !important;
-    }
-  }
 }
