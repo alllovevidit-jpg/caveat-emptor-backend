@@ -37,6 +37,8 @@ import asyncio
 from datetime import datetime, timezone
 import fcntl
 import hmac
+import html
+import secrets
 import json
 import logging
 import os
@@ -1751,7 +1753,11 @@ async def security_headers_middleware(request: Request, call_next: Callable[[Req
     response.headers.setdefault("X-Frame-Options", "DENY")
     response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
     response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
-    if request.url.path.startswith("/diagnostics") or request.url.path.startswith("/api/v1/health"):
+    if (
+        request.url.path.startswith("/diagnostics")
+        or request.url.path.startswith("/api/v1/health")
+        or request.url.path.startswith("/api/upstox/")
+    ):
         response.headers.setdefault("Cache-Control", "no-store")
     return response
 
@@ -1982,23 +1988,45 @@ async def upstox_login() -> Response:
             "<p>Set <code>UPSTOX_API_KEY</code> and <code>UPSTOX_API_SECRET</code> in your environment.</p></body>",
             status_code=503,
         )
+    state = secrets.token_urlsafe(32)
     params = urlencode({
         "response_type": "code",
         "client_id": UPSTOX_API_KEY,
         "redirect_uri": UPSTOX_REDIRECT_URI,
+        "state": state,
     })
-    return RedirectResponse(f"https://api.upstox.com/v2/login/authorization/dialog?{params}")
+    resp = RedirectResponse(f"https://api.upstox.com/v2/login/authorization/dialog?{params}")
+    resp.set_cookie(
+        key="ce_upstox_state",
+        value=state,
+        max_age=600,
+        httponly=True,
+        secure=UPSTOX_REDIRECT_URI.startswith("https://"),
+        samesite="lax",
+    )
+    return resp
 
 
 @app.get("/api/upstox/callback")
-async def upstox_callback(code: str = "", error: str = "") -> HTMLResponse:
+async def upstox_callback(request: Request, code: str = "", error: str = "", state: str = "") -> HTMLResponse:
+    expected_state = request.cookies.get("ce_upstox_state", "")
     if error or not code:
-        msg = error or "Missing authorization code from Upstox."
-        return HTMLResponse(
+        msg = html.escape((error or "Missing authorization code from Upstox.")[:240])
+        resp = HTMLResponse(
             f"<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
             f"<h2>Upstox login failed</h2><p>{msg}</p></body>",
             status_code=400,
         )
+        resp.delete_cookie("ce_upstox_state")
+        return resp
+    if not expected_state or not state or not hmac.compare_digest(expected_state, state):
+        resp = HTMLResponse(
+            "<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
+            "<h2>Invalid OAuth state</h2><p>Session mismatch or expired login request. Please retry from /api/upstox/login.</p></body>",
+            status_code=403,
+        )
+        resp.delete_cookie("ce_upstox_state")
+        return resp
     if not (UPSTOX_API_KEY and UPSTOX_API_SECRET):
         return HTMLResponse(
             "<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
@@ -2037,13 +2065,15 @@ async def upstox_callback(code: str = "", error: str = "") -> HTMLResponse:
             )
         upstox.set_access_token(access_token)
         log.info("Upstox OAuth token updated successfully; live quote polling armed.")
-        return HTMLResponse(
+        ok_resp = HTMLResponse(
             "<body style='background:#070b12;color:#eef4fa;font-family:system-ui;padding:48px;text-align:center'>"
             "<h2 style='color:#3ddc97'>✓ Upstox connected</h2>"
             "<p>Live NIFTY 500 quote polling is now armed for today's session.</p>"
             "<p><a href='https://caveat-emptor-nse.vercel.app/desk' style='color:#2dd4ff'>Return to Caveat Emptor →</a></p>"
             "</body>"
         )
+        ok_resp.delete_cookie("ce_upstox_state")
+        return ok_resp
     except Exception as exc:
         log.warning("Upstox OAuth callback error: %s", exc)
         return HTMLResponse(
@@ -2114,7 +2144,12 @@ async def mcp_tools(request: Request) -> Dict[str, Any]:
 @app.post("/api/v1/mcp/call")
 async def mcp_call(request: Request) -> Dict[str, Any]:
     limiter.check(_client_id(request), "mcp", 40)
-    payload = await request.json()
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(status_code=400, detail="Invalid JSON request body.")
+    if not isinstance(payload, dict):
+        raise HTTPException(status_code=400, detail="JSON body must be an object.")
     tool_name = str(payload.get("name") or "").strip()
     args = payload.get("arguments") if isinstance(payload.get("arguments"), dict) else {}
 
