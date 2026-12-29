@@ -1,0 +1,61 @@
+name: Daily Site Check
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check site pages
+        run: |
+          for url in \
+            "https://caveat-emptor-nse.vercel.app/" \
+            "https://caveat-emptor-nse.vercel.app/desk" \
+            "https://caveat-emptor-nse.vercel.app/llms.txt"; do
+            status="$(curl --silent --show-error --output /dev/null --write-out '%{http_code}' --max-time 30 "$url")"
+            if [ "$status" != "200" ]; then
+              echo "::error::Expected HTTP 200 from $url, got $status"
+              exit 1
+            fi
+          done
+
+      - name: Check backend health JSON
+        run: curl --fail --silent --show-error --retry 2 --retry-delay 5 --max-time 60 https://market-mind-backend-aipk.onrender.com/health | node -e 'JSON.parse(require("node:fs").readFileSync(0, "utf8"))'
+
+      - name: Build frontend and run consistency audit
+        run: npm --prefix frontend ci && npm --prefix frontend run build && node scripts/consistency-audit.mjs
+
+      - name: Open or reuse health-check issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$(gh label list --json name --jq 'any(.[]; .name == "health-check")')" != "true" ]; then
+            gh label create health-check --description "Automated site health check failures" --color "D93F0B"
+          fi
+
+          existing_issue="$(gh issue list --state open --label health-check --limit 1 --json number --jq '.[0].number // empty')"
+          if [ -n "$existing_issue" ]; then
+            echo "Reusing open health-check issue #$existing_issue."
+          else
+            gh issue create \
+              --title "Daily site check failed" \
+              --label "health-check" \
+              --body "The daily site check failed. See run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          fi
