@@ -12,6 +12,12 @@ import { StockTable, Tile } from "./components/StockCards";
 import { StockDrawer } from "./components/StockDrawer";
 import { FEATURE_IPO, MobileBottomBar, TopCommandBar } from "./components/TerminalNav";
 import { WatchlistDrawer } from "./components/WatchlistDrawer";
+import {
+  PAPER_AUTH_EVENT,
+  getActivePaperUser,
+  loadVaultPortfolioSnapshot,
+  saveVaultPortfolioSnapshot,
+} from "./lib/paperAuth";
 import { useGridColumns } from "./hooks/useGridColumns";
 import { WindowedSectorGrid } from "./components/WindowedScreener";
 
@@ -237,6 +243,69 @@ function CaveatEmptorApp() {
   const [riskBudget, setRiskBudget] = usePersistentState<number>(LS_RISK, DEFAULT_RISK_BUDGET);
   const [colorBlind, setColorBlind] = usePersistentState<boolean>(LS_COLOR_BLIND, false);
   const [theme, setTheme] = usePersistentState<ThemeMode>(LS_THEME, "dark");
+
+  // Per-profile isolation: keeps each account's portfolio, equity history, journal,
+  // watchlist, custom symbols, risk budget & colour-blind preference strictly separate.
+  type ProfileSnapshot = {
+    holdings: Holding[];
+    history: HistoryPoint[];
+    journal: JournalEntry[];
+    watch: string[];
+    custom: CustomStock[];
+    riskBudget: number;
+    colorBlind: boolean;
+  };
+  const activeProfileIdRef = useRef<string>(getActivePaperUser()?.id ?? "guest");
+  const isHydratingProfileRef = useRef(false);
+
+  useEffect(() => {
+    const syncProfile = () => {
+      const nextId = getActivePaperUser()?.id ?? "guest";
+      const prevId = activeProfileIdRef.current;
+      if (nextId === prevId) return;
+
+      isHydratingProfileRef.current = true;
+      activeProfileIdRef.current = nextId;
+      const saved = loadVaultPortfolioSnapshot<Partial<ProfileSnapshot>>(nextId);
+      if (saved && typeof saved === "object") {
+        setHoldings(Array.isArray(saved.holdings) ? saved.holdings : []);
+        setHistory(Array.isArray(saved.history) ? saved.history : []);
+        setJournal(Array.isArray(saved.journal) ? saved.journal : []);
+        setWatch(Array.isArray(saved.watch) && saved.watch.length > 0 ? saved.watch : STARTER_WATCH);
+        setCustom(Array.isArray(saved.custom) ? saved.custom : []);
+        if (typeof saved.riskBudget === "number" && Number.isFinite(saved.riskBudget)) {
+          setRiskBudget(saved.riskBudget);
+        } else {
+          setRiskBudget(DEFAULT_RISK_BUDGET);
+        }
+        if (typeof saved.colorBlind === "boolean") setColorBlind(saved.colorBlind);
+      } else if (prevId !== "guest") {
+        // Switching to a brand-new profile from another signed-in account: start clean (zero cross-account leak).
+        setHoldings([]);
+        setHistory([]);
+        setJournal([]);
+        setWatch(STARTER_WATCH);
+        setCustom([]);
+        setRiskBudget(DEFAULT_RISK_BUDGET);
+      }
+      window.setTimeout(() => {
+        isHydratingProfileRef.current = false;
+      }, 0);
+    };
+
+    window.addEventListener(PAPER_AUTH_EVENT, syncProfile);
+    window.addEventListener("storage", syncProfile);
+    return () => {
+      window.removeEventListener(PAPER_AUTH_EVENT, syncProfile);
+      window.removeEventListener("storage", syncProfile);
+    };
+  }, [setHoldings, setHistory, setJournal, setWatch, setCustom, setRiskBudget, setColorBlind]);
+
+  useEffect(() => {
+    if (isHydratingProfileRef.current) return;
+    const snap: ProfileSnapshot = { holdings, history, journal, watch, custom, riskBudget, colorBlind };
+    saveVaultPortfolioSnapshot(activeProfileIdRef.current, snap);
+  }, [holdings, history, journal, watch, custom, riskBudget, colorBlind]);
   const [watchlistOpen, setWatchlistOpen] = useState(false);
   const [friendshipOpen, setFriendshipOpen] = useState(false);
   const [friendshipReturnFocus, setFriendshipReturnFocus] = useState<HTMLElement | null>(null);
