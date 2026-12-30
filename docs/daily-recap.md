@@ -1,46 +1,48 @@
-# NIFTY 500 End-of-Day Recap — 2026-12-29 · 15:30 IST
+# NIFTY 500 End-of-Day Recap — 2026-12-30 · 15:30 IST
 
 Source: NSE end-of-day files · *Descriptive data only, not investment advice.*
 
 ## Key Indices
-- **Nifty 50**: 25,274.85 (-0.46%)
-- **Bank Nifty**: 62,849.75 (-0.86%)
-- **Fin Nifty**: 28,269.60 (-0.41%)
-- **Midcap Select**: 14,197.25 (-0.31%)
-- **Nifty IT**: 31,752.10 (-0.37%)
-- **India VIX**: 13.10 (+1.16%)
-- **Nifty 500**: 23,656.80 (-0.34%)
+- **Nifty 50**: 25,078.65 (-0.78%)
+- **Bank Nifty**: 62,653.45 (-0.31%)
+- **Fin Nifty**: 27,855.50 (-1.46%)
+- **Midcap Select**: 14,090.60 (-0.75%)
+- **Nifty IT**: 31,749.55 (-0.01%)
+- **India VIX**: 13.39 (+2.21%)
+- **Nifty 500**: 23,443.05 (-0.90%)
 
 ## Market Breadth (502 stocks)
-- **Advancing:** 187 (37.25%) · **Declining:** 309 · **Unchanged:** 6
-- **A/D Ratio:** 0.61
-- **Above SMA 20 / SMA 50:** 25.75% / 41.73%
-- **Near 52W High / Low (within 3%):** 38 / 73
+- **Advancing:** 144 (28.69%) · **Declining:** 356 · **Unchanged:** 2
+- **A/D Ratio:** 0.4
+- **Above SMA 20 / SMA 50:** 24.75% / 37.3%
+- **Near 52W High / Low (within 3%):** 32 / 97
 
 ## Sector Rotation
-- **Lead:** [Information Technology](https://caveat-emptor-nse.vercel.app/sectors/information-technology/) (+0.21%, 32% advancing)
-- **Lead:** [Automobile and Auto Components](https://caveat-emptor-nse.vercel.app/sectors/automobile-and-auto-components/) (+0.06%, 47.5% advancing)
-- **Lead:** [Healthcare](https://caveat-emptor-nse.vercel.app/sectors/healthcare/) (+0.03%, 38.64% advancing)
-- **Lag:** [Construction](https://caveat-emptor-nse.vercel.app/sectors/construction/) (-1.08%, 23.08% advancing)
-- **Lag:** [Media Entertainment & Publication](https://caveat-emptor-nse.vercel.app/sectors/media-entertainment-and-publication/) (-1.02%, 0% advancing)
-- **Lag:** [Realty](https://caveat-emptor-nse.vercel.app/sectors/realty/) (-0.92%, 9.09% advancing)
+- **Lead:** [Consumer Services](https://caveat-emptor-nse.vercel.app/sectors/consumer-services/) (+0.46%, 56.52% advancing)
+- **Lead:** [Textiles](https://caveat-emptor-nse.vercel.app/sectors/textiles/) (-0.45%, 60% advancing)
+- **Lead:** [Healthcare](https://caveat-emptor-nse.vercel.app/sectors/healthcare/) (-0.46%, 43.18% advancing)
+- **Lag:** [Telecommunication](https://caveat-emptor-nse.vercel.app/sectors/telecommunication/) (-3.20%, 18.18% advancing)
+- **Lag:** [Fast Moving Consumer Goods](https://caveat-emptor-nse.vercel.app/sectors/fast-moving-consumer-goods/) (-3.18%, 17.86% advancing)
+- **Lag:** [Construction](https://caveat-emptor-nse.vercel.app/sectors/construction/) (-3.08%, 7.69% advancing)
 
 ## Notable Signals
+- Broad selling pressure: A/D ratio 0.4 (28.69% advancing)
+- Sector rotation spread of 3.66% between Consumer Services and Telecommunication
 - 5+ NIFTY 500 stocks traded above 2.5× 20-day average volume
 
 ## Top 5 Session Gainers
-- [EMAMILTD](https://caveat-emptor-nse.vercel.app/stocks/emamiltd/): ₹432.80 (+6.29%)
-- [FRACTAL](https://caveat-emptor-nse.vercel.app/stocks/fractal/): ₹851.50 (+6.15%)
-- [HUDCO](https://caveat-emptor-nse.vercel.app/stocks/hudco/): ₹153.96 (+5.63%)
-- [VEDPOWER](https://caveat-emptor-nse.vercel.app/stocks/vedpower/): ₹32.59 (+4.82%)
-- [TEGA](https://caveat-emptor-nse.vercel.app/stocks/tega/): ₹1,395.50 (+4.14%)
+- [CPPLUS](https://caveat-emptor-nse.vercel.app/stocks/cpplus/): ₹4,720.50 (+7.26%)
+- [TBOTEK](https://caveat-emptor-nse.vercel.app/stocks/tbotek/): ₹1,577.70 (+6.77%)
+- [FLUOROCHEM](https://caveat-emptor-nse.vercel.app/stocks/fluorochem/): ₹5,605.50 (+6.69%)
+- [SUMICHEM](https://caveat-emptor-nse.vercel.app/stocks/sumichem/): ₹354.70 (+6.25%)
+- [SYRMA](https://caveat-emptor-nse.vercel.app/stocks/syrma/): ₹1,709.00 (+5.36%)
 
 ## Top 5 Session Decliners
-- [INOXWIND](https://caveat-emptor-nse.vercel.app/stocks/inoxwind/): ₹49.50 (-8.16%)
-- [KAYNES](https://caveat-emptor-nse.vercel.app/stocks/kaynes/): ₹2,584.90 (-5.11%)
-- [FLUOROCHEM](https://caveat-emptor-nse.vercel.app/stocks/fluorochem/): ₹5,254.10 (-4.82%)
-- [ECLERX](https://caveat-emptor-nse.vercel.app/stocks/eclerx/): ₹1,596.10 (-4.76%)
-- [FIRSTCRY](https://caveat-emptor-nse.vercel.app/stocks/firstcry/): ₹163.74 (-3.82%)
+- [PATANJALI](https://caveat-emptor-nse.vercel.app/stocks/patanjali/): ₹228.45 (-23.08%)
+- [CUPID](https://caveat-emptor-nse.vercel.app/stocks/cupid/): ₹292.05 (-23.00%)
+- [KAYNES](https://caveat-emptor-nse.vercel.app/stocks/kaynes/): ₹2,328.00 (-9.94%)
+- [RAILTEL](https://caveat-emptor-nse.vercel.app/stocks/railtel/): ₹208.51 (-9.75%)
+- [IIFL](https://caveat-emptor-nse.vercel.app/stocks/iifl/): ₹442.15 (-9.50%)
 
 ---
-Live recap page: https://caveat-emptor-nse.vercel.app/recaps/2026-12-29/ · Heatmap: https://caveat-emptor-nse.vercel.app/heatmap · Top Movers: https://caveat-emptor-nse.vercel.app/top-movers
+Live recap page: https://caveat-emptor-nse.vercel.app/recaps/2026-12-30/ · Heatmap: https://caveat-emptor-nse.vercel.app/heatmap · Top Movers: https://caveat-emptor-nse.vercel.app/top-movers

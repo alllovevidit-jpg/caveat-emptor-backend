@@ -1,0 +1,329 @@
+{
+  "asOf": "2026-12-30",
+  "asOfTimeIst": "15:30 IST",
+  "source": "NSE end-of-day files",
+  "generatedAt": "2026-12-30T20:26:32.312Z",
+  "indices": [
+    {
+      "key": "NIFTY50",
+      "label": "Nifty 50",
+      "close": 25078.65,
+      "changePct": -0.78
+    },
+    {
+      "key": "BANKNIFTY",
+      "label": "Bank Nifty",
+      "close": 62653.45,
+      "changePct": -0.31
+    },
+    {
+      "key": "FINNIFTY",
+      "label": "Fin Nifty",
+      "close": 27855.5,
+      "changePct": -1.46
+    },
+    {
+      "key": "MIDCPNIFTY",
+      "label": "Midcap Select",
+      "close": 14090.6,
+      "changePct": -0.75
+    },
+    {
+      "key": "NIFTYIT",
+      "label": "Nifty IT",
+      "close": 31749.55,
+      "changePct": -0.01
+    },
+    {
+      "key": "INDIAVIX",
+      "label": "India VIX",
+      "close": 13.39,
+      "changePct": 2.21
+    },
+    {
+      "key": "NIFTY500",
+      "label": "Nifty 500",
+      "close": 23443.05,
+      "changePct": -0.9
+    }
+  ],
+  "breadth": {
+    "total": 502,
+    "adv": 144,
+    "dec": 356,
+    "unch": 2,
+    "adRatio": 0.4,
+    "advPct": 28.69,
+    "pctAboveSma20": 24.75,
+    "pctAboveSma50": 37.3,
+    "nearHigh52Count": 32,
+    "nearLow52Count": 97
+  },
+  "topSectors": [
+    {
+      "name": "Consumer Services",
+      "slug": "consumer-services",
+      "count": 23,
+      "avgChangePct": 0.46,
+      "advPct": 56.52
+    },
+    {
+      "name": "Textiles",
+      "slug": "textiles",
+      "count": 5,
+      "avgChangePct": -0.45,
+      "advPct": 60
+    },
+    {
+      "name": "Healthcare",
+      "slug": "healthcare",
+      "count": 44,
+      "avgChangePct": -0.46,
+      "advPct": 43.18
+    }
+  ],
+  "bottomSectors": [
+    {
+      "name": "Telecommunication",
+      "slug": "telecommunication",
+      "count": 11,
+      "avgChangePct": -3.2,
+      "advPct": 18.18
+    },
+    {
+      "name": "Fast Moving Consumer Goods",
+      "slug": "fast-moving-consumer-goods",
+      "count": 28,
+      "avgChangePct": -3.18,
+      "advPct": 17.86
+    },
+    {
+      "name": "Construction",
+      "slug": "construction",
+      "count": 13,
+      "avgChangePct": -3.08,
+      "advPct": 7.69
+    }
+  ],
+  "gainers": [
+    {
+      "symbol": "CPPLUS",
+      "slug": "cpplus",
+      "name": "Aditya Infotech Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 4720.5,
+      "changePct": 7.26,
+      "volRatio": 6.21,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": true,
+      "nearLow52": false
+    },
+    {
+      "symbol": "TBOTEK",
+      "slug": "tbotek",
+      "name": "TBO Tek Ltd.",
+      "industry": "Consumer Services",
+      "sectorSlug": "consumer-services",
+      "close": 1577.7,
+      "changePct": 6.77,
+      "volRatio": 4.83,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "FLUOROCHEM",
+      "slug": "fluorochem",
+      "name": "Gujarat Fluorochemicals Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 5605.5,
+      "changePct": 6.69,
+      "volRatio": 6.52,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": true,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SUMICHEM",
+      "slug": "sumichem",
+      "name": "Sumitomo Chemical India Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 354.7,
+      "changePct": 6.25,
+      "volRatio": 13.03,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SYRMA",
+      "slug": "syrma",
+      "name": "Syrma SGS Technology Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 1709,
+      "changePct": 5.36,
+      "volRatio": 2.15,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "PATANJALI",
+      "slug": "patanjali",
+      "name": "Patanjali Foods Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 228.45,
+      "changePct": -23.08,
+      "volRatio": 5.08,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "CUPID",
+      "slug": "cupid",
+      "name": "Cupid Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 292.05,
+      "changePct": -23,
+      "volRatio": 4.36,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "KAYNES",
+      "slug": "kaynes",
+      "name": "Kaynes Technology India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 2328,
+      "changePct": -9.94,
+      "volRatio": 3.75,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": true
+    },
+    {
+      "symbol": "RAILTEL",
+      "slug": "railtel",
+      "name": "Railtel Corporation Of India Ltd.",
+      "industry": "Telecommunication",
+      "sectorSlug": "telecommunication",
+      "close": 208.51,
+      "changePct": -9.75,
+      "volRatio": 5.3,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": true
+    },
+    {
+      "symbol": "IIFL",
+      "slug": "iifl",
+      "name": "IIFL Finance Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 442.15,
+      "changePct": -9.5,
+      "volRatio": 1.09,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "volumeSpikes": [
+    {
+      "symbol": "SUMICHEM",
+      "slug": "sumichem",
+      "name": "Sumitomo Chemical India Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 354.7,
+      "changePct": 6.25,
+      "volRatio": 13.03,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "ABSLAMC",
+      "slug": "abslamc",
+      "name": "Aditya Birla Sun Life AMC Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 908.4,
+      "changePct": 1.04,
+      "volRatio": 12.74,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SUNTV",
+      "slug": "suntv",
+      "name": "Sun TV Network Ltd.",
+      "industry": "Media Entertainment & Publication",
+      "sectorSlug": "media-entertainment-and-publication",
+      "close": 556.6,
+      "changePct": 3.19,
+      "volRatio": 12.01,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "KIRLOSBROS",
+      "slug": "kirlosbros",
+      "name": "Kirloskar Brothers Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 1660.1,
+      "changePct": 3.2,
+      "volRatio": 9.12,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "GILLETTE",
+      "slug": "gillette",
+      "name": "Gillette India Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 6970,
+      "changePct": -5.21,
+      "volRatio": 8.68,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": true
+    }
+  ],
+  "anomalies": [
+    "Broad selling pressure: A/D ratio 0.4 (28.69% advancing)",
+    "Sector rotation spread of 3.66% between Consumer Services and Telecommunication",
+    "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
+  ]
+}
