@@ -199,10 +199,13 @@ def run_backtest(
 ) -> Dict[str, Any]:
     # observations[(h)] -> list of (day, verdict, raw_return)
     obs: Dict[int, List[Tuple[str, str, float]]] = {h: [] for h in horizons}
-    trades: List[Tuple[float, str]] = []
+    # CE-005: carry (entry_day, symbol, ret, kind) for deterministic chronological sorting
+    trades: List[Tuple[str, str, float, str]] = []
+    extreme_forward_count = 0
     stocks_used = 0
 
-    for _, candles in candle_sets.items():
+    for symbol in sorted(candle_sets.keys()):
+        candles = candle_sets[symbol]
         if len(candles) < MIN_BARS + min(horizons):
             continue
         closes = [c[1] for c in candles]
@@ -213,19 +216,22 @@ def run_backtest(
                 bad[idx] = True
         stocks_used += 1
         for i in range(MIN_BARS - 1, len(candles) - 1):
-            if any(bad[max(0, i - 5) : i + 2]):
+            # CE-004: eligibility strictly uses information available on or before decision bar i (no future exclusion)
+            if any(bad[max(0, i - 5) : i + 1]):
                 continue
             res = score_at(closes, i)
             if res is None:
                 continue
             _, verdict = res
             for h in horizons:
-                if i + h < len(candles) and closes[i] > 0 and not any(bad[i + 1 : i + h + 1]):
+                if i + h < len(candles) and closes[i] > 0:
+                    if any(bad[i + 1 : i + h + 1]):
+                        extreme_forward_count += 1
                     obs[h].append((days[i], verdict, (closes[i + h] / closes[i] - 1.0) * 100.0))
-            if verdict in BUY and not any(bad[i + 1 : min(len(candles), i + TRADE_DAYS + 1)]):
+            if verdict in BUY:
                 t = simulate_trade(candles, i, cost_pct)
                 if t is not None:
-                    trades.append(t)
+                    trades.append((days[i + 1], symbol, t[0], t[1]))
 
     buckets: Dict[str, Dict[str, Any]] = {v: {} for v in VERDICTS}
     buckets["ALL BUY"] = {}
@@ -269,36 +275,57 @@ def run_backtest(
 
     trade_summary: Dict[str, Any]
     if trades:
-        rets = [r for r, _ in trades]
+        # CE-005: sort chronologically by (entry_day, symbol) and aggregate equal-weight daily cohorts
+        # instead of sequential per-symbol compounding (prevents 3 concurrent +10% trades reading +33.1%).
+        trades.sort(key=lambda t: (t[0], t[1]))
+        rets = [r for _, _, r, _ in trades]
         wins = [r for r in rets if r > 0]
         losses = [abs(r) for r in rets if r < 0]
         avg_win = statistics.fmean(wins) if wins else 0.0
         avg_loss = statistics.fmean(losses) if losses else 0.0
+
+        by_entry_day: Dict[str, List[float]] = defaultdict(list)
+        for entry_day, _, ret, _ in trades:
+            by_entry_day[entry_day].append(ret)
+        cohort_days = sorted(by_entry_day.keys())
+        cohort_means = [statistics.fmean(by_entry_day[d]) for d in cohort_days]
+
+        # Compound non-overlapping / cohort-averaged daily returns (order-invariant)
         equity = 1.0
         peak = 1.0
         max_dd = 0.0
-        for r in rets:
-            equity *= max(0.01, 1.0 + r / 100.0)
+        for cohort_ret in cohort_means:
+            equity *= max(0.01, 1.0 + cohort_ret / 100.0)
             if equity > peak:
                 peak = equity
             dd = (peak - equity) / peak * 100.0
             if dd > max_dd:
                 max_dd = dd
+
         trade_summary = {
             "n": len(trades),
+            "methodology": "equal_weight_entry_cohort_event_study",
+            "cohort_days": len(cohort_days),
+            "extreme_forward_events": extreme_forward_count,
             "win_rate": round(100.0 * len(wins) / len(rets), 1),
             "avg_net_return": round(statistics.fmean(rets), 3),
             "total_return_pct": round((equity - 1.0) * 100.0, 2),
             "max_drawdown_pct": round(max_dd, 2),
             "risk_reward": round(avg_win / avg_loss, 2) if avg_loss > 0 else None,
-            "stopped_pct": round(100.0 * sum(1 for _, k in trades if k == "stop") / len(trades), 1),
-            "target_pct": round(100.0 * sum(1 for _, k in trades if k == "target") / len(trades), 1),
-            "timed_out_pct": round(100.0 * sum(1 for _, k in trades if k == "time") / len(trades), 1),
+            "stopped_pct": round(100.0 * sum(1 for _, _, _, k in trades if k in ("stop", "gap_stop")) / len(trades), 1),
+            "target_pct": round(100.0 * sum(1 for _, _, _, k in trades if k == "target") / len(trades), 1),
+            "timed_out_pct": round(100.0 * sum(1 for _, _, _, k in trades if k == "time") / len(trades), 1),
             "cost_pct": cost_pct,
             "cost_breakdown": DEFAULT_COST_BREAKDOWN,
         }
     else:
-        trade_summary = {"n": 0, "cost_pct": cost_pct, "cost_breakdown": DEFAULT_COST_BREAKDOWN}
+        trade_summary = {
+            "n": 0,
+            "methodology": "equal_weight_entry_cohort_event_study",
+            "extreme_forward_events": extreme_forward_count,
+            "cost_pct": cost_pct,
+            "cost_breakdown": DEFAULT_COST_BREAKDOWN,
+        }
 
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),

@@ -349,9 +349,20 @@ export function useMarketSocket(customKeys: string[]) {
         if (!alive || !payload?.quotes || !payload.count) return;
         setQuotes((prev) => {
           const next = { ...prev };
+          const rank = (src?: string): number =>
+            src === "fyers" ? 4 : src === "upstox" ? 3 : src === "nse" ? 2 : src === "yahoo" ? 1 : 0;
           for (const [k, q] of Object.entries(payload.quotes!)) {
-            if (!q) continue;
-            const prevVol = prev[k]?.volume ?? 0;
+            if (!q || !Number.isFinite(q.ltp) || q.ltp <= 0) continue;
+            const cur = prev[k];
+            if (cur) {
+              const curTs = Number(cur.ts || 0);
+              const inTs = Number(q.ts || 0);
+              // CE-001: never let an older delayed quote overwrite a newer or higher-priority quote
+              if (inTs > 0 && curTs > 0 && inTs < curTs) continue;
+              if (inTs === curTs && rank(cur.source) > rank(q.source)) continue;
+              if (inTs === 0 && curTs > 0 && rank(cur.source) >= rank(q.source)) continue;
+            }
+            const prevVol = cur?.volume ?? 0;
             next[k] = q.volume > 0 ? q : { ...q, volume: prevVol };
           }
           return next;

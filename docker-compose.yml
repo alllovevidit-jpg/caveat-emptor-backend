@@ -2,6 +2,13 @@ services:
   marketmind-api:
     build: .
     env_file: .env
+    environment:
+      SIGNALDESK_DB_PATH: /data/signaldesk_state.db
+    volumes:
+      - signaldesk_data:/data
     ports:
       - "8000:8000"
     restart: unless-stopped
+
+volumes:
+  signaldesk_data:

@@ -1852,6 +1852,27 @@ async def health(request: Request, response: Response) -> Dict[str, Any]:
     return payload
 
 
+@app.get("/ready")
+async def readiness(request: Request, response: Response) -> Dict[str, Any]:
+    """CE-019: Strict data-readiness probe (separate from process liveness)."""
+    limiter.check(_client_id(request), "health", 180)
+    payload = _pipeline_health_payload()
+    has_data = int(payload.get("symbols_with_data") or 0) > 0
+    is_open = bool(payload.get("marketOpen"))
+    data_ready = has_data and (not is_open or (not payload.get("stale") and not payload.get("pollFailing")))
+    if not data_ready:
+        response.status_code = 503
+    return {
+        "ready": data_ready,
+        "marketOpen": is_open,
+        "pipeline_status": payload.get("pipeline_status"),
+        "source": payload.get("source"),
+        "freshness": payload.get("freshness"),
+        "symbols_with_data": payload.get("symbols_with_data"),
+        "stale": payload.get("stale"),
+    }
+
+
 @app.get("/api/v1/market/status")
 async def market_status(request: Request) -> Dict[str, Any]:
     """Detailed market-data pipeline status and freshness diagnostics."""

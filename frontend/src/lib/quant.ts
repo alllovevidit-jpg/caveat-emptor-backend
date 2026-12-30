@@ -22,8 +22,8 @@ import type {
 export const TRAILING_STOP_PCT = 0.035;
 export const RISK_FREE_ANNUAL = 0.065;
 export const DEFAULT_RISK_BUDGET = 50000;
-export const COST_PCT = 0.25;
-export const COST_NOTE = `${COST_PCT}% round-trip costs`;
+export const COST_PCT = 0.324;
+export const COST_NOTE = `${COST_PCT}% round-trip Indian delivery costs + DP + slippage (matches backend)`;
 export const TARGET_PCT = 0.08;
 export const HARD_STOP_PCT = 0.05;
 
