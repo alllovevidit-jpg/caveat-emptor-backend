@@ -14,6 +14,7 @@ import "./styles/friendship-note.css";
 import "./styles/liquid-gold.css";
 import "./styles/desk-luxury.css";
 import "./styles/mobile-trading-app.css";
+import "./styles/tick-flash.css";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
