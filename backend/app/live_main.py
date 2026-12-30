@@ -309,6 +309,7 @@ POLLER_LOCK_PATH = os.getenv("POLLER_LOCK_PATH", "/tmp/signaldesk-poller.lock")
 
 SOURCE_LABELS = {
     "fyers": "Fyers + polling",
+    "upstox": "Upstox, live",
     "nse": "NSE, near real-time",
     "yahoo": "Yahoo, delayed",
     "none": "No data source",
@@ -561,11 +562,13 @@ class MarketHub:
         session = get_market_session()
         src = self.source()
         detail = ""
-        label = SOURCE_LABELS[src]
+        label = SOURCE_LABELS.get(src, f"Unknown ({src})")
         if src == "fyers":
             detail = f"Fyers streams {len(ALL_FYERS_SYMBOLS)} instruments; market-wide polling covers the remaining constituents."
             if self.poll_detail:
                 detail += f" {self.poll_detail}"
+        elif src == "upstox":
+            detail = self.poll_detail or "Upstox v2 live market quotes covering NIFTY 500 constituents."
         elif src in ("nse", "yahoo"):
             detail = self.poll_detail
             if not self.fyers_configured:
