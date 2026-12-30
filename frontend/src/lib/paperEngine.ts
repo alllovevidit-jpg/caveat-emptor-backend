@@ -83,7 +83,7 @@ export function computeIndianCharges(
   const stampDuty =
     side === "buy" ? turnover * (product === "CNC" ? 0.00015 : 0.00003) : 0;
   const gst = 0.18 * (brokerage + exchangeTxn + sebi);
-  const dpCharge = product === "CNC" && side === "sell" ? 15.34 : 0;
+  const dpCharge = product === "CNC" && side === "sell" ? 15.93 : 0;
 
   const total = brokerage + stt + exchangeTxn + sebi + stampDuty + gst + dpCharge;
   const effectivePct = (total / turnover) * 100;

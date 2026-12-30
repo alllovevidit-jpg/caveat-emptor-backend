@@ -22,7 +22,7 @@ import { useGridColumns } from "./hooks/useGridColumns";
 import { WindowedSectorGrid } from "./components/WindowedScreener";
 
 import { OverviewWorkspace } from "./components/OverviewWorkspace";
-import { PortfolioModal } from "./components/PortfolioModal";
+const PortfolioModal = lazy(() => import("./components/PortfolioModal").then((m) => ({ default: m.PortfolioModal })));
 const TopMoversPage = lazy(() => import("./components/TopMoversPage").then((m) => ({ default: m.TopMoversPage })));
 const NewsPage = lazy(() => import("./components/NewsPage").then((m) => ({ default: m.NewsPage })));
 const MarketsPage = lazy(() => import("./components/MarketsPage").then((m) => ({ default: m.MarketsPage })));

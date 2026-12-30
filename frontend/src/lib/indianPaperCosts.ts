@@ -60,14 +60,16 @@ export function estimateIndianCharges(
   const sebiFee = turnover * 0.000001;
   const gst = (brokerage + exchangeFee + sebiFee) * 0.18;
   const stampDuty = side === "buy" ? turnover * (product === "CNC" ? 0.00015 : 0.00003) : 0;
+  // AR-002: include CDSL/NSDL sell-side CNC DP charge (₹15.93 incl. GST, matches backend backtest.py 0.01593%/₹1L)
+  const dpCharge = product === "CNC" && side === "sell" ? 15.93 : 0;
 
-  const totalCharges = brokerage + stt + exchangeFee + sebiFee + gst + stampDuty;
+  const totalCharges = brokerage + stt + exchangeFee + sebiFee + gst + stampDuty + dpCharge;
   const netAmount = side === "buy" ? turnover + totalCharges : Math.max(0, turnover - totalCharges);
 
   // Approximate round-trip breakeven % for planning
   const roundTripEst =
     product === "CNC"
-      ? totalCharges + turnover * 0.001 + exchangeFee + sebiFee + gst
+      ? totalCharges + turnover * 0.001 + exchangeFee + sebiFee + gst + (side === "buy" ? 15.93 : 0)
       : totalCharges * 1.85;
   const breakevenMovePct = (roundTripEst / turnover) * 100;
   const breakevenPrice = safePrice * (1 + breakevenMovePct / 100);

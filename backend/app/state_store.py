@@ -289,6 +289,24 @@ class StateStore:
             for r in rows
         ]
 
+    def prune_and_checkpoint(self, retention_days: int = 400) -> int:
+        """AR-006: Prune old candles and run passive WAL checkpoint to bound SQLite disk growth."""
+        cutoff = time.time() - max(30, int(retention_days)) * 86400.0
+        with self._lock:
+            try:
+                conn = self._connect()
+                cur = conn.execute(
+                    "DELETE FROM ohlcv_candles_v2 WHERE candle_timestamp < ?",
+                    (cutoff,),
+                )
+                deleted = int(cur.rowcount or 0)
+                conn.commit()
+                conn.execute("PRAGMA wal_checkpoint(PASSIVE);")
+                return deleted
+            except sqlite3.Error as exc:
+                log.warning("StateStore prune_and_checkpoint failed: %s", exc)
+                return 0
+
     def close(self) -> None:
         with self._lock:
             if self._conn is not None:

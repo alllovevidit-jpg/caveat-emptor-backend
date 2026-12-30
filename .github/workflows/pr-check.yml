@@ -25,5 +25,5 @@ jobs:
           python3 -m py_compile backend/app/live_main.py backend/app/market_calendar.py backend/app/backtest.py backend/app/data_integrity.py backend/app/analytics.py backend/app/state_store.py
           python3 -m unittest backend/tests/test_audit_suite.py -v
 
-      - name: Build frontend and run consistency audit
-        run: npm --prefix frontend ci && npm --prefix frontend run build && node scripts/consistency-audit.mjs
+      - name: Build frontend, run unit tests, and run consistency audit
+        run: npm --prefix frontend ci && node frontend/scripts/unit-tests.mjs && npm --prefix frontend run build && node scripts/consistency-audit.mjs

@@ -1875,9 +1875,26 @@ async def readiness(request: Request, response: Response) -> Dict[str, Any]:
 
 @app.get("/api/v1/market/status")
 async def market_status(request: Request) -> Dict[str, Any]:
-    """Detailed market-data pipeline status and freshness diagnostics."""
+    """Detailed market-data pipeline status, freshness diagnostics, and reconciled breadth cohorts."""
     limiter.check(_client_id(request), "status", 180)
-    return _pipeline_health_payload()
+    payload = _pipeline_health_payload()
+    try:
+        from .data_integrity import compute_breadth_cohorts
+    except ImportError:
+        from data_integrity import compute_breadth_cohorts  # type: ignore
+    eligible = [sym for sym in NIFTY500_TICKERS]
+    qmap: Dict[str, Dict[str, Any]] = {}
+    for sym in eligible:
+        t = hub.latest.get(sym)
+        if t:
+            qmap[sym] = {
+                "ltp": t.get("ltp"),
+                "change_pct": t.get("chp"),
+                "source": t.get("src") or hub.source(),
+                "freshness": hub.freshness_state(),
+            }
+    payload["breadth_integrity"] = compute_breadth_cohorts(qmap, eligible)
+    return payload
 
 
 @app.get("/api/v1/health/data")

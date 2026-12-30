@@ -127,6 +127,26 @@ class TestAuditSuite(unittest.TestCase):
             self.assertEqual(len(with_prov), 2)
             store.close()
 
+    def test_ar006_state_store_prune_and_checkpoint(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            store = StateStore(os.path.join(tmp, "prune.db"))
+            old_ts = 1600000000.0  # 2020 (older than 400 days)
+            now_ts = datetime.now(timezone.utc).timestamp() - 86400.0
+            store.upsert_candles(
+                "INFY.NS",
+                "1d",
+                [
+                    (old_ts, 100.0, 102.0, 99.0, 101.0, 100000.0, True),
+                    (now_ts, 1500.0, 1520.0, 1490.0, 1510.0, 100000.0, True),
+                ],
+            )
+            deleted = store.prune_and_checkpoint(retention_days=400)
+            self.assertEqual(deleted, 1)
+            remaining = store.load_candles("INFY.NS")
+            self.assertEqual(len(remaining), 1)
+            self.assertAlmostEqual(remaining[0]["close"], 1510.0, places=2)
+            store.close()
+
     def test_ce013_cross_provider_same_session_dedup(self) -> None:
         # Midnight UTC (05:30 IST) and 15:30 IST on 2026-12-24 are the SAME NSE session
         ts_utc_midnight = datetime(2026, 12, 24, 0, 0, tzinfo=timezone.utc).timestamp()

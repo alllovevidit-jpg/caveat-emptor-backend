@@ -59,8 +59,7 @@ const stocks = data.filter((r) => r[iSym]).map((r) => ({
 const sectors = {};
 for (const s of stocks) (sectors[s.sector] ||= { name: s.industry, slug: s.sector, stocks: [] }).stocks.push(s);
 
-const CSS = `:root{color-scheme:dark light;--bg:#070b12;--fg:#eef4fa;--mut:#94a7ba;--card:#0d1724;--line:rgba(255,255,255,.11);--acc:#2dd4ff;--up:#3ddc97;--dn:#ff5d5d}
-@media(prefers-color-scheme:light){:root{--bg:#f6f8fb;--fg:#0b1220;--mut:#52627a;--card:#fff;--line:#dbe3ee;--acc:#0284c7;--up:#15803d;--dn:#b91c1c}}
+const CSS = `:root{color-scheme:dark;--bg:#070b12;--fg:#eef4fa;--mut:#94a7ba;--card:#0d1724;--line:rgba(255,255,255,.11);--acc:#2dd4ff;--up:#3ddc97;--dn:#ff5d5d}
 *{box-sizing:border-box}body{margin:0;font:16px/1.65 Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--fg)}
 .sd-hd{border-bottom:1px solid var(--line);background:var(--card);padding:12px 16px}.sd-hd-in{max-width:960px;margin:0 auto;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.sd-brand{font-weight:700;color:var(--fg);text-decoration:none;font-size:17px}.sd-brand span{color:var(--acc)}.sd-nav{display:flex;gap:14px;font-size:14px;flex-wrap:wrap}.sd-nav a{color:var(--mut);text-decoration:none}.sd-nav a:hover{color:var(--acc)}
 main{max-width:960px;margin:0 auto;padding:24px 16px 64px}a{color:var(--acc)}nav.bc{font-size:14px;color:var(--mut)}

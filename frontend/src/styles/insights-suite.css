@@ -780,11 +780,6 @@
   transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
 }
 
-:root[data-theme="light"] .ce-nav-founding {
-  background: rgba(161, 98, 7, 0.1);
-  color: var(--gold);
-}
-
 .ce-nav-founding:hover {
   background: rgba(227, 197, 103, 0.22);
   border-color: var(--gold);
