@@ -75,7 +75,7 @@ export const StockScorecard = memo(function StockScorecard({
           <div className="ce-sc-verdict">{card.verdict}</div>
           {card.var95Pct != null && (
             <div className="ce-sc-var muted small num">
-              Est. 1D 95% VaR: <strong>−{card.var95Pct.toFixed(2)}%</strong> · 4-pillar technical snapshot
+              Est. 1D 95% VaR: <strong>−{card.var95Pct.toFixed(2)}%</strong> · rule-based technical score (not a loss cap or probability)
             </div>
           )}
         </div>

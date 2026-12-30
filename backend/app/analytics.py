@@ -344,7 +344,11 @@ def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optio
         return None
     closes = [c[1] for c in candles]
     last = closes[-1]
-    window = closes[-252:]
+    window_candles = candles[-252:]
+    # CE-011: traded 52-week high/low uses candle HIGH and LOW extremes (never closing prices)
+    highs = [c[2] for c in window_candles if len(c) >= 4 and c[2] > 0]
+    lows = [c[3] for c in window_candles if len(c) >= 4 and c[3] > 0]
+    close_window = closes[-252:]
     r30 = None
     if len(closes) > 21 and closes[-22] > 0:
         r30 = (last / closes[-22] - 1.0) * 100.0
@@ -359,8 +363,11 @@ def build_analytics(candles: Sequence[Candle], bench: Sequence[Candle]) -> Optio
         "s50": rnd(sma(closes, 50)),
         "atr": rnd(atr_wilder(candles)),
         "b": rnd(beta_vs(candles, bench), 3),
-        "h": rnd(max(window)),
-        "l": rnd(min(window)),
+        "h": rnd(max(highs) if highs else max(close_window)),
+        "l": rnd(min(lows) if lows else min(close_window)),
+        "hc": rnd(max(close_window)),
+        "lc": rnd(min(close_window)),
+        "p52": len(window_candles) < 252,
         "r30": rnd(r30),
         "mh": rnd(None if (m := macd_hist(closes)) is None else m / last * 100.0, 3),
         "pb": rnd(bollinger_pctb(closes), 3),

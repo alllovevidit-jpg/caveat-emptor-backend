@@ -255,7 +255,7 @@ class StateStore:
         limit: int = 400,
         *,
         exchange: str = "NSE",
-        include_incomplete: bool = True,
+        include_incomplete: bool = False,
     ) -> List[Dict[str, Any]]:
         with self._lock:
             try:
