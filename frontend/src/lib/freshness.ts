@@ -37,6 +37,7 @@ export const fromWire = (w: WireTick): Quote => ({
 
 export const quoteSourceName = (source?: string, exchange?: string): string => {
   if (source === "fyers") return "Fyers";
+  if (source === "upstox") return "Upstox";
   if (source === "nse") return "NSE";
   if (source === "nse_eod") return "NSE EOD";
   if (source === "yahoo") return `Yahoo${exchange ? ` · ${exchange}` : ""}`;
@@ -94,10 +95,10 @@ export function classifyQuoteFreshness(
   }
   const effectiveTs = quote.exchangeTimestamp ?? quote.ts;
   const ageSec = quote.quoteAgeMs != null ? Math.max(0, Math.round(quote.quoteAgeMs / 1000)) : Math.max(0, Math.round(nowMs / 1000 - effectiveTs));
-  const isFyers = quote.source === "fyers";
+  const isRealTime = quote.source === "fyers" || quote.source === "upstox";
   const staleLimit = quote.source === "yahoo" ? 1200 : Math.max(90, (feed.pollIntervalSeconds || 6) * 8);
-  const refreshFailing = feed.pollFailing && !isFyers;
-  if (quote.freshnessStatus === "STALE" || refreshFailing || (feed.stale && !isFyers) || ageSec > staleLimit) {
+  const refreshFailing = feed.pollFailing && !isRealTime;
+  if (quote.freshnessStatus === "STALE" || refreshFailing || (feed.stale && !isRealTime) || ageSec > staleLimit) {
     return {
       kind: "stale",
       badge: "Stale",
@@ -117,8 +118,13 @@ export function classifyQuoteFreshness(
   }
   return {
     kind: "live",
-    badge: isFyers ? "Live" : "Near RT",
+    badge: isRealTime ? "Live" : "Near RT",
     cssClass: "fresh-live",
-    title: isFyers ? "Live Fyers WebSocket quote." : "Near real-time polled NSE quote.",
+    title:
+      quote.source === "fyers"
+        ? "Live Fyers WebSocket quote."
+        : quote.source === "upstox"
+          ? "Live Upstox market quote."
+          : "Near real-time polled NSE quote.",
   };
 }

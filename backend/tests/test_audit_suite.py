@@ -190,6 +190,43 @@ class TestAuditSuite(unittest.TestCase):
         self.assertEqual(rem_qty, 60)
         self.assertAlmostEqual(total_at_cost, round(1_000_000.0 + realized, 2), places=2)
 
+    def test_ce003_upstox_per_request_token_rotation(self) -> None:
+        import asyncio
+        from backend.app.providers import UpstoxProvider
+
+        seen_auth: list[str] = []
+
+        class _FakeResp:
+            status_code = 200
+            headers: dict = {}
+
+            def json(self):
+                return {
+                    "data": {
+                        "NSE_EQ:RELIANCE": {
+                            "instrument_token": "NSE_EQ|INE002A01018",
+                            "last_price": 1250.0,
+                            "ohlc": {"open": 1240.0, "high": 1260.0, "low": 1235.0, "close": 1245.0},
+                            "volume": 100000,
+                            "timestamp": "2026-12-30T15:29:59+05:30",
+                        }
+                    }
+                }
+
+        class _FakeClient:
+            async def get(self, _url, params=None, headers=None):
+                seen_auth.append((headers or {}).get("Authorization", ""))
+                return _FakeResp()
+
+        prov = UpstoxProvider({"RELIANCE.NS": "NSE_EQ|INE002A01018"}, access_token="TOKEN_A")
+        prov._client = _FakeClient()
+        asyncio.run(prov.fetch({"RELIANCE.NS"}))
+        gen_before = prov._token_generation
+        prov.set_access_token("TOKEN_B")
+        self.assertEqual(prov._token_generation, gen_before + 1)
+        asyncio.run(prov.fetch({"RELIANCE.NS"}))
+        self.assertEqual(seen_auth, ["Bearer TOKEN_A", "Bearer TOKEN_B"])
+
 
 if __name__ == "__main__":
     unittest.main()

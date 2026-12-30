@@ -369,7 +369,7 @@ export function useMarketSocket(customKeys: string[]) {
         });
         const ts = Number(payload.updatedAt ?? 0);
         setFeed((prev) => {
-          if (prev.source === "fyers" || prev.source === "nse") return prev;
+          if (prev.source === "fyers" || prev.source === "upstox" || prev.source === "nse") return prev;
           return {
             ...prev,
             source: "yahoo",

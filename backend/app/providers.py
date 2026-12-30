@@ -917,6 +917,7 @@ class UpstoxProvider:
         self.requests_failed = 0
         self.symbols_covered = 0
         self._blocked = False
+        self._token_generation = 0
 
     @property
     def configured(self) -> bool:
@@ -924,6 +925,9 @@ class UpstoxProvider:
 
     def set_access_token(self, token: str) -> None:
         self._access_token = (token or "").strip()
+        # CE-003: bump token generation so in-flight requests with an old token
+        # cannot trip the circuit breaker or overwrite state after rotation.
+        self._token_generation += 1
         self.reset_cooldown()
 
     def cooldown_remaining(self) -> int:
@@ -955,10 +959,7 @@ class UpstoxProvider:
             self._client = httpx.AsyncClient(
                 timeout=timeout,
                 follow_redirects=True,
-                headers={
-                    "Accept": "application/json",
-                    "Authorization": f"Bearer {self._access_token}",
-                },
+                headers={"Accept": "application/json"},
             )
         return self._client
 
@@ -980,13 +981,22 @@ class UpstoxProvider:
             return {}
 
         client = await self._ensure_client()
+        token = self._access_token
+        gen = self._token_generation
         out: Dict[str, Dict[str, Any]] = {}
         for i in range(0, len(instruments), self.CHUNK_SIZE):
             chunk = instruments[i : i + self.CHUNK_SIZE]
             self.requests_total += 1
             try:
-                resp = await client.get(self.QUOTE_URL, params={"instrument_key": ",".join(chunk)})
+                # CE-003: pass current Authorization header per request so token rotation takes effect immediately
+                resp = await client.get(
+                    self.QUOTE_URL,
+                    params={"instrument_key": ",".join(chunk)},
+                    headers={"Authorization": f"Bearer {token}"},
+                )
             except httpx.HTTPError as exc:
+                if gen != self._token_generation:
+                    raise ProviderError("Upstox token rotated during in-flight request") from exc
                 self.requests_failed += 1
                 self.last_error = f"Upstox network error: {str(exc)[:90]}"
                 self.last_error_code = exc.__class__.__name__
@@ -996,6 +1006,8 @@ class UpstoxProvider:
                 raise ProviderError(self.last_error) from exc
 
             if resp.status_code in (401, 403):
+                if gen != self._token_generation:
+                    raise ProviderError("Upstox stale-generation auth failure ignored after rotation")
                 self.requests_failed += 1
                 self.last_error = f"Upstox auth HTTP {resp.status_code} (token expired or invalid — rotate daily)"
                 self.last_error_code = resp.status_code

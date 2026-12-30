@@ -2020,8 +2020,20 @@ async def upstox_status() -> Dict[str, Any]:
     }
 
 
+def _require_operator(request: Request) -> None:
+    """CE-007: Guard broker OAuth credential mutation routes when MARKETMIND_API_KEY is configured."""
+    if not API_KEY:
+        return
+    auth_hdr = request.headers.get("authorization", "")
+    bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
+    op_key = request.headers.get("x-operator-key", "").strip() or request.headers.get("x-api-key", "").strip() or bearer
+    if not op_key or not hmac.compare_digest(op_key, API_KEY):
+        raise HTTPException(status_code=403, detail="Operator authorization required for broker OAuth administration.")
+
+
 @app.get("/api/upstox/login")
-async def upstox_login() -> Response:
+async def upstox_login(request: Request) -> Response:
+    _require_operator(request)
     if not UPSTOX_API_KEY:
         return HTMLResponse(
             "<body style='background:#070b12;color:#eef4fa;font-family:system-ui;padding:40px'>"

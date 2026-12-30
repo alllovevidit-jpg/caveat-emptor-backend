@@ -66,7 +66,7 @@ export function TerminalFeedPill({
     status === "live" &&
     !feed.pollFailing &&
     !feed.stale &&
-    (feed.source === "fyers" || feed.source === "nse" || feed.source === "yahoo");
+    (feed.source === "fyers" || feed.source === "upstox" || feed.source === "nse" || feed.source === "yahoo");
 
   let tone: "ok" | "warn" | "bad" = "ok";
   let text = feed.label;
