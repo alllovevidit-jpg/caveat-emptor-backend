@@ -1,268 +1,214 @@
 {
   "available": true,
   "stale": false,
-  "asOf": "29-Dec-2026",
-  "updatedAt": "2026-12-29T21:11:04.937878+00:00",
+  "asOf": "30-Dec-2026",
+  "updatedAt": "2026-12-30T20:16:21.596521+00:00",
   "source": "NSE India",
   "fiiDii": [
     {
       "category": "DII",
-      "date": "29-Dec-2026",
-      "buyValue": 14085.27,
-      "sellValue": 16179.36,
-      "netValue": -2094.09
+      "date": "30-Dec-2026",
+      "buyValue": 43576.54,
+      "sellValue": 41097.16,
+      "netValue": 2479.38
     },
     {
       "category": "FII/FPI",
-      "date": "29-Dec-2026",
-      "buyValue": 13090.16,
-      "sellValue": 8359.14,
-      "netValue": 4731.02
+      "date": "30-Dec-2026",
+      "buyValue": 13379.39,
+      "sellValue": 13748.47,
+      "netValue": -369.08
     }
   ],
   "largeDeals": [
     {
       "type": "BULK",
-      "symbol": "ACETEC",
-      "client": "ARIHANT CAPITAL MARKETS LIMITED",
-      "side": "BUY",
-      "qty": 2400.0,
-      "price": 82.55,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ATALREAL",
-      "client": "VENKATESHWARA INDUSTRIAL PROMOTION CO LIMITED",
-      "side": "BUY",
-      "qty": 642000.0,
-      "price": 13.82,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "PLUTUS WEALTH MANAGEMENT LLP",
-      "side": "BUY",
-      "qty": 203072.0,
-      "price": 535.27,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "MICROCURVES TRADING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 1180061.0,
-      "price": 537.28,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "BLITZQUANT RESEARCH LLP",
-      "side": "BUY",
-      "qty": 376407.0,
-      "price": 540.0,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "HRTI PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 473653.0,
-      "price": 531.45,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "JUMP TRADING FINANCIAL INDIA PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 239736.0,
-      "price": 537.36,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
+      "symbol": "ARROWGREEN",
       "client": "JUNOMONETA FINSOL PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 530934.0,
-      "price": 537.3,
-      "date": "29-Dec-2026"
+      "qty": 341454.0,
+      "price": 761.49,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "PLUSWEALTH CAPITAL MANAGEMENT LLP",
+      "symbol": "ARROWGREEN",
+      "client": "DIPAN MEHTA COMMODITIES PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 263452.0,
-      "price": 533.79,
-      "date": "29-Dec-2026"
+      "qty": 187914.0,
+      "price": 758.85,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "BAJAJHCARE",
+      "symbol": "ARROWGREEN",
+      "client": "ELIXIR WEALTH MANAGEMENT PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 196819.0,
+      "price": 772.34,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
+      "client": "HRTI PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 120453.0,
+      "price": 754.49,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 746369.0,
+      "price": 764.55,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
       "client": "QE SECURITIES LLP",
       "side": "BUY",
-      "qty": 703540.0,
-      "price": 531.13,
-      "date": "29-Dec-2026"
+      "qty": 272575.0,
+      "price": 754.1,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "BAJAJHCARE",
+      "symbol": "ARROWGREEN",
+      "client": "BLITZQUANT RESEARCH LLP",
+      "side": "BUY",
+      "qty": 656892.0,
+      "price": 767.33,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
+      "client": "QI-CAP INVESTMENTS PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 98450.0,
+      "price": 758.64,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
+      "client": "IMC INDIA SECURITIES PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 142586.0,
+      "price": 743.83,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
       "client": "IRAGE BROKING SERVICES LLP",
       "side": "BUY",
-      "qty": 318054.0,
-      "price": 540.28,
-      "date": "29-Dec-2026"
+      "qty": 293508.0,
+      "price": 766.26,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "ALPHAGREP SECURITIES PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 285684.0,
-      "price": 533.79,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
-      "client": "ALGOCORE TRADING LLP",
-      "side": "BUY",
-      "qty": 675119.0,
-      "price": 536.51,
-      "date": "29-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BAJAJHCARE",
+      "symbol": "ARROWGREEN",
       "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 233976.0,
-      "price": 539.11,
-      "date": "29-Dec-2026"
+      "qty": 340982.0,
+      "price": 761.76,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "BAJAJHCARE",
+      "symbol": "ARROWGREEN",
+      "client": "J4S FINANCIAL SOLUTIONS LLP",
+      "side": "BUY",
+      "qty": 113217.0,
+      "price": 761.85,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
       "client": "MARWADI SHARES AND FINANCE LTD.",
       "side": "BUY",
-      "qty": 170964.0,
-      "price": 536.2,
-      "date": "29-Dec-2026"
+      "qty": 293891.0,
+      "price": 762.69,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
+      "client": "CLT RESEARCH TECH PRIVATE LTD",
+      "side": "BUY",
+      "qty": 81508.0,
+      "price": 752.52,
+      "date": "30-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ARROWGREEN",
+      "client": "J4S FINANCIAL SOLUTIONS LLP",
+      "side": "BUY",
+      "qty": 310060.0,
+      "price": 759.96,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BLOCK",
       "symbol": "DIVISLAB",
-      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "client": "SOCIETE GENERALE",
       "side": "BUY",
-      "qty": 68025.0,
-      "price": 12888.0,
-      "date": "24-Dec-2026"
+      "qty": 75000.0,
+      "price": 12655.97,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BLOCK",
-      "symbol": "DMART",
-      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "symbol": "GMRAIRPORT",
+      "client": "GVL INVESTMENTS PVT. LTD",
       "side": "BUY",
-      "qty": 91382.0,
-      "price": 3414.0,
-      "date": "24-Dec-2026"
+      "qty": 34000000.0,
+      "price": 90.9,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BLOCK",
-      "symbol": "M&MFIN",
-      "client": "VALIANT CAPITAL MASTER FUND L P",
+      "symbol": "MPIMANIPAL",
+      "client": "AMANSA HOLDING PRIVATE LTD.",
       "side": "BUY",
-      "qty": 1273502.0,
-      "price": 254.05,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BLOCK",
-      "symbol": "RELIANCE",
-      "client": "VALIANT CAPITAL MASTER FUND L P",
-      "side": "BUY",
-      "qty": 337692.0,
-      "price": 1225.2,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BLOCK",
-      "symbol": "TITAN",
-      "client": "VALIANT CAPITAL MASTER FUND L P",
-      "side": "BUY",
-      "qty": 108905.0,
-      "price": 4802.9,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BLOCK",
-      "symbol": "ZOTA",
-      "client": "VALIANT CAPITAL MASTER FUND L P",
-      "side": "BUY",
-      "qty": 489571.0,
-      "price": 1371.6,
-      "date": "24-Dec-2026"
+      "qty": 9000000.0,
+      "price": 274.15,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BLOCK",
       "symbol": "DIVISLAB",
-      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "client": "MORGAN STANLEY ASIA SINGAPORE PTE",
       "side": "SELL",
-      "qty": 68025.0,
-      "price": 12888.0,
-      "date": "24-Dec-2026"
+      "qty": 75000.0,
+      "price": 12655.97,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BLOCK",
-      "symbol": "DMART",
-      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "symbol": "GMRAIRPORT",
+      "client": "VARALAKSHMI ENTERPRISES LLP",
       "side": "SELL",
-      "qty": 91382.0,
-      "price": 3414.0,
-      "date": "24-Dec-2026"
+      "qty": 34000000.0,
+      "price": 90.9,
+      "date": "30-Dec-2026"
     },
     {
       "type": "BLOCK",
-      "symbol": "M&MFIN",
-      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
+      "symbol": "MPIMANIPAL",
+      "client": "TOUCHSTONE TRUST SCHEME IV",
       "side": "SELL",
-      "qty": 1273502.0,
-      "price": 254.05,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BLOCK",
-      "symbol": "RELIANCE",
-      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
-      "side": "SELL",
-      "qty": 337692.0,
-      "price": 1225.2,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BLOCK",
-      "symbol": "TITAN",
-      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
-      "side": "SELL",
-      "qty": 108905.0,
-      "price": 4802.9,
-      "date": "24-Dec-2026"
-    },
-    {
-      "type": "BLOCK",
-      "symbol": "ZOTA",
-      "client": "VALIANT MAURITIUS PARTNERS LIMITED",
-      "side": "SELL",
-      "qty": 489571.0,
-      "price": 1371.6,
-      "date": "24-Dec-2026"
+      "qty": 9000000.0,
+      "price": 274.15,
+      "date": "30-Dec-2026"
     }
   ]
 }
