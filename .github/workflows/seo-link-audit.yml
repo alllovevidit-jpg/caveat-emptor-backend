@@ -1,0 +1,141 @@
+name: SEO Link Audit
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check sitemap routes and canonical tags
+        id: seo
+        continue-on-error: true
+        run: |
+          python3 <<'PY'
+          import os
+          import sys
+          import xml.etree.ElementTree as ET
+          from html.parser import HTMLParser
+          from urllib.error import HTTPError, URLError
+          from urllib.parse import urlparse
+          from urllib.request import Request, urlopen
+
+          SITEMAP = "https://caveat-emptor-nse.vercel.app/sitemap.xml"
+          SITE_HOST = "caveat-emptor-nse.vercel.app"
+          failures = []
+          checks = []
+
+          class CanonicalParser(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.hrefs = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag.lower() != "link":
+                      return
+                  values = dict(attrs)
+                  rel = (values.get("rel") or "").lower().split()
+                  if "canonical" in rel and values.get("href"):
+                      self.hrefs.append(values["href"])
+
+          def fetch(url):
+              request = Request(url, headers={"User-Agent": "market-mind-seo-audit"})
+              try:
+                  with urlopen(request, timeout=30) as response:
+                      return response.status, response.geturl(), response.read()
+              except HTTPError as error:
+                  return error.code, error.geturl(), error.read()
+              except (URLError, TimeoutError, OSError) as error:
+                  return None, url, str(error).encode("utf-8")
+
+          status, _, sitemap_body = fetch(SITEMAP)
+          if status != 200:
+              failures.append(f"Sitemap request returned HTTP {status or 'error'}.")
+          else:
+              try:
+                  root = ET.fromstring(sitemap_body)
+                  urls = [
+                      element.text.strip()
+                      for element in root.iter()
+                      if element.tag.endswith("loc") and element.text and element.text.strip()
+                  ]
+                  same_site = [url for url in urls if urlparse(url).hostname == SITE_HOST]
+                  top_level = [
+                      url for url in same_site
+                      if len([part for part in urlparse(url).path.split("/") if part]) == 1
+                  ]
+                  detail_routes = [
+                      url for url in same_site
+                      if len([part for part in urlparse(url).path.split("/") if part]) > 1
+                      if any(word in part.lower() for part in urlparse(url).path.split("/")
+                             for word in ("stock", "sector", "guide"))
+                  ]
+                  selected = list(dict.fromkeys(top_level + detail_routes[:15]))
+                  if len(detail_routes) < 15:
+                      failures.append(
+                          f"Sitemap contains only {len(detail_routes)} stock/sector/guide URLs; 15 are required."
+                      )
+                  if not top_level:
+                      failures.append("Sitemap contains no top-level routes.")
+                  for url in selected:
+                      route_status, final_url, body = fetch(url)
+                      message = f"HTTP {route_status or 'error'}"
+                      if route_status != 200:
+                          failures.append(f"{url}: {message}.")
+                          checks.append((url, message))
+                          continue
+                      parser = CanonicalParser()
+                      parser.feed(body.decode("utf-8", errors="replace"))
+                      final_path = urlparse(final_url).path
+                      canonical_ok = (
+                          final_path.endswith("/")
+                          and len(parser.hrefs) == 1
+                          and parser.hrefs[0] == final_url
+                      )
+                      if not canonical_ok:
+                          failures.append(
+                              f"{url}: expected one self-referencing trailing-slash canonical link."
+                          )
+                          message += "; canonical invalid"
+                      else:
+                          message += "; canonical OK"
+                      checks.append((url, message))
+              except ET.ParseError as error:
+                  failures.append(f"Sitemap XML could not be parsed: {error}.")
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("## SEO Link Audit\n\n")
+              summary.write("| URL | Result |\n| --- | --- |\n")
+              for url, result in checks:
+                  summary.write(f"| {url} | {result} |\n")
+              if failures:
+                  summary.write("\n### Failures\n\n")
+                  summary.writelines(f"- {failure}\n" for failure in failures)
+
+          if failures:
+              sys.exit(1)
+          PY
+
+      - name: Open or reuse seo-audit issue
+        if: steps.seo.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          existing_issue="$(gh issue list --state open --search 'in:title seo-audit' --limit 100 --json number,title --jq '[.[] | select(.title == "seo-audit")][0].number // empty')"
+          issue_body="The automated SEO link audit found failing route or canonical checks. See run: https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+          if [ -n "$existing_issue" ]; then
+            gh issue comment "$existing_issue" --body "$issue_body"
+          else
+            gh issue create --title "seo-audit" --body "$issue_body"
+          fi
+
+      - name: Fail the workflow when audit checks fail
+        if: steps.seo.outcome == 'failure'
+        run: exit 1

@@ -1,0 +1,75 @@
+name: Provenance Report
+
+on:
+  schedule:
+    - cron: "30 10 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch backend health
+        run: |
+          curl --fail --silent --show-error --retry 2 --retry-delay 5 --max-time 60 \
+            https://market-mind-backend-aipk.onrender.com/health \
+            --output "$RUNNER_TEMP/market-health.json"
+
+      - name: Write provenance report
+        run: |
+          python3 - "$RUNNER_TEMP/market-health.json" <<'PY'
+          import json
+          import os
+          import sys
+          from pathlib import Path
+
+          data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+          required = ("source", "freshness", "marketPhase", "universeCount", "symbols_with_data", "providers")
+          missing = [key for key in required if key not in data]
+          if missing:
+              raise SystemExit(f"Health response is missing required fields: {', '.join(missing)}")
+
+          providers = data["providers"]
+          if not isinstance(providers, dict):
+              raise SystemExit("Health response providers field is not an object.")
+
+          def cell(value):
+              if value is None:
+                  value = "unknown"
+              return str(value).replace("|", "\\|").replace("\n", " ")
+
+          rows = [
+              ("Source", data["source"]),
+              ("Freshness", data["freshness"]),
+              ("Market phase", data["marketPhase"]),
+              ("Universe count", data["universeCount"]),
+              ("Symbols with data", data["symbols_with_data"]),
+          ]
+          for name in ("fyers", "nse", "yahoo"):
+              state = providers.get(name)
+              if not isinstance(state, dict):
+                  raise SystemExit(f"Health response is missing provider state for {name}.")
+              if name == "fyers":
+                  status = "healthy" if state.get("healthy") else (
+                      "configured, unhealthy" if state.get("configured") else "not configured"
+                  )
+                  if state.get("token_rejected"):
+                      status += "; token rejected"
+              else:
+                  status = "in cooldown" if state.get("in_cooldown") else "available"
+              rows.append((f"Provider: {name}", status))
+
+          lines = [
+              "## Backend Provenance",
+              "",
+              "| Field | Value |",
+              "| --- | --- |",
+          ]
+          lines.extend(f"| {cell(name)} | {cell(value)} |" for name, value in rows)
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
+              summary.write("\n".join(lines) + "\n")
+          PY
