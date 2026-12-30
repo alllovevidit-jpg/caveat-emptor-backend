@@ -1,0 +1,24 @@
+name: Keep Supabase Warm
+
+on:
+  schedule:
+    - cron: "0 5 */3 * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  keep-warm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ping Supabase auth health
+        run: |
+          code="$(curl --silent --show-error --max-time 30 \
+            --output /dev/null --write-out '%{http_code}' \
+            https://soqbhygxagcmixigjchz.supabase.co/auth/v1/health)"
+          echo "Supabase health responded HTTP $code"
+          if [ "$code" != "200" ] && [ "$code" != "401" ]; then
+            echo "::error::Unexpected Supabase health status: HTTP $code"
+            exit 1
+          fi

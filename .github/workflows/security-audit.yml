@@ -1,0 +1,73 @@
+name: Security Audit
+
+on:
+  schedule:
+    - cron: "0 2 * * 1"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Audit frontend dependencies
+        continue-on-error: true
+        run: |
+          if npm --prefix frontend audit --audit-level=high; then
+            echo "Frontend dependency audit completed without high-severity vulnerabilities."
+          else
+            echo "::warning::Frontend dependency audit reported vulnerabilities or could not complete; review the step output."
+          fi
+
+      - name: Scan tracked files for leaked secrets
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          jwt_prefix='ey''J'
+          upstox_key='UPSTOX_API_''SECRET='
+          fyers_key='FYERS_ACCESS_''TOKEN='
+          role_marker='service_''role'
+
+          set +e
+          git grep -n -I -E \
+            -e "$jwt_prefix" \
+            -e "$upstox_key" \
+            -e "$fyers_key" \
+            -e "$role_marker" \
+            -- . ':!.env.example' ':!backend/.env.example' ':!docs/**' |
+            awk '
+              {
+                first = index($0, ":")
+                second = index(substr($0, first + 1), ":") + first
+                content = substr($0, second + 1)
+                if (content ~ /^[[:space:]]*(#|\/\/|\/\*|\*|<!--|--)/) next
+                print substr($0, 1, second - 1)
+                found = 1
+              }
+              END { if (found) exit 1 }
+            '
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+
+          if [ "${statuses[0]}" -gt 1 ]; then
+            echo "::error::git grep failed while scanning tracked files."
+            exit "${statuses[0]}"
+          fi
+          if [ "${statuses[1]}" -eq 1 ]; then
+            echo "::error::Potential leaked secret found in the listed tracked file and line locations."
+            exit 1
+          fi
