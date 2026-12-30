@@ -483,7 +483,7 @@ export function useMarketSocket(customKeys: string[]) {
         }
         return changed ? { ...prev, ...batch } : prev;
       });
-    }, 250);
+    }, 80);
 
     const wakeBackend = () => {
       if (healthWakeInFlight || closedByUs) return;

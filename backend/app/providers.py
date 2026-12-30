@@ -903,7 +903,7 @@ class UpstoxProvider:
     name = "upstox"
     delayed = False
     QUOTE_URL = "https://api.upstox.com/v2/market-quote/quotes"
-    CHUNK_SIZE = 450
+    CHUNK_SIZE = 500
 
     def __init__(self, key_to_instrument: Dict[str, str], access_token: str = "") -> None:
         self._key_to_instrument = key_to_instrument
