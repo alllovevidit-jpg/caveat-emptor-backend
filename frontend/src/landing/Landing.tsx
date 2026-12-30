@@ -287,10 +287,7 @@ function Landing() {
 
     let mm: gsap.MatchMedia | undefined;
     const ctx = gsap.context(() => {
-      /* ---- Loader, then intro ---- */
-      let seen = false;
-      try { seen = sessionStorage.getItem("sd.welcome.seen") === "1"; } catch { /* storage blocked */ }
-      const counter = { v: 0 };
+      /* ---- Instant hero intro (no blocking loader) ---- */
 
       const intro = gsap.timeline({ paused: true });
       intro
@@ -308,41 +305,11 @@ function Landing() {
         lenis?.start();
         ScrollTrigger.refresh();
       };
-      if (seen || !isDesktopFine) {
-        gsap.set(all(".ld-load"), { display: "none" });
-        start();
-        intro.play();
-      } else {
-        let finished = false;
-        const finishLoad = () => {
-          if (finished) return;
-          finished = true;
-          gsap.set(all(".ld-load"), { yPercent: -100, display: "none" });
-          try { sessionStorage.setItem("sd.welcome.seen", "1"); } catch { /* storage blocked */ }
-          start();
-        };
-        const safetyTimer = window.setTimeout(() => {
-          finishLoad();
-          intro.play();
-        }, 900);
-        gsap.timeline({
-          onComplete: () => {
-            window.clearTimeout(safetyTimer);
-            finishLoad();
-          },
-        })
-          .to(counter, {
-            v: 100,
-            duration: 0.25,
-            ease: "power2.out",
-            onUpdate: () => {
-              const n = all(".ld-load-n")[0];
-              if (n) n.textContent = `${Math.round(counter.v)}%`;
-            },
-          })
-          .to(all(".ld-load"), { yPercent: -100, duration: 0.32, ease: "power4.inOut" })
-          .add(() => { intro.play(); }, "-=0.25");
-      }
+      // Render the hero immediately on load/refresh — no blocking preloader delay in any browser.
+      gsap.set(all(".ld-load"), { display: "none" });
+      try { sessionStorage.setItem("sd.welcome.seen", "1"); } catch { /* storage blocked */ }
+      start();
+      intro.play();
 
       /* ---- Header hides on scroll down, returns on scroll up; velocity drives ticker depth ---- */
       const hdr = all(".ld-header")[0];
@@ -642,10 +609,8 @@ function Landing() {
         const ring = all(".ld-cursor-ring")[0];
         if (glow) gsap.set(glow, { xPercent: -50, yPercent: -50 });
         if (ring) gsap.set(ring, { xPercent: -50, yPercent: -50 });
-        const gx = glow ? gsap.quickTo(glow, "x", { duration: 0.42, ease: "power3.out" }) : null;
-        const gy = glow ? gsap.quickTo(glow, "y", { duration: 0.42, ease: "power3.out" }) : null;
-        const rx = ring ? gsap.quickTo(ring, "x", { duration: 0.14, ease: "power3.out" }) : null;
-        const ry = ring ? gsap.quickTo(ring, "y", { duration: 0.14, ease: "power3.out" }) : null;
+        const gx = glow ? gsap.quickTo(glow, "x", { duration: 0.12, ease: "power2.out" }) : null;
+        const gy = glow ? gsap.quickTo(glow, "y", { duration: 0.12, ease: "power2.out" }) : null;
         let glowShown = false;
         const move = (e: PointerEvent) => {
           const nx = e.clientX / window.innerWidth - 0.5;
@@ -655,8 +620,6 @@ function Landing() {
           ay(ny * 12);
           gx?.(e.clientX);
           gy?.(e.clientY);
-          rx?.(e.clientX);
-          ry?.(e.clientY);
           if (!glowShown) {
             glowShown = true;
             if (glow) gsap.to(glow, { opacity: 0.85, duration: 0.4, overwrite: "auto" });
