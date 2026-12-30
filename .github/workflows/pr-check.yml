@@ -26,4 +26,4 @@ jobs:
           python3 -m unittest backend/tests/test_audit_suite.py -v
 
       - name: Build frontend, run unit tests, and run consistency audit
-        run: npm --prefix frontend ci && node frontend/scripts/unit-tests.mjs && npm --prefix frontend run build && node scripts/consistency-audit.mjs
+        run: npm --prefix frontend ci && npm --prefix frontend test && node frontend/scripts/unit-tests.mjs && npm --prefix frontend run build && node scripts/consistency-audit.mjs

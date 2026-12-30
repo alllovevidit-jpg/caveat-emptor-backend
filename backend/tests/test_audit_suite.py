@@ -227,6 +227,79 @@ class TestAuditSuite(unittest.TestCase):
         asyncio.run(prov.fetch({"RELIANCE.NS"}))
         self.assertEqual(seen_auth, ["Bearer TOKEN_A", "Bearer TOKEN_B"])
 
+    def test_ce033_upstox_auth_failures_hard_trip_cooldown(self) -> None:
+        import asyncio
+        from backend.app.providers import ProviderError, UpstoxProvider
+
+        class _FakeResp:
+            def __init__(self, status_code: int) -> None:
+                self.status_code = status_code
+                self.headers: dict[str, str] = {}
+
+        class _FakeClient:
+            def __init__(self, status_code: int) -> None:
+                self.response = _FakeResp(status_code)
+
+            async def get(self, *_args, **_kwargs):
+                return self.response
+
+        for status_code in (401, 403):
+            with self.subTest(status_code=status_code):
+                prov = UpstoxProvider({"RELIANCE.NS": "NSE_EQ|INE002A01018"}, access_token="TOKEN_A")
+                prov._client = _FakeClient(status_code)
+                with self.assertRaises(ProviderError):
+                    asyncio.run(prov.fetch({"RELIANCE.NS"}))
+                self.assertEqual(prov.last_error_code, status_code)
+                self.assertTrue(prov._blocked)
+                self.assertEqual(prov.breaker.state, "OPEN")
+                self.assertGreaterEqual(prov.cooldown_remaining(), 290)
+
+    def test_ce033_upstox_rate_limit_honors_retry_after(self) -> None:
+        import asyncio
+        from backend.app.providers import ProviderError, UpstoxProvider
+
+        class _FakeResp:
+            status_code = 429
+            headers = {"Retry-After": "120"}
+
+        class _FakeClient:
+            async def get(self, *_args, **_kwargs):
+                return _FakeResp()
+
+        prov = UpstoxProvider({"RELIANCE.NS": "NSE_EQ|INE002A01018"}, access_token="TOKEN_A")
+        prov._client = _FakeClient()
+        with self.assertRaises(ProviderError):
+            asyncio.run(prov.fetch({"RELIANCE.NS"}))
+        self.assertEqual(prov.last_error_code, 429)
+        self.assertEqual(prov.breaker.state, "OPEN")
+        self.assertGreaterEqual(prov.cooldown_remaining(), 115)
+
+    def test_ce033_upstox_ignores_stale_generation_auth_failure(self) -> None:
+        import asyncio
+        from backend.app.providers import ProviderError, UpstoxProvider
+
+        prov = UpstoxProvider({"RELIANCE.NS": "NSE_EQ|INE002A01018"}, access_token="TOKEN_A")
+
+        class _FakeResp:
+            status_code = 401
+            headers: dict[str, str] = {}
+
+        class _FakeClient:
+            async def get(self, _url, params=None, headers=None):
+                self.authorization = (headers or {}).get("Authorization")
+                prov.set_access_token("TOKEN_B")
+                return _FakeResp()
+
+        fake_client = _FakeClient()
+        prov._client = fake_client
+        with self.assertRaisesRegex(ProviderError, "stale-generation"):
+            asyncio.run(prov.fetch({"RELIANCE.NS"}))
+        self.assertEqual(fake_client.authorization, "Bearer TOKEN_A")
+        self.assertEqual(prov._access_token, "TOKEN_B")
+        self.assertEqual(prov.breaker.state, "CLOSED")
+        self.assertIsNone(prov.last_error_code)
+        self.assertFalse(prov._blocked)
+
 
 if __name__ == "__main__":
     unittest.main()

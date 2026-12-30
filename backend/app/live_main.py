@@ -692,6 +692,7 @@ class MarketHub:
 
 hub = MarketHub()
 state_store = StateStore()
+_last_store_prune_day: Optional[str] = None
 
 
 async def quote_flusher_loop() -> None:
@@ -1140,6 +1141,8 @@ async def run_poll_cycle(providers: List[Any]) -> Dict[str, int]:
 
 
 async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> None:
+    global _last_store_prune_day
+
     was_open: Optional[bool] = None
     last_closed_poll = 0.0
     last_fyers_restart = 0.0
@@ -1147,6 +1150,15 @@ async def poll_loop(providers: List[Any], feed: Optional[FyersFeed] = None) -> N
         hub.workers.setdefault("poll", {})["last_heartbeat_at"] = time.time()
         session = get_market_session()
         now_open = session.is_open
+        if not now_open:
+            today = datetime.now(IST).date().isoformat()
+            if _last_store_prune_day != today:
+                _last_store_prune_day = today
+                try:
+                    await asyncio.to_thread(state_store.prune_and_checkpoint, retention_days=400)
+                except Exception as exc:  # noqa: BLE001
+                    log.warning("Daily SQLite maintenance failed: %s", exc)
+
         if was_open is False and now_open:
             log.info("NSE market opened (%s): resetting provider cooldowns and starting active polling.", session.phase)
             upstox.reset_cooldown()
