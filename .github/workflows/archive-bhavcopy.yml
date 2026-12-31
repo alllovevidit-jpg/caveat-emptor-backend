@@ -1,0 +1,51 @@
+name: Archive NSE Bhavcopy (Free EOD History)
+
+on:
+  schedule:
+    # Weekdays 13:00 UTC = 18:30 IST (after NSE publishes official daily Bhavcopy)
+    - cron: "0 13 * * 1-5"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "Optional YYYY-MM-DD date override"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and archive official NSE CM Bhavcopy
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          if [ -n "${{ inputs.date }}" ]; then
+            python3 scripts/archive_nse_bhavcopy.py "${{ inputs.date }}"
+          else
+            python3 scripts/archive_nse_bhavcopy.py
+          fi
+
+      - name: Commit daily compressed snapshot if updated
+        run: |
+          if [ -d data/bhavcopy ] && [ -n "$(git status --porcelain data/bhavcopy)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/bhavcopy
+            git commit -m "data(bhavcopy): archive official NSE EOD snapshot [skip ci]"
+            git push
+          else
+            echo "No new Bhavcopy snapshot to commit."
+          fi

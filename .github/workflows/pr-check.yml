@@ -1,6 +1,8 @@
 name: PR Check
 
 on:
+  push:
+    branches: [main]
   pull_request:
     branches: [main]
 
@@ -15,14 +17,20 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: "22"
 
-      - name: Compile backend Python modules and run audit regression tests
+      - name: Install backend dependencies and run audit regression tests
         run: |
-          python3 -m py_compile backend/app/live_main.py backend/app/market_calendar.py backend/app/backtest.py backend/app/data_integrity.py backend/app/analytics.py backend/app/state_store.py
+          python3 -m pip install --no-cache-dir -r backend/requirements.txt
+          python3 -m py_compile backend/app/live_main.py backend/app/providers.py backend/app/market_calendar.py backend/app/backtest.py backend/app/data_integrity.py backend/app/analytics.py backend/app/state_store.py scripts/archive_nse_bhavcopy.py
           python3 -m unittest backend/tests/test_audit_suite.py -v
 
       - name: Build frontend, run unit tests, and run consistency audit
