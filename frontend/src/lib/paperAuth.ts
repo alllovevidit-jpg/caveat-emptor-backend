@@ -82,11 +82,45 @@ function mapSupabaseUser(user: User): PaperUser {
  * Start a real Supabase OAuth flow (Google / Apple / GitHub / Microsoft).
  * Redirects back to `/portfolio/`.
  */
+/**
+ * Check Supabase's public `/auth/v1/settings` endpoint before redirecting
+ * so disabled OAuth providers never send the user to a raw JSON 400 error page.
+ */
+export async function isCloudProviderEnabled(
+  provider: Exclude<AuthProvider, "email">,
+): Promise<boolean> {
+  const url = import.meta.env.VITE_SUPABASE_URL?.trim().replace(/\/$/, "");
+  const key =
+    import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ||
+    import.meta.env.VITE_SUPABASE_ANON_KEY?.trim() ||
+    "";
+  if (!url || !key) return false;
+  const sbProvider = provider === "microsoft" ? "azure" : provider;
+  try {
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 3500);
+    const resp = await fetch(`${url}/auth/v1/settings`, {
+      headers: { apikey: key },
+      signal: ctrl.signal,
+    });
+    window.clearTimeout(timer);
+    if (!resp.ok) return false;
+    const data = (await resp.json()) as { external?: Record<string, boolean> };
+    return Boolean(data?.external?.[sbProvider]);
+  } catch {
+    return false;
+  }
+}
+
 export async function signInWithCloudOAuth(
   provider: Exclude<AuthProvider, "email">,
 ): Promise<{ error: string | null }> {
   const sb = getSupabaseClient();
   if (!sb) return { error: "Cloud auth is not configured yet." };
+  const enabled = await isCloudProviderEnabled(provider);
+  if (!enabled) {
+    return { error: "OAuth provider is not enabled in Supabase yet." };
+  }
   const sbProvider: Provider = provider === "microsoft" ? "azure" : provider;
   const redirectTo = `${window.location.origin}/portfolio/`;
   const { error } = await sb.auth.signInWithOAuth({
