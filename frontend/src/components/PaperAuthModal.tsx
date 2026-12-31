@@ -122,12 +122,8 @@ export function PaperAuthModal({ onSuccess, onClose }: PaperAuthModalProps) {
 
   const pickProvider = (provider: AuthProvider) => {
     triggerHaptic("select");
-    // Launch real authenticated OAuth pages for Google, GitHub, and Microsoft when Supabase is configured.
-    // Apple stays on the existing Local Vault flow (no paid Apple Developer account required).
-    if (cloudReady && (provider === "google" || provider === "github" || provider === "microsoft")) {
-      void handleCloudOAuth(provider);
-      return;
-    }
+    // OAuth redirect flow intentionally on hold until provider Client IDs/Secrets are added in Supabase.
+    // All providers use the instant Local Vault flow below for now.
     setSelected(provider);
     setAddress("");
     setDisplayName("");
