@@ -88,7 +88,11 @@ export function PaperAuthModal({ onSuccess, onClose }: PaperAuthModalProps) {
     setCloudBusy(true);
     const res = await signInWithCloudOAuth(provider);
     setCloudBusy(false);
-    if (res.error) setErr(res.error);
+    if (res.error) {
+      // Fallback to local vault form if the OAuth provider isn't enabled in Supabase yet
+      setSelected(provider);
+      setErr(`${getProviderLabel(provider)} OAuth isn't active yet (${res.error}). You can enter your ID below for Local Vault.`);
+    }
   };
 
   const handleCloudMagicLink = async () => {
@@ -118,6 +122,12 @@ export function PaperAuthModal({ onSuccess, onClose }: PaperAuthModalProps) {
 
   const pickProvider = (provider: AuthProvider) => {
     triggerHaptic("select");
+    // Launch real authenticated OAuth pages for Google, GitHub, and Microsoft when Supabase is configured.
+    // Apple stays on the existing Local Vault flow (no paid Apple Developer account required).
+    if (cloudReady && (provider === "google" || provider === "github" || provider === "microsoft")) {
+      void handleCloudOAuth(provider);
+      return;
+    }
     setSelected(provider);
     setAddress("");
     setDisplayName("");
