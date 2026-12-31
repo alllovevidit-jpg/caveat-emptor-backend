@@ -1,214 +1,205 @@
 {
   "available": true,
   "stale": false,
-  "asOf": "30-Dec-2026",
-  "updatedAt": "2026-12-30T20:45:06.579527+00:00",
+  "asOf": "31-Dec-2026",
+  "updatedAt": "2026-12-31T20:33:45.195779+00:00",
   "source": "NSE India",
   "fiiDii": [
     {
       "category": "DII",
-      "date": "30-Dec-2026",
-      "buyValue": 43576.54,
-      "sellValue": 41097.16,
-      "netValue": 2479.38
+      "date": "31-Dec-2026",
+      "buyValue": 14878.33,
+      "sellValue": 13595.83,
+      "netValue": 1282.5
     },
     {
       "category": "FII/FPI",
-      "date": "30-Dec-2026",
-      "buyValue": 13379.39,
-      "sellValue": 13748.47,
-      "netValue": -369.08
+      "date": "31-Dec-2026",
+      "buyValue": 8812.41,
+      "sellValue": 7319.79,
+      "netValue": 1492.62
     }
   ],
   "largeDeals": [
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "JUNOMONETA FINSOL PRIVATE LIMITED",
+      "symbol": "AEROPLANE",
+      "client": "SSPL SECURITIES PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 341454.0,
-      "price": 761.49,
-      "date": "30-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "DIPAN MEHTA COMMODITIES PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 187914.0,
-      "price": 758.85,
-      "date": "30-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "ELIXIR WEALTH MANAGEMENT PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 196819.0,
-      "price": 772.34,
-      "date": "30-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "HRTI PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 120453.0,
-      "price": 754.49,
-      "date": "30-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "MICROCURVES TRADING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 746369.0,
-      "price": 764.55,
-      "date": "30-Dec-2026"
+      "qty": 1600000.0,
+      "price": 192.18,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
       "symbol": "ARROWGREEN",
       "client": "QE SECURITIES LLP",
       "side": "BUY",
-      "qty": 272575.0,
-      "price": 754.1,
-      "date": "30-Dec-2026"
+      "qty": 80421.0,
+      "price": 700.92,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "BLITZQUANT RESEARCH LLP",
+      "symbol": "ASALCBR",
+      "client": "ALGOCORE TRADING LLP",
       "side": "BUY",
-      "qty": 656892.0,
-      "price": 767.33,
-      "date": "30-Dec-2026"
+      "qty": 149281.0,
+      "price": 483.5,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "QI-CAP INVESTMENTS PRIVATE LIMITED",
+      "symbol": "ASALCBR",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 98450.0,
-      "price": 758.64,
-      "date": "30-Dec-2026"
+      "qty": 236616.0,
+      "price": 484.25,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "IMC INDIA SECURITIES PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 142586.0,
-      "price": 743.83,
-      "date": "30-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "IRAGE BROKING SERVICES LLP",
-      "side": "BUY",
-      "qty": 293508.0,
-      "price": 766.26,
-      "date": "30-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ARROWGREEN",
+      "symbol": "ASALCBR",
       "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 340982.0,
-      "price": 761.76,
-      "date": "30-Dec-2026"
+      "qty": 127120.0,
+      "price": 482.15,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "J4S FINANCIAL SOLUTIONS LLP",
+      "symbol": "BMISL",
+      "client": "GINNI FINANCE PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 113217.0,
-      "price": 761.85,
-      "date": "30-Dec-2026"
+      "qty": 150000.0,
+      "price": 165.1,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "MARWADI SHARES AND FINANCE LTD.",
+      "symbol": "DBL",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 293891.0,
-      "price": 762.69,
-      "date": "30-Dec-2026"
+      "qty": 908194.0,
+      "price": 384.9,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "CLT RESEARCH TECH PRIVATE LTD",
+      "symbol": "DHTL",
+      "client": "RAMESH JAIN HUF",
       "side": "BUY",
-      "qty": 81508.0,
-      "price": 752.52,
-      "date": "30-Dec-2026"
+      "qty": 20800.0,
+      "price": 18.4,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "J4S FINANCIAL SOLUTIONS LLP",
+      "symbol": "FABTECH",
+      "client": "MANSI SHARE AND STOCK BROKING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 310060.0,
-      "price": 759.96,
-      "date": "30-Dec-2026"
+      "qty": 232984.0,
+      "price": 143.11,
+      "date": "31-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "IEML",
+      "client": "NIRAJ UMESH JOSHI",
+      "side": "BUY",
+      "qty": 354000.0,
+      "price": 29.2,
+      "date": "31-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "IEML",
+      "client": "DASHRATH DHAKALU GOTARANE",
+      "side": "BUY",
+      "qty": 258500.0,
+      "price": 29.15,
+      "date": "31-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "IKIO",
+      "client": "JUNOMONETA FINSOL PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 574301.0,
+      "price": 174.92,
+      "date": "31-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "IKIO",
+      "client": "BLITZQUANT RESEARCH LLP",
+      "side": "BUY",
+      "qty": 870302.0,
+      "price": 177.64,
+      "date": "31-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "IKIO",
+      "client": "ALGOCORE TRADING LLP",
+      "side": "BUY",
+      "qty": 823838.0,
+      "price": 175.98,
+      "date": "31-Dec-2026"
+    },
+    {
+      "type": "BULK",
+      "symbol": "IKIO",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
+      "side": "BUY",
+      "qty": 1232501.0,
+      "price": 176.58,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BLOCK",
       "symbol": "DIVISLAB",
       "client": "SOCIETE GENERALE",
       "side": "BUY",
-      "qty": 75000.0,
-      "price": 12655.97,
-      "date": "30-Dec-2026"
+      "qty": 65000.0,
+      "price": 12575.47,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BLOCK",
-      "symbol": "GMRAIRPORT",
-      "client": "GVL INVESTMENTS PVT. LTD",
+      "symbol": "SHADOWFAX",
+      "client": "AXIS MAX LIFE INSURANCE LIMITED",
       "side": "BUY",
-      "qty": 34000000.0,
-      "price": 90.9,
-      "date": "30-Dec-2026"
+      "qty": 770000.0,
+      "price": 325.05,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BLOCK",
-      "symbol": "MPIMANIPAL",
-      "client": "AMANSA HOLDING PRIVATE LTD.",
+      "symbol": "SHADOWFAX",
+      "client": "HELIOS MUTUAL FUND",
       "side": "BUY",
-      "qty": 9000000.0,
-      "price": 274.15,
-      "date": "30-Dec-2026"
+      "qty": 830000.0,
+      "price": 325.05,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BLOCK",
       "symbol": "DIVISLAB",
       "client": "MORGAN STANLEY ASIA SINGAPORE PTE",
       "side": "SELL",
-      "qty": 75000.0,
-      "price": 12655.97,
-      "date": "30-Dec-2026"
+      "qty": 65000.0,
+      "price": 12575.47,
+      "date": "31-Dec-2026"
     },
     {
       "type": "BLOCK",
-      "symbol": "GMRAIRPORT",
-      "client": "VARALAKSHMI ENTERPRISES LLP",
+      "symbol": "SHADOWFAX",
+      "client": "ABHISHEK BANSAL",
       "side": "SELL",
-      "qty": 34000000.0,
-      "price": 90.9,
-      "date": "30-Dec-2026"
-    },
-    {
-      "type": "BLOCK",
-      "symbol": "MPIMANIPAL",
-      "client": "TOUCHSTONE TRUST SCHEME IV",
-      "side": "SELL",
-      "qty": 9000000.0,
-      "price": 274.15,
-      "date": "30-Dec-2026"
+      "qty": 1600000.0,
+      "price": 325.05,
+      "date": "31-Dec-2026"
     }
   ]
 }

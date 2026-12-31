@@ -1,12 +1,12 @@
 {
-  "asOf": "2026-12-30",
+  "asOf": "2026-12-31",
   "asOfTimeIst": "15:30 IST",
   "source": "NSE end-of-day files",
-  "generatedAt": "2026-12-31T02:15:05+05:30",
+  "generatedAt": "2027-01-01T02:03:44+05:30",
   "sessions": 250,
   "symbolCount": 502,
   "indexCount": 7,
-  "fetchedDaysInRun": 0,
+  "fetchedDaysInRun": 1,
   "files": [
     "meta.json",
     "snapshot.json",
