@@ -4,6 +4,7 @@ import { useClock } from "../hooks/useClock";
 import { useAnimatedNumber } from "../hooks/useMotion";
 import { useCommodities, useFnoOi, useMarketNews } from "../hooks/useMarketModules";
 import { dirClass, dirOf, fmtCompact, fmtCrore, fmtCurrency, fmtDirPct, fmtINR, fmtNum, istTimestamp, tickerOf, timeAgo } from "../lib/format";
+import { LivePct, LivePrice } from "./LivePrice";
 import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
 import { computeScreenerEntries } from "../lib/screenerBoards";
 import { computeMarketMood } from "../lib/marketMood";
@@ -395,7 +396,7 @@ export function OverviewWorkspace({
                   </div>
                   <div className="sd-idx-mid">
                     <div className="sd-idx-vals num">
-                      <span className="sd-idx-ltp">{q ? fmtINR(q.ltp) : "—"}</span>
+                      <span className="sd-idx-ltp">{q ? <LivePrice value={q.ltp} roll /> : "—"}</span>
                       {q ? (
                         <span className={dirClass(d)}>
                           {fmtDirPct(q.changePct)} ({q.change >= 0 ? "+" : "−"}
@@ -435,7 +436,7 @@ export function OverviewWorkspace({
                   )}
                 </div>
                 <div className="ov-chart-quote num">
-                  <strong className="ov-chart-ltp">{idxQuote ? fmtINR(idxQuote.ltp) : "—"}</strong>
+                  <strong className="ov-chart-ltp">{idxQuote ? <LivePrice value={idxQuote.ltp} roll /> : "—"}</strong>
                   {idxQuote && (
                     <span className={`chg ${dirClass(dirOf(idxQuote.changePct))}`}>
                       {fmtDirPct(idxQuote.changePct)} ({idxQuote.change >= 0 ? "+" : "−"}
@@ -579,7 +580,7 @@ export function OverviewWorkspace({
                     <li key={r.stock.symbol}>
                       <button type="button" className="sd-mini-row" onClick={() => onOpenStock(r.stock.symbol)}>
                         <span>{tickerOf(r.stock.symbol)}</span>
-                        <span className="pos">{fmtDirPct(r.pct)}</span>
+                        <span className="pos"><LivePct value={r.pct} /></span>
                       </button>
                     </li>
                   ))}
@@ -596,7 +597,7 @@ export function OverviewWorkspace({
                     <li key={r.stock.symbol}>
                       <button type="button" className="sd-mini-row" onClick={() => onOpenStock(r.stock.symbol)}>
                         <span>{tickerOf(r.stock.symbol)}</span>
-                        <span className="neg">{fmtDirPct(r.pct)}</span>
+                        <span className="neg"><LivePct value={r.pct} /></span>
                       </button>
                     </li>
                   ))}
@@ -664,8 +665,8 @@ export function OverviewWorkspace({
                             </button>
                           </td>
                           <td className="muted small">{r.stock.sector}</td>
-                          <td className="col-num num">{r.quote ? fmtCurrency(r.price) : "—"}</td>
-                          <td className={`col-num num ${dirClass(d)}`}>{r.quote ? fmtDirPct(r.pct) : "—"}</td>
+                          <td className="col-num num">{r.quote ? <LivePrice value={r.price} prefix="₹" /> : "—"}</td>
+                          <td className={`col-num num ${dirClass(d)}`}>{r.quote ? <LivePct value={r.pct} /> : "—"}</td>
                           <td className="col-num num muted">
                             {r.quote
                               ? moverTab === "volume"

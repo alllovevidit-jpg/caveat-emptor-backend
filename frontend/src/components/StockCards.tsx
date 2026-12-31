@@ -4,7 +4,7 @@ import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import type { Direction } from "../lib/format";
 import type { FeedState, Group, Row, SortKey } from "../types/market";
 import { StarIcon, StockAvatar, VerdictChip } from "./BrandPrimitives";
-import { LivePrice } from "./LivePrice";
+import { LivePct, LivePrice } from "./LivePrice";
 
 export interface TileProps {
   row: Row;
@@ -226,7 +226,7 @@ const StockTableRow = memo(function StockTableRow({
         <span className="lrow-price">{live ? <LivePrice value={r.price} prefix="₹" /> : "—"}</span>
         <span className={`tcell-sub-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : ""}</span>
       </td>
-      <td className={`col-num tcell-pct ${live ? dirClass(dir) : "muted"}`}>{live ? fmtDirPct(r.pct) : "—"}</td>
+      <td className={`col-num tcell-pct ${live ? dirClass(dir) : "muted"}`}>{live ? <LivePct value={r.pct} /> : "—"}</td>
       <td className="col-num col-hide-sm num">
         {quote && quote.high > 0 ? `${fmtCurrency(quote.low)} – ${fmtCurrency(quote.high)}` : "—"}
       </td>

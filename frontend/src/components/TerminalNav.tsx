@@ -4,14 +4,14 @@ import { Link } from "react-router-dom";
 import { INDICES } from "../data/universe";
 import { useClock } from "../hooks/useClock";
 import { apiGet } from "../hooks/useMarketSocket";
-import { ago, dirClass, dirOf, fmtDirPct, istTimestamp } from "../lib/format";
+import { ago, dirClass, dirOf, istTimestamp } from "../lib/format";
 import { classifyQuoteFreshness, formatEodBadge, quoteSourceName } from "../lib/freshness";
 import { triggerHaptic } from "../lib/haptics";
 import type { ConnStatus, DataHealthResponse, FeedState, Quote, ThemeMode, WorkspaceView } from "../types/market";
 import { BrandLogo, NavIcon, type NavIconName } from "./BrandPrimitives";
 import { HeaderClockPill, SessionMiniBar } from "./MarketChronograph";
 import { AccountMenu } from "./AccountMenu";
-import { LivePrice } from "./LivePrice";
+import { LivePct, LivePrice } from "./LivePrice";
 
 export function TerminalFeedPill({
   status,
@@ -351,8 +351,8 @@ export function TopCommandBar({
                 <span className="t-tape-lbl">{label}</span>
                 {q ? (
                   <>
-                    <LivePrice value={q.ltp} className="t-tape-val" />
-                    <span className={`t-tape-pct num ${dirClass(d)}`}>{fmtDirPct(q.changePct)}</span>
+                    <LivePrice value={q.ltp} roll className="t-tape-val" />
+                    <LivePct value={q.changePct} roll className={`t-tape-pct ${dirClass(d)}`} />
                   </>
                 ) : (
                   <span className="t-tape-val num muted">—</span>

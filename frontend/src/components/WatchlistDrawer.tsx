@@ -1,5 +1,6 @@
 import { useEffect } from "react";
-import { dirClass, dirOf, fmtCurrency, fmtDirPct, tickerOf } from "../lib/format";
+import { dirClass, dirOf, tickerOf } from "../lib/format";
+import { LivePct, LivePrice } from "./LivePrice";
 import type { Analytics, Row } from "../types/market";
 import { Button, Drawer, EmptyState, Sparkline } from "./ui";
 
@@ -72,8 +73,8 @@ export function WatchlistDrawer({
                     {hist && hist.length >= 2 ? <Sparkline hist={hist.slice(-20)} dir={d} /> : null}
                   </div>
                   <div className="wl-drawer-px num">
-                    <strong>{r.price != null ? fmtCurrency(r.price) : "—"}</strong>
-                    <span className={dirClass(d)}>{r.pct != null ? fmtDirPct(r.pct) : "—"}</span>
+                    <strong>{r.price != null ? <LivePrice value={r.price} prefix="₹" roll /> : "—"}</strong>
+                    {r.pct != null ? <LivePct value={r.pct} roll className={dirClass(d)} /> : <span className="muted">—</span>}
                   </div>
                 </button>
                 <button

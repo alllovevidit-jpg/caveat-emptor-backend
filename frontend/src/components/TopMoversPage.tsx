@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { dirClass, dirOf, fmtCurrency, fmtDirPct, fmtNum, istTimestamp, tickerOf } from "../lib/format";
+import { dirClass, dirOf, fmtNum, istTimestamp, tickerOf } from "../lib/format";
+import { LivePct, LivePrice } from "./LivePrice";
 import { formatEodBadge } from "../lib/freshness";
 import { computeTopMovers, sortTopMovers, type TopMoverTab } from "../lib/topMovers";
 import type { Analytics, FeedState, Row } from "../types/market";
@@ -220,8 +221,8 @@ export function TopMoversPage({
                             </span>
                           </button>
                         </td>
-                        <td className="col-num num">{fmtCurrency(row.price)}</td>
-                        <td className={`col-num num ${dirClass(d)}`}>{fmtDirPct(row.pct)}</td>
+                        <td className="col-num num"><LivePrice value={row.price} prefix="₹" /></td>
+                        <td className={`col-num num ${dirClass(d)}`}><LivePct value={row.pct} /></td>
                         <td className="col-num num">{e.volRatio !== null ? `${fmtNum(e.volRatio, 1)}×` : "—"}</td>
                         <td>
                           <Sparkline hist={hist30} dir={d} />
@@ -268,8 +269,8 @@ export function TopMoversPage({
                       </span>
                     </button>
                     <div className="tm-m-px num">
-                      <strong>{fmtCurrency(row.price)}</strong>
-                      <span className={dirClass(d)}>{fmtDirPct(row.pct)}</span>
+                      <strong><LivePrice value={row.price} prefix="₹" /></strong>
+                      <span className={dirClass(d)}><LivePct value={row.pct} /></span>
                     </div>
                   </div>
                   <div className="tm-m-bot">

@@ -4,6 +4,7 @@ import { useClock } from "../hooks/useClock";
 import { useNews } from "../hooks/useMarketSocket";
 import { useDialogFocus } from "../hooks/useMotion";
 import { dirClass, dirOf, fmtCompact, fmtCurrency, fmtDirCurrency, fmtDirPct, fmtINR, fmtNum, istClock, tickerOf, timeAgo } from "../lib/format";
+import { LivePrice } from "./LivePrice";
 import { classifyQuoteFreshness, quoteSourceName } from "../lib/freshness";
 import { clamp, COST_PCT, isBuy, sizePosition } from "../lib/quant";
 import { computeStockScorecard } from "../lib/marketMood";
@@ -259,7 +260,7 @@ export function StockDrawer({
 
           {/* 1. Price + Change */}
           <div className="drawer-price-row">
-            <span className="drawer-price">{live ? fmtCurrency(quote!.ltp) : <span className="shimmer shimmer-lg" />}</span>
+            <span className="drawer-price">{live ? <LivePrice value={quote!.ltp} prefix="₹" roll /> : <span className="shimmer shimmer-lg" />}</span>
             {live && (
               <span className={`chg ${dirClass(dir)}`}>
                 {fmtDirCurrency(quote!.change)} ({fmtDirPct(quote!.changePct)})
