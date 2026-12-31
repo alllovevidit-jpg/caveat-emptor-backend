@@ -22,8 +22,10 @@ import type {
 export const TRAILING_STOP_PCT = 0.035;
 export const RISK_FREE_ANNUAL = 0.065;
 export const DEFAULT_RISK_BUDGET = 50000;
-export const COST_PCT = 0.324;
-export const COST_NOTE = `${COST_PCT}% round-trip Indian delivery costs + DP + slippage (matches backend)`;
+// CE-016: Exact reference match to backend indian_cost_breakdown() on ₹1,00,000 CNC delivery trade.
+// For exact per-trade statutory charges (including fixed ₹15.93 sell DP fee), use indianPaperCosts.ts.
+export const COST_PCT = 0.3236;
+export const COST_NOTE = `${COST_PCT}% ref round-trip Indian delivery cost on ₹1L (excl. fixed ₹15.93 DP scaling; use indianPaperCosts.ts for exact trade totals)`;
 export const TARGET_PCT = 0.08;
 export const HARD_STOP_PCT = 0.05;
 
@@ -57,8 +59,16 @@ export const verdictClass = (v: Verdict): string =>
 export const verdictColor = (v: Verdict): string =>
   v === "STRONG BUY" ? "var(--up)" : v === "ACCUMULATE" ? "var(--accent)" : v === "HOLD" ? "var(--warn)" : "var(--down)";
 
-export function computeSignal(q: Quote | undefined, a: Analytics | undefined): Signal | null {
-  if (!q || q.ltp <= 0) return null;
+export function computeSignal(
+  q: Quote | undefined,
+  a: Analytics | undefined,
+  opts?: { allowUnverified?: boolean }
+): Signal | null {
+  if (!q || !Number.isFinite(q.ltp) || q.ltp <= 0) return null;
+  // CE-027: Suppress rule-based scores on unverified/estimated timestamps during live research
+  if (!opts?.allowUnverified && (q.freshnessStatus === "UNKNOWN" || q.timestampEstimated === true)) {
+    return null;
+  }
   const price = q.ltp;
   const hi52 = a?.hi52 ?? q.y52h ?? null;
   const lo52 = a?.lo52 ?? q.y52l ?? null;

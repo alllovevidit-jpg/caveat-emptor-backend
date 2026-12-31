@@ -300,6 +300,110 @@ class TestAuditSuite(unittest.TestCase):
         self.assertIsNone(prov.last_error_code)
         self.assertFalse(prov._blocked)
 
+    def test_ce039_upstox_ignores_stale_generation_200_429_500(self) -> None:
+        import asyncio
+        from backend.app.providers import ProviderError, UpstoxProvider
+
+        for status_code in (200, 429, 500):
+            with self.subTest(status_code=status_code):
+                prov = UpstoxProvider({"RELIANCE.NS": "NSE_EQ|INE002A01018"}, access_token="TOKEN_A")
+
+                class _FakeResp:
+                    headers: dict[str, str] = {"Retry-After": "120"}
+
+                    def __init__(self, code: int) -> None:
+                        self.status_code = code
+
+                    def json(self):
+                        return {
+                            "data": {
+                                "NSE_EQ:RELIANCE": {
+                                    "instrument_token": "NSE_EQ|INE002A01018",
+                                    "last_price": 1250.0,
+                                    "ohlc": {"open": 1240.0, "high": 1260.0, "low": 1235.0, "close": 1245.0},
+                                    "volume": 100000,
+                                    "timestamp": "2026-12-30T15:29:59+05:30",
+                                }
+                            }
+                        }
+
+                class _FakeClient:
+                    async def get(self, *_args, **_kwargs):
+                        prov.set_access_token("TOKEN_B")
+                        return _FakeResp(status_code)
+
+                prov._client = _FakeClient()
+                with self.assertRaisesRegex(ProviderError, "stale-generation"):
+                    asyncio.run(prov.fetch({"RELIANCE.NS"}))
+                self.assertEqual(prov.breaker.state, "CLOSED")
+                self.assertEqual(prov.requests_failed, 0)
+                self.assertEqual(prov.last_success_at, 0.0)
+                self.assertIsNone(prov.last_error_code)
+
+    def test_ce010_unknown_provider_fails_closed_in_cohorts(self) -> None:
+        from backend.app.data_integrity import compute_breadth_cohorts
+
+        res = compute_breadth_cohorts(
+            {
+                "A.NS": {"ltp": 100.0, "change_pct": 1.0, "source": "mystery_feed"},
+                "B.NS": {"ltp": 100.0, "change_pct": -1.0, "source": "upstox", "freshness": "LIVE"},
+                "C.NS": {"ltp": 100.0, "change_pct": 0.5, "source": "nse", "freshness": "MARKET_CLOSED"},
+            },
+            ["A.NS", "B.NS", "C.NS", "D.NS"],
+        )
+        self.assertTrue(res["reconciled"])
+        self.assertEqual(res["cohorts"]["fresh"], 1)
+        self.assertEqual(res["cohorts"]["stale"], 1)
+        self.assertEqual(res["cohorts"]["unavailable"], 2)  # mystery_feed + missing D.NS
+        self.assertFalse(res["all_universe_live"])
+
+    def test_ce011_backtest_score_at_uses_traded_high_low(self) -> None:
+        from backend.app.backtest import score_at
+
+        closes = [100.0 + (i % 10) for i in range(60)]
+        closes[-1] = 109.0  # near close high (109) but far below traded high (130)
+        highs = [130.0 for _ in range(60)]
+        lows = [90.0 for _ in range(60)]
+        s_close, _ = score_at(closes, 59)  # type: ignore[misc]
+        s_traded, _ = score_at(closes, 59, highs=highs, lows=lows)  # type: ignore[misc]
+        self.assertGreater(s_close, s_traded)
+
+    def test_ce029_simulate_trade_rejects_synthetic_open(self) -> None:
+        from backend.app.backtest import simulate_trade
+
+        candles = [
+            (1000.0, 100.0, 102.0, 98.0, 100.0, False),
+            (2000.0, 101.0, 103.0, 99.0, 101.0, True),  # synthetic open flagged
+            (3000.0, 105.0, 106.0, 100.0, 101.0, False),
+        ]
+        self.assertIsNone(simulate_trade(candles, 0))
+
+    def test_ce041_load_analytics_preserves_oldest_timestamp(self) -> None:
+        import json
+        import os
+        import tempfile
+        from backend.app.state_store import StateStore
+
+        with tempfile.TemporaryDirectory() as tmp:
+            db = os.path.join(tmp, "test.db")
+            store = StateStore(db_path=db)
+            conn = store._connect()
+            old_ts = 1700000000.0
+            new_ts = 1700086400.0
+            conn.execute(
+                "INSERT INTO analytics_snapshots (symbol, payload, updated_at) VALUES (?, ?, ?)",
+                ("A.NS", json.dumps({"r": 55.0}), old_ts),
+            )
+            conn.execute(
+                "INSERT INTO analytics_snapshots (symbol, payload, updated_at) VALUES (?, ?, ?)",
+                ("B.NS", json.dumps({"r": 62.0}), new_ts),
+            )
+            conn.commit()
+            data, oldest = store.load_analytics_with_timestamps()
+            store.close()
+            self.assertEqual(len(data), 2)
+            self.assertEqual(oldest, old_ts)
+
 
 if __name__ == "__main__":
     unittest.main()

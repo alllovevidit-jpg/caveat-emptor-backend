@@ -541,12 +541,35 @@ class HistoryFetcher:
             # Persist only missing / newer range when updating existing cache
             since = latest_cached_ts if cached else 0.0
             self._persist_candles(yahoo_symbol, fetched, exchange=exchange, since_ts=since)
-            if cached:
-                merged = {c[0]: c for c in cached}
-                for c in fetched:
-                    merged[c[0]] = c
-                return [merged[t] for t in sorted(merged)]
-            return fetched
+            # CE-012 / CE-013: canonical (symbol, IST session_id) merge + exclude provisional intraday bar
+            try:
+                from .data_integrity import merge_daily_candles
+            except ImportError:
+                from data_integrity import merge_daily_candles  # type: ignore
+            now_ist = datetime.now(IST)
+            today_ist = now_ist.strftime("%Y-%m-%d")
+            market_open_now = now_ist.weekday() < 5 and (9, 15) <= (now_ist.hour, now_ist.minute) < (15, 30)
+
+            def _to_record(c: Candle, src: str) -> Dict[str, Any]:
+                ts, close, high, low = c[:4]
+                op = float(c[4]) if len(c) >= 5 and c[4] is not None and float(c[4]) > 0 else close
+                complete = not (market_open_now and _ist_day(ts) == today_ist)
+                return {
+                    "symbol": yahoo_symbol,
+                    "ts": float(ts),
+                    "close": float(close),
+                    "high": float(high),
+                    "low": float(low),
+                    "open": float(op),
+                    "source": src,
+                    "is_complete": complete,
+                }
+
+            records = [_to_record(c, "nse_eod") for c in cached] + [_to_record(c, "yahoo") for c in fetched]
+            deduped, _conflicts = merge_daily_candles(records, include_provisional=False)
+            if deduped:
+                return [(r["ts"], r["close"], r["high"], r["low"], r["open"]) for r in deduped]
+            return cached
         return cached
 
     async def benchmark(self) -> List[Candle]:

@@ -78,8 +78,18 @@ def _clamp(x: float, lo: float, hi: float) -> float:
     return min(hi, max(lo, x))
 
 
-def score_at(closes: Sequence[float], i: int) -> Optional[Tuple[int, str]]:
-    """Score and verdict using only closes[0..i]. Mirrors computeSignal() in the website."""
+def score_at(
+    closes: Sequence[float],
+    i: int,
+    *,
+    highs: Optional[Sequence[float]] = None,
+    lows: Optional[Sequence[float]] = None,
+) -> Optional[Tuple[int, str]]:
+    """Score and verdict using only bars[0..i]. Mirrors computeSignal() in the website.
+
+    CE-011: When highs/lows are provided, uses traded 52-week high/low extremes
+    matching build_analytics() and frontend computeSignal().
+    """
     if i < MIN_BARS - 1 or i >= len(closes):
         return None
     window = closes[: i + 1]
@@ -93,7 +103,13 @@ def score_at(closes: Sequence[float], i: int) -> Optional[Tuple[int, str]]:
     ret30 = (price / window[-22] - 1.0) * 100.0 if len(window) > 21 and window[-22] > 0 else None
     chg = (price / prev - 1.0) * 100.0
     last252 = window[-252:]
-    hi, lo = max(last252), min(last252)
+    if highs is not None and lows is not None and len(highs) > i and len(lows) > i:
+        h_win = [h for h in highs[: i + 1][-252:] if h is not None and h > 0]
+        l_win = [lo_v for lo_v in lows[: i + 1][-252:] if lo_v is not None and lo_v > 0]
+        hi = max(h_win) if h_win else max(last252)
+        lo = min(l_win) if l_win else min(last252)
+    else:
+        hi, lo = max(last252), min(last252)
     pos52 = (price - lo) / (hi - lo) if hi > lo else None
 
     s = 50.0
@@ -152,6 +168,9 @@ def simulate_trade(
         return None
     next_bar = candles[i + 1]
     if len(next_bar) >= 5 and next_bar[4] is not None and float(next_bar[4]) > 0:
+        # CE-029: Reject candles explicitly flagged as synthetic/substituted OHLC for execution
+        if len(next_bar) >= 6 and isinstance(next_bar[5], bool) and next_bar[5]:
+            return None
         entry = float(next_bar[4])
     elif require_open:
         return None
@@ -209,6 +228,8 @@ def run_backtest(
         if len(candles) < MIN_BARS + min(horizons):
             continue
         closes = [c[1] for c in candles]
+        highs = [c[2] if len(c) >= 4 and c[2] is not None and c[2] > 0 else c[1] for c in candles]
+        lows = [c[3] if len(c) >= 4 and c[3] is not None and c[3] > 0 else c[1] for c in candles]
         days = [_ist_day(c[0]) for c in candles]
         bad = [False] * len(closes)
         for idx in range(1, len(closes)):
@@ -219,7 +240,7 @@ def run_backtest(
             # CE-004: eligibility strictly uses information available on or before decision bar i (no future exclusion)
             if any(bad[max(0, i - 5) : i + 1]):
                 continue
-            res = score_at(closes, i)
+            res = score_at(closes, i, highs=highs, lows=lows)
             if res is None:
                 continue
             _, verdict = res
@@ -302,14 +323,30 @@ def run_backtest(
             if dd > max_dd:
                 max_dd = dd
 
+        # CE-005: Non-overlapping TRADE_DAYS-spaced windows so capital is never reused before exit
+        non_overlap_equity = 1.0
+        non_overlap_windows = 0
+        next_free_idx = 0
+        for idx, d in enumerate(cohort_days):
+            if idx < next_free_idx:
+                continue
+            r_mean = statistics.fmean(by_entry_day[d])
+            non_overlap_equity *= max(0.01, 1.0 + r_mean / 100.0)
+            non_overlap_windows += 1
+            next_free_idx = idx + TRADE_DAYS
+
         trade_summary = {
             "n": len(trades),
             "methodology": "equal_weight_entry_cohort_event_study",
+            "range_basis": "traded_high_low",
             "cohort_days": len(cohort_days),
+            "non_overlapping_windows": non_overlap_windows,
+            "non_overlapping_return_pct": round((non_overlap_equity - 1.0) * 100.0, 2),
             "extreme_forward_events": extreme_forward_count,
             "win_rate": round(100.0 * len(wins) / len(rets), 1),
             "avg_net_return": round(statistics.fmean(rets), 3),
             "total_return_pct": round((equity - 1.0) * 100.0, 2),
+            "total_return_note": "Event-study cohort statistic only; overlapping 20-day positions are not capital-constrained. Use non_overlapping_return_pct for sequential capital reference.",
             "max_drawdown_pct": round(max_dd, 2),
             "risk_reward": round(avg_win / avg_loss, 2) if avg_loss > 0 else None,
             "stopped_pct": round(100.0 * sum(1 for _, _, _, k in trades if k in ("stop", "gap_stop")) / len(trades), 1),

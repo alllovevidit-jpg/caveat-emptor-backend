@@ -289,6 +289,30 @@ class StateStore:
             for r in rows
         ]
 
+    def load_analytics_with_timestamps(self) -> Tuple[Dict[str, Dict[str, Any]], Optional[float]]:
+        """CE-041: Load persisted analytics AND the oldest persisted updated_at timestamp."""
+        with self._lock:
+            try:
+                conn = self._connect()
+                cur = conn.execute("SELECT symbol, payload, updated_at FROM analytics_snapshots")
+                rows = cur.fetchall()
+            except sqlite3.Error as exc:
+                log.warning("StateStore load_analytics_with_timestamps failed: %s", exc)
+                return {}, None
+        out: Dict[str, Dict[str, Any]] = {}
+        oldest_ts: Optional[float] = None
+        for sym, payload, updated_at in rows:
+            try:
+                item = json.loads(payload)
+                if isinstance(item, dict):
+                    out[str(sym)] = item
+                    if isinstance(updated_at, (int, float)) and updated_at > 0:
+                        ts_f = float(updated_at)
+                        oldest_ts = ts_f if oldest_ts is None else min(oldest_ts, ts_f)
+            except (ValueError, TypeError):
+                continue
+        return out, oldest_ts
+
     def prune_and_checkpoint(self, retention_days: int = 400) -> int:
         """AR-006: Prune old candles and run passive WAL checkpoint to bound SQLite disk growth."""
         cutoff = time.time() - max(30, int(retention_days)) * 86400.0

@@ -3,7 +3,7 @@ import { resolveStockMeta } from "../data/sectorMap";
 import { ULTIMATE_INDIAN_MARKET_UNIVERSE } from "../data/universe";
 import { currentIstSessionStartEpoch } from "../lib/format";
 import { clearPriorSessionIntradayHistory, pushChartPoint } from "../lib/chartBus";
-import { fromWire } from "../lib/freshness";
+import { fromWire, shouldAcceptQuote } from "../lib/freshness";
 import { isRecord, parseBacktest, parseUniverse } from "../lib/quant";
 import type {
   Analytics,
@@ -349,20 +349,14 @@ export function useMarketSocket(customKeys: string[]) {
         if (!alive || !payload?.quotes || !payload.count) return;
         setQuotes((prev) => {
           const next = { ...prev };
-          const rank = (src?: string): number =>
-            src === "fyers" ? 4 : src === "upstox" ? 3 : src === "nse" ? 2 : src === "yahoo" ? 1 : 0;
+          const sessionStart = currentIstSessionStartEpoch();
           for (const [k, q] of Object.entries(payload.quotes!)) {
-            if (!q || !Number.isFinite(q.ltp) || q.ltp <= 0) continue;
             const cur = prev[k];
-            if (cur) {
-              const curTs = Number(cur.ts || 0);
-              const inTs = Number(q.ts || 0);
-              // CE-001: never let an older delayed quote overwrite a newer or higher-priority quote
-              if (inTs > 0 && curTs > 0 && inTs < curTs) continue;
-              if (inTs === curTs && rank(cur.source) > rank(q.source)) continue;
-              if (inTs === 0 && curTs > 0 && rank(cur.source) >= rank(q.source)) continue;
-            }
-            const prevVol = cur?.volume ?? 0;
+            // CE-001: single canonical quote reducer shared across all ingestion paths
+            if (!shouldAcceptQuote(cur, q)) continue;
+            // CE-009: only retain previous volume if it belongs to the same IST session
+            const sameSession = Boolean(cur && cur.ts >= sessionStart && q.ts >= sessionStart);
+            const prevVol = sameSession ? (cur?.volume ?? 0) : 0;
             next[k] = q.volume > 0 ? q : { ...q, volume: prevVol };
           }
           return next;
@@ -403,6 +397,9 @@ export function useMarketSocket(customKeys: string[]) {
 
   const ingestWire = useCallback((w: WireTick) => {
     const q = fromWire(w);
+    const cur = pending.current[q.key];
+    // CE-001: enforce canonical ordering inside pending buffer and gate chart pushes on acceptance
+    if (!shouldAcceptQuote(cur, q)) return;
     pending.current[q.key] = q;
     if (!w.dc && q.ts >= currentIstSessionStartEpoch()) {
       pushChartPoint(q.key, q.ts, q.ltp);
@@ -465,23 +462,28 @@ export function useMarketSocket(customKeys: string[]) {
       if (keys.length === 0) return;
       pending.current = {};
       setQuotes((prev) => {
-        let changed = false;
+        let next: Record<string, Quote> | null = null;
         for (const k of keys) {
           const cur = prev[k];
           const nxt = batch[k];
+          // CE-001: merge symbol-by-symbol through the shared reducer; never overwrite unchanged/newer symbols
+          if (!shouldAcceptQuote(cur, nxt)) continue;
           if (
             !cur ||
             cur.ltp !== nxt.ltp ||
             cur.changePct !== nxt.changePct ||
             cur.ts !== nxt.ts ||
             cur.volume !== nxt.volume ||
-            cur.freshnessStatus !== nxt.freshnessStatus
+            cur.freshnessStatus !== nxt.freshnessStatus ||
+            cur.source !== nxt.source ||
+            cur.exchangeTimestamp !== nxt.exchangeTimestamp ||
+            cur.timestampEstimated !== nxt.timestampEstimated
           ) {
-            changed = true;
-            break;
+            if (!next) next = { ...prev };
+            next[k] = nxt;
           }
         }
-        return changed ? { ...prev, ...batch } : prev;
+        return next ?? prev;
       });
     }, 80);
 

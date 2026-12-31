@@ -1016,6 +1016,8 @@ class UpstoxProvider:
                 raise ProviderError(self.last_error)
 
             if resp.status_code == 429:
+                if gen != self._token_generation:
+                    raise ProviderError("Upstox stale-generation 429 ignored after rotation")
                 self.requests_failed += 1
                 self.last_error = "Upstox rate limit (HTTP 429)"
                 self.last_error_code = 429
@@ -1026,6 +1028,8 @@ class UpstoxProvider:
                 raise ProviderError(self.last_error)
 
             if resp.status_code != 200:
+                if gen != self._token_generation:
+                    raise ProviderError("Upstox stale-generation HTTP error ignored after rotation")
                 self.requests_failed += 1
                 self.last_error = f"Upstox HTTP {resp.status_code}"
                 self.last_error_code = resp.status_code
@@ -1034,7 +1038,13 @@ class UpstoxProvider:
                     return out
                 raise ProviderError(self.last_error)
 
+            if gen != self._token_generation:
+                raise ProviderError("Upstox stale-generation response discarded before parse after rotation")
             out.update(parse_upstox_quotes(resp.json(), inst_to_key))
+
+        # CE-003 / CE-039: Final generation fence before any state mutation or return
+        if gen != self._token_generation:
+            raise ProviderError("Upstox stale-generation batch discarded after rotation")
 
         if not out:
             self.last_error = "Upstox responded with no matching quotes"

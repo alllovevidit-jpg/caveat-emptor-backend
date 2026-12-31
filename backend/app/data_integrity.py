@@ -214,7 +214,22 @@ def compute_breadth_cohorts(
             continue
         src = str(q.get("source") or "unknown").lower()
         by_source[src] = by_source.get(src, 0) + 1
-        freshness = str(q.get("freshness") or ("delayed" if src == "yahoo" else "stale" if src in ("nse_eod", "static_eod") else "fresh")).lower()
+        # CE-010: fail-closed freshness mapping — unknown providers/states default to 'unavailable', never 'fresh'.
+        raw_fresh = q.get("freshness")
+        if raw_fresh is not None:
+            freshness = str(raw_fresh).strip().lower()
+            if freshness == "live":
+                freshness = "fresh"
+            elif freshness == "market_closed":
+                freshness = "stale"
+        elif src == "yahoo":
+            freshness = "delayed"
+        elif src in ("nse_eod", "static_eod"):
+            freshness = "stale"
+        elif src in ("fyers", "upstox", "nse"):
+            freshness = "fresh"
+        else:
+            freshness = "unavailable"
         if freshness in cohorts:
             cohorts[freshness] += 1
         else:

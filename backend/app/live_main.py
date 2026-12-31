@@ -297,6 +297,10 @@ _env_cors = [
 ]
 CORS_ORIGINS = list(dict.fromkeys([*_env_cors, *_DEFAULT_CORS_ORIGINS]))
 API_KEY = os.getenv("MARKETMIND_API_KEY", "").strip()
+# CE-007: Dedicated operator secret independent of public/read API_KEY (fail-closed if unset)
+OPERATOR_API_KEY = os.getenv("OPERATOR_API_KEY", "").strip()
+_upstox_oauth_states: Dict[str, float] = {}
+READY_MIN_COVERAGE_RATIO = float(os.getenv("READY_MIN_COVERAGE_RATIO", "0.8"))
 MAX_CLIENTS = int(os.getenv("MAX_CLIENTS", "100"))
 BACKTEST_REFRESH_SECONDS = float(os.getenv("BACKTEST_REFRESH_SECONDS", str(6 * 3600)))
 FLUSH_INTERVAL = 0.05
@@ -344,6 +348,7 @@ class MarketHub:
         self.last_fresh_quote_at = 0.0
         self.note = ""
         self.analytics_note = ""
+        self.analytics_restored_at = 0.0
         self.updated_at = 0.0
         self.backtest: Optional[Dict[str, Any]] = None
         self.started_at = time.time()
@@ -386,9 +391,13 @@ class MarketHub:
         return restored
 
     def restore_analytics_from_store(self, store: "StateStore") -> int:
-        """Load last persisted analytics snapshot on boot so charts/signals survive restarts."""
+        """Load last persisted analytics snapshot on boot while preserving original age (CE-041)."""
         try:
-            cached = store.load_analytics()
+            if hasattr(store, "load_analytics_with_timestamps"):
+                cached, oldest_ts = store.load_analytics_with_timestamps()
+            else:
+                cached = store.load_analytics()
+                oldest_ts = None
         except Exception as exc:  # noqa: BLE001
             log.warning("StateStore analytics warm-restart skipped: %s", exc)
             return 0
@@ -400,8 +409,11 @@ class MarketHub:
                 self.analytics[sym] = item
                 restored += 1
         if restored:
-            self.analytics_updated_at = self.analytics_updated_at or time.time()
-            log.info("StateStore restored %d cached analytics entries", restored)
+            self.analytics_restored_at = time.time()
+            # CE-041: preserve original persisted calculation timestamp; never stamp 'now'
+            if oldest_ts is not None and (self.analytics_updated_at == 0.0 or oldest_ts < self.analytics_updated_at):
+                self.analytics_updated_at = oldest_ts
+            log.info("StateStore restored %d cached analytics entries (oldest_as_of=%s)", restored, oldest_ts)
         return restored
 
     def _session_start_epoch(self) -> float:
@@ -452,9 +464,12 @@ class MarketHub:
             # Never overwrite a fresher LIVE quote with a DELAYED or UNKNOWN fallback quote
             if old.get("freshness_status") == "LIVE" and freshness in ("DELAYED", "UNKNOWN"):
                 return
-            source_rank = {"fyers": 3, "nse": 2, "yahoo": 1}
-            old_rank = source_rank.get(str(old.get("src", "")), 0)
-            new_rank = source_rank.get(provider, 0)
+            try:
+                from .data_integrity import PROVIDER_RANK as _SRC_RANK
+            except ImportError:
+                from data_integrity import PROVIDER_RANK as _SRC_RANK  # type: ignore
+            old_rank = _SRC_RANK.get(str(old.get("src", "")).lower(), 0)
+            new_rank = _SRC_RANK.get(provider.lower(), 0)
             if cmp_t == old_t and new_rank < old_rank:
                 return
             if tick["ltp"] == old["ltp"] and tick["v"] == old["v"] and tick["pc"] == old["pc"]:
@@ -1869,12 +1884,18 @@ async def health(request: Request, response: Response) -> Dict[str, Any]:
 
 @app.get("/ready")
 async def readiness(request: Request, response: Response) -> Dict[str, Any]:
-    """CE-019: Strict data-readiness probe (separate from process liveness)."""
+    """CE-019: Strict data-readiness probe with universe coverage threshold."""
     limiter.check(_client_id(request), "health", 180)
     payload = _pipeline_health_payload()
-    has_data = int(payload.get("symbols_with_data") or 0) > 0
+    syms = int(payload.get("symbols_with_data") or 0)
+    eligible = max(1, len(NIFTY500_TICKERS))
+    coverage_ratio = round(syms / eligible, 4)
+    min_ratio = max(0.05, min(1.0, READY_MIN_COVERAGE_RATIO))
+    required_coverage = int(eligible * min_ratio)
     is_open = bool(payload.get("marketOpen"))
-    data_ready = has_data and (not is_open or (not payload.get("stale") and not payload.get("pollFailing")))
+    fresh_count = sum(1 for sym in NIFTY500_TICKERS if (hub.latest.get(sym) or {}).get("freshness_status") == "LIVE")
+    meets_coverage = syms >= required_coverage
+    data_ready = meets_coverage and (not is_open or (not payload.get("stale") and not payload.get("pollFailing")))
     if not data_ready:
         response.status_code = 503
     return {
@@ -1883,7 +1904,11 @@ async def readiness(request: Request, response: Response) -> Dict[str, Any]:
         "pipeline_status": payload.get("pipeline_status"),
         "source": payload.get("source"),
         "freshness": payload.get("freshness"),
-        "symbols_with_data": payload.get("symbols_with_data"),
+        "symbols_with_data": syms,
+        "eligible_count": eligible,
+        "required_coverage": required_coverage,
+        "coverage_ratio": coverage_ratio,
+        "fresh_count": fresh_count,
         "stale": payload.get("stale"),
     }
 
@@ -1897,18 +1922,21 @@ async def market_status(request: Request) -> Dict[str, Any]:
         from .data_integrity import compute_breadth_cohorts
     except ImportError:
         from data_integrity import compute_breadth_cohorts  # type: ignore
-    eligible = [sym for sym in NIFTY500_TICKERS]
+    hub.refresh_quote_freshness()
+    eligible = list(NIFTY500_TICKERS)
     qmap: Dict[str, Dict[str, Any]] = {}
     for sym in eligible:
         t = hub.latest.get(sym)
         if t:
+            # CE-010: pass per-symbol freshness_status, NOT global hub freshness
             qmap[sym] = {
                 "ltp": t.get("ltp"),
                 "change_pct": t.get("chp"),
-                "source": t.get("src") or hub.source(),
-                "freshness": hub.freshness_state(),
+                "source": t.get("src") or "unknown",
+                "freshness": t.get("freshness_status") or "UNKNOWN",
             }
     payload["breadth_integrity"] = compute_breadth_cohorts(qmap, eligible)
+    payload["analytics_restored_at"] = hub.analytics_restored_at or None
     return payload
 
 
@@ -2033,14 +2061,37 @@ async def upstox_status() -> Dict[str, Any]:
 
 
 def _require_operator(request: Request) -> None:
-    """CE-007: Guard broker OAuth credential mutation routes when MARKETMIND_API_KEY is configured."""
-    if not API_KEY:
-        return
+    """CE-007: Independent fail-closed operator guard for broker OAuth routes.
+
+    Never shares public/client MARKETMIND_API_KEY and refuses requests when OPERATOR_API_KEY is unset.
+    """
+    if not OPERATOR_API_KEY:
+        raise HTTPException(
+            status_code=503,
+            detail="Operator authentication is not configured (set OPERATOR_API_KEY).",
+        )
     auth_hdr = request.headers.get("authorization", "")
     bearer = auth_hdr[7:].strip() if auth_hdr.lower().startswith("bearer ") else ""
-    op_key = request.headers.get("x-operator-key", "").strip() or request.headers.get("x-api-key", "").strip() or bearer
-    if not op_key or not hmac.compare_digest(op_key, API_KEY):
+    op_key = request.headers.get("x-operator-key", "").strip() or bearer
+    if not op_key or not hmac.compare_digest(op_key, OPERATOR_API_KEY):
         raise HTTPException(status_code=403, detail="Operator authorization required for broker OAuth administration.")
+
+
+def _issue_oauth_state() -> str:
+    now = time.time()
+    expired = [k for k, exp in _upstox_oauth_states.items() if exp < now]
+    for k in expired:
+        _upstox_oauth_states.pop(k, None)
+    state = secrets.token_urlsafe(32)
+    _upstox_oauth_states[state] = now + 600.0
+    return state
+
+
+def _consume_oauth_state(state: str) -> bool:
+    if not state:
+        return False
+    exp = _upstox_oauth_states.pop(state, None)
+    return exp is not None and exp >= time.time()
 
 
 @app.get("/api/upstox/login")
@@ -2053,7 +2104,7 @@ async def upstox_login(request: Request) -> Response:
             "<p>Set <code>UPSTOX_API_KEY</code> and <code>UPSTOX_API_SECRET</code> in your environment.</p></body>",
             status_code=503,
         )
-    state = secrets.token_urlsafe(32)
+    state = _issue_oauth_state()
     params = urlencode({
         "response_type": "code",
         "client_id": UPSTOX_API_KEY,
@@ -2076,6 +2127,7 @@ async def upstox_login(request: Request) -> Response:
 async def upstox_callback(request: Request, code: str = "", error: str = "", state: str = "") -> HTMLResponse:
     expected_state = request.cookies.get("ce_upstox_state", "")
     if error or not code:
+        _consume_oauth_state(state)
         msg = html.escape((error or "Missing authorization code from Upstox.")[:240])
         resp = HTMLResponse(
             f"<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
@@ -2084,10 +2136,10 @@ async def upstox_callback(request: Request, code: str = "", error: str = "", sta
         )
         resp.delete_cookie("ce_upstox_state")
         return resp
-    if not expected_state or not state or not hmac.compare_digest(expected_state, state):
+    if not expected_state or not state or not hmac.compare_digest(expected_state, state) or not _consume_oauth_state(state):
         resp = HTMLResponse(
             "<body style='background:#070b12;color:#ff8ea1;font-family:system-ui;padding:40px'>"
-            "<h2>Invalid OAuth state</h2><p>Session mismatch or expired login request. Please retry from /api/upstox/login.</p></body>",
+            "<h2>Invalid OAuth state</h2><p>Session mismatch, replayed, or expired login request. Please retry from /api/upstox/login.</p></body>",
             status_code=403,
         )
         resp.delete_cookie("ce_upstox_state")
@@ -2219,28 +2271,53 @@ async def mcp_call(request: Request) -> Dict[str, Any]:
     args = payload.get("arguments") if isinstance(payload.get("arguments"), dict) else {}
 
     if tool_name == "get_market_breadth":
-        eqs = [t for k, t in hub.latest.items() if k.endswith(".NS") and t.get("ltp", 0) > 0]
-        adv = sum(1 for t in eqs if float(t.get("chp") or 0) > 0.005)
-        dec = sum(1 for t in eqs if float(t.get("chp") or 0) < -0.005)
+        # CE-008 / CE-040: reuse canonical NIFTY 500 breadth cohorts (never .NS suffix filtering)
+        try:
+            from .data_integrity import compute_breadth_cohorts
+        except ImportError:
+            from data_integrity import compute_breadth_cohorts  # type: ignore
+        eligible = list(NIFTY500_TICKERS)
+        qmap: Dict[str, Dict[str, Any]] = {}
+        for sym in eligible:
+            t = hub.latest.get(sym)
+            if t:
+                qmap[sym] = {
+                    "ltp": t.get("ltp"),
+                    "change_pct": t.get("chp"),
+                    "source": t.get("src") or "unknown",
+                    "freshness": t.get("freshness_status") or "UNKNOWN",
+                }
+        cohorts = compute_breadth_cohorts(qmap, eligible)
+        adv = cohorts["advancing"]
+        dec = cohorts["declining"]
         return {
             "source": hub.source(),
             "freshness": hub.freshness_state(),
-            "total": len(eqs),
-            "advancing": adv,
-            "declining": dec,
+            **cohorts,
+            "total": cohorts["eligible_count"],
             "adRatio": round(adv / dec, 2) if dec > 0 else None,
             "disclaimer": "Educational data only, not investment advice.",
         }
     if tool_name == "get_top_movers":
+        # CE-008 / CE-040: canonical NIFTY 500 membership + per-symbol freshness metadata
         side = "losers" if args.get("side") == "losers" else "gainers"
         lim = max(1, min(25, int(args.get("limit") or 10)))
+        eligible_set = set(NIFTY500_TICKERS)
         eqs = [
-            {"symbol": k[:-3], "ltp": t.get("ltp"), "changePct": t.get("chp"), "src": t.get("src"), "ts": t.get("t")}
+            {
+                "symbol": k.removesuffix(".NS"),
+                "ltp": t.get("ltp"),
+                "changePct": t.get("chp"),
+                "src": t.get("src"),
+                "ts": t.get("t"),
+                "exchange_timestamp": t.get("exchange_timestamp"),
+                "freshness_status": t.get("freshness_status") or "UNKNOWN",
+            }
             for k, t in hub.latest.items()
-            if k.endswith(".NS") and t.get("ltp", 0) > 0
+            if k in eligible_set and t.get("ltp", 0) > 0 and t.get("chp") is not None
         ]
         eqs.sort(key=lambda x: float(x["changePct"] or 0), reverse=(side == "gainers"))
-        return {"side": side, "items": eqs[:lim], "disclaimer": "Educational data only, not investment advice."}
+        return {"side": side, "eligible_count": len(eligible_set), "items": eqs[:lim], "disclaimer": "Educational data only, not investment advice."}
     if tool_name == "get_stock_analytics":
         raw = str(args.get("symbol") or "").strip().upper().removesuffix(".NS")
         if not SYMBOL_RE.match(raw):
@@ -2259,10 +2336,14 @@ async def mcp_call(request: Request) -> Dict[str, Any]:
     if tool_name == "get_backtest_summary":
         if hub.backtest is None:
             raise HTTPException(status_code=503, detail="Backtest still loading.")
+        trades_info = hub.backtest.get("trades") or {}
+        # CE-040: read cost_breakdown from trades (matches run_backtest schema)
         return {
             "stocks": hub.backtest.get("stocks"),
+            "methodology": trades_info.get("methodology"),
+            "execution_model": hub.backtest.get("execution_model"),
             "verdict_text": hub.backtest.get("verdict_text"),
-            "cost_breakdown": hub.backtest.get("cost_breakdown"),
+            "cost_breakdown": trades_info.get("cost_breakdown") or hub.backtest.get("cost_breakdown"),
             "caveats": hub.backtest.get("caveats"),
         }
     raise HTTPException(status_code=404, detail=f"Unknown tool: {tool_name}")

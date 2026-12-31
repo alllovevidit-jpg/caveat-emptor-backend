@@ -35,6 +35,48 @@ export const fromWire = (w: WireTick): Quote => ({
   quoteAgeMs: w.quote_age_ms,
 });
 
+export const PROVIDER_RANK: Record<string, number> = {
+  fyers: 5,
+  upstox: 4,
+  nse: 3,
+  yahoo: 2,
+  nse_eod: 1,
+  static_eod: 1,
+};
+
+export function providerRank(source?: string): number {
+  return PROVIDER_RANK[String(source || "").trim().toLowerCase()] ?? 0;
+}
+
+/**
+ * CE-001: Single pure quote-acceptance reducer shared across edge fallback,
+ * WebSocket buffer, lookup ingestion, and batch flusher.
+ * Guarantees accepted quotes never regress on late/stale/estimated arrivals.
+ */
+export function shouldAcceptQuote(cur: Quote | undefined, incoming: Quote): boolean {
+  if (!incoming || !Number.isFinite(incoming.ltp) || incoming.ltp <= 0) return false;
+  if (!cur) return true;
+
+  const curEst = Boolean(cur.timestampEstimated);
+  const inEst = Boolean(incoming.timestampEstimated);
+  // Never let an estimated-timestamp quote replace a verified exchange-timestamp quote
+  if (inEst && !curEst && (cur.exchangeTimestamp ?? cur.ts) > 0) return false;
+
+  const curTs = Number(cur.exchangeTimestamp ?? cur.ts ?? 0);
+  const inTs = Number(incoming.exchangeTimestamp ?? incoming.ts ?? 0);
+  const curRank = providerRank(cur.source);
+  const inRank = providerRank(incoming.source);
+
+  if (inTs > 0 && curTs > 0) {
+    if (inTs < curTs) return false;
+    if (inTs === curTs && inRank < curRank) return false;
+  } else if (inTs === 0 && curTs > 0 && inRank <= curRank) {
+    return false;
+  }
+
+  return true;
+}
+
 export const quoteSourceName = (source?: string, exchange?: string): string => {
   if (source === "fyers") return "Fyers";
   if (source === "upstox") return "Upstox";
@@ -94,7 +136,14 @@ export function classifyQuoteFreshness(
     };
   }
   const effectiveTs = quote.exchangeTimestamp ?? quote.ts;
-  const ageSec = quote.quoteAgeMs != null ? Math.max(0, Math.round(quote.quoteAgeMs / 1000)) : Math.max(0, Math.round(nowMs / 1000 - effectiveTs));
+  // CE-042: Always compute elapsed age live from exchange timestamp and current clock
+  // so quiet or disconnected symbols cross the stale threshold instead of freezing.
+  const ageSec =
+    effectiveTs > 0
+      ? Math.max(0, Math.round(nowMs / 1000 - effectiveTs))
+      : quote.quoteAgeMs != null
+        ? Math.max(0, Math.round(quote.quoteAgeMs / 1000))
+        : 0;
   const isRealTime = quote.source === "fyers" || quote.source === "upstox";
   const staleLimit = quote.source === "yahoo" ? 1200 : Math.max(90, (feed.pollIntervalSeconds || 6) * 8);
   const refreshFailing = feed.pollFailing && !isRealTime;
