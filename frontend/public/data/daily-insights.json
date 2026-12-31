@@ -1,329 +1,329 @@
 {
-  "asOf": "2026-12-30",
+  "asOf": "2026-12-31",
   "asOfTimeIst": "15:30 IST",
   "source": "NSE end-of-day files",
-  "generatedAt": "2026-12-30T20:26:32.312Z",
+  "generatedAt": "2026-12-31T20:41:59.253Z",
   "indices": [
     {
       "key": "NIFTY50",
       "label": "Nifty 50",
-      "close": 25078.65,
-      "changePct": -0.78
+      "close": 25309.9,
+      "changePct": 0.92
     },
     {
       "key": "BANKNIFTY",
       "label": "Bank Nifty",
-      "close": 62653.45,
-      "changePct": -0.31
+      "close": 62959.55,
+      "changePct": 0.49
     },
     {
       "key": "FINNIFTY",
       "label": "Fin Nifty",
-      "close": 27855.5,
-      "changePct": -1.46
+      "close": 28216,
+      "changePct": 1.29
     },
     {
       "key": "MIDCPNIFTY",
       "label": "Midcap Select",
-      "close": 14090.6,
-      "changePct": -0.75
+      "close": 14185.9,
+      "changePct": 0.68
     },
     {
       "key": "NIFTYIT",
       "label": "Nifty IT",
-      "close": 31749.55,
-      "changePct": -0.01
+      "close": 32097.05,
+      "changePct": 1.09
     },
     {
       "key": "INDIAVIX",
       "label": "India VIX",
-      "close": 13.39,
-      "changePct": 2.21
+      "close": 13.37,
+      "changePct": -0.15
     },
     {
       "key": "NIFTY500",
       "label": "Nifty 500",
-      "close": 23443.05,
-      "changePct": -0.9
+      "close": 23642.85,
+      "changePct": 0.85
     }
   ],
   "breadth": {
     "total": 502,
-    "adv": 144,
-    "dec": 356,
-    "unch": 2,
-    "adRatio": 0.4,
-    "advPct": 28.69,
-    "pctAboveSma20": 24.75,
-    "pctAboveSma50": 37.3,
-    "nearHigh52Count": 32,
-    "nearLow52Count": 97
+    "adv": 356,
+    "dec": 142,
+    "unch": 4,
+    "adRatio": 2.51,
+    "advPct": 70.92,
+    "pctAboveSma20": 28.37,
+    "pctAboveSma50": 40.93,
+    "nearHigh52Count": 35,
+    "nearLow52Count": 64
   },
   "topSectors": [
     {
-      "name": "Consumer Services",
-      "slug": "consumer-services",
-      "count": 23,
-      "avgChangePct": 0.46,
-      "advPct": 56.52
+      "name": "Metals & Mining",
+      "slug": "metals-and-mining",
+      "count": 20,
+      "avgChangePct": 2.54,
+      "advPct": 85
     },
     {
-      "name": "Textiles",
-      "slug": "textiles",
-      "count": 5,
-      "avgChangePct": -0.45,
-      "advPct": 60
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": 1.77,
+      "advPct": 81.82
     },
     {
-      "name": "Healthcare",
-      "slug": "healthcare",
-      "count": 44,
-      "avgChangePct": -0.46,
-      "advPct": 43.18
+      "name": "Capital Goods",
+      "slug": "capital-goods",
+      "count": 69,
+      "avgChangePct": 1.37,
+      "advPct": 69.57
     }
   ],
   "bottomSectors": [
     {
-      "name": "Telecommunication",
-      "slug": "telecommunication",
+      "name": "Construction Materials",
+      "slug": "construction-materials",
       "count": 11,
-      "avgChangePct": -3.2,
-      "advPct": 18.18
+      "avgChangePct": -0.14,
+      "advPct": 45.45
     },
     {
-      "name": "Fast Moving Consumer Goods",
-      "slug": "fast-moving-consumer-goods",
-      "count": 28,
-      "avgChangePct": -3.18,
-      "advPct": 17.86
+      "name": "Consumer Durables",
+      "slug": "consumer-durables",
+      "count": 16,
+      "avgChangePct": 0.08,
+      "advPct": 56.25
     },
     {
-      "name": "Construction",
-      "slug": "construction",
-      "count": 13,
-      "avgChangePct": -3.08,
-      "advPct": 7.69
+      "name": "Media Entertainment & Publication",
+      "slug": "media-entertainment-and-publication",
+      "count": 4,
+      "avgChangePct": 0.23,
+      "advPct": 50
     }
   ],
   "gainers": [
-    {
-      "symbol": "CPPLUS",
-      "slug": "cpplus",
-      "name": "Aditya Infotech Ltd.",
-      "industry": "Capital Goods",
-      "sectorSlug": "capital-goods",
-      "close": 4720.5,
-      "changePct": 7.26,
-      "volRatio": 6.21,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": true,
-      "nearLow52": false
-    },
-    {
-      "symbol": "TBOTEK",
-      "slug": "tbotek",
-      "name": "TBO Tek Ltd.",
-      "industry": "Consumer Services",
-      "sectorSlug": "consumer-services",
-      "close": 1577.7,
-      "changePct": 6.77,
-      "volRatio": 4.83,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "FLUOROCHEM",
-      "slug": "fluorochem",
-      "name": "Gujarat Fluorochemicals Ltd.",
-      "industry": "Chemicals",
-      "sectorSlug": "chemicals",
-      "close": 5605.5,
-      "changePct": 6.69,
-      "volRatio": 6.52,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": true,
-      "nearLow52": false
-    },
-    {
-      "symbol": "SUMICHEM",
-      "slug": "sumichem",
-      "name": "Sumitomo Chemical India Ltd.",
-      "industry": "Chemicals",
-      "sectorSlug": "chemicals",
-      "close": 354.7,
-      "changePct": 6.25,
-      "volRatio": 13.03,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "SYRMA",
-      "slug": "syrma",
-      "name": "Syrma SGS Technology Ltd.",
-      "industry": "Capital Goods",
-      "sectorSlug": "capital-goods",
-      "close": 1709,
-      "changePct": 5.36,
-      "volRatio": 2.15,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    }
-  ],
-  "losers": [
     {
       "symbol": "PATANJALI",
       "slug": "patanjali",
       "name": "Patanjali Foods Ltd.",
       "industry": "Fast Moving Consumer Goods",
       "sectorSlug": "fast-moving-consumer-goods",
-      "close": 228.45,
-      "changePct": -23.08,
-      "volRatio": 5.08,
+      "close": 254,
+      "changePct": 11.18,
+      "volRatio": 2.39,
       "aboveSma20": false,
       "aboveSma50": false,
       "nearHigh52": false,
       "nearLow52": false
     },
+    {
+      "symbol": "CGCL",
+      "slug": "cgcl",
+      "name": "Capri Global Capital Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 232.78,
+      "changePct": 8.24,
+      "volRatio": 0.89,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "POLYCAB",
+      "slug": "polycab",
+      "name": "Polycab India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 7300,
+      "changePct": 8.16,
+      "volRatio": 6.48,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "KEI",
+      "slug": "kei",
+      "name": "KEI Industries Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 3718,
+      "changePct": 7.63,
+      "volRatio": 3.89,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "slug": "hindcopper",
+      "name": "Hindustan Copper Ltd.",
+      "industry": "Metals & Mining",
+      "sectorSlug": "metals-and-mining",
+      "close": 372.1,
+      "changePct": 6.91,
+      "volRatio": 10.15,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "losers": [
     {
       "symbol": "CUPID",
       "slug": "cupid",
       "name": "Cupid Ltd.",
       "industry": "Fast Moving Consumer Goods",
       "sectorSlug": "fast-moving-consumer-goods",
-      "close": 292.05,
-      "changePct": -23,
-      "volRatio": 4.36,
+      "close": 198.15,
+      "changePct": -32.15,
+      "volRatio": 0.79,
       "aboveSma20": false,
       "aboveSma50": false,
       "nearHigh52": false,
       "nearLow52": false
     },
     {
-      "symbol": "KAYNES",
-      "slug": "kaynes",
-      "name": "Kaynes Technology India Ltd.",
-      "industry": "Capital Goods",
-      "sectorSlug": "capital-goods",
-      "close": 2328,
-      "changePct": -9.94,
-      "volRatio": 3.75,
+      "symbol": "MSUMI",
+      "slug": "msumi",
+      "name": "Motherson Sumi Wiring India Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 38.03,
+      "changePct": -6.95,
+      "volRatio": 6.35,
       "aboveSma20": false,
       "aboveSma50": false,
       "nearHigh52": false,
-      "nearLow52": true
+      "nearLow52": false
     },
     {
-      "symbol": "RAILTEL",
-      "slug": "railtel",
-      "name": "Railtel Corporation Of India Ltd.",
-      "industry": "Telecommunication",
-      "sectorSlug": "telecommunication",
-      "close": 208.51,
-      "changePct": -9.75,
-      "volRatio": 5.3,
-      "aboveSma20": false,
-      "aboveSma50": false,
-      "nearHigh52": false,
-      "nearLow52": true
-    },
-    {
-      "symbol": "IIFL",
-      "slug": "iifl",
-      "name": "IIFL Finance Ltd.",
+      "symbol": "YESBANK",
+      "slug": "yesbank",
+      "name": "Yes Bank Ltd.",
       "industry": "Financial Services",
       "sectorSlug": "financial-services",
-      "close": 442.15,
-      "changePct": -9.5,
-      "volRatio": 1.09,
-      "aboveSma20": false,
-      "aboveSma50": false,
+      "close": 21.02,
+      "changePct": -4.54,
+      "volRatio": 2.57,
+      "aboveSma20": true,
+      "aboveSma50": true,
       "nearHigh52": false,
       "nearLow52": false
-    }
-  ],
-  "volumeSpikes": [
+    },
     {
       "symbol": "SUMICHEM",
       "slug": "sumichem",
       "name": "Sumitomo Chemical India Ltd.",
       "industry": "Chemicals",
       "sectorSlug": "chemicals",
-      "close": 354.7,
-      "changePct": 6.25,
-      "volRatio": 13.03,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "ABSLAMC",
-      "slug": "abslamc",
-      "name": "Aditya Birla Sun Life AMC Ltd.",
-      "industry": "Financial Services",
-      "sectorSlug": "financial-services",
-      "close": 908.4,
-      "changePct": 1.04,
-      "volRatio": 12.74,
-      "aboveSma20": true,
-      "aboveSma50": true,
-      "nearHigh52": false,
-      "nearLow52": false
-    },
-    {
-      "symbol": "SUNTV",
-      "slug": "suntv",
-      "name": "Sun TV Network Ltd.",
-      "industry": "Media Entertainment & Publication",
-      "sectorSlug": "media-entertainment-and-publication",
-      "close": 556.6,
-      "changePct": 3.19,
-      "volRatio": 12.01,
+      "close": 338.9,
+      "changePct": -4.45,
+      "volRatio": 0.93,
       "aboveSma20": false,
       "aboveSma50": false,
       "nearHigh52": false,
       "nearLow52": false
     },
     {
-      "symbol": "KIRLOSBROS",
-      "slug": "kirlosbros",
-      "name": "Kirloskar Brothers Ltd.",
+      "symbol": "NAVINFLUOR",
+      "slug": "navinfluor",
+      "name": "Navin Fluorine International Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 11193,
+      "changePct": -4.05,
+      "volRatio": 2.13,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "volumeSpikes": [
+    {
+      "symbol": "HINDCOPPER",
+      "slug": "hindcopper",
+      "name": "Hindustan Copper Ltd.",
+      "industry": "Metals & Mining",
+      "sectorSlug": "metals-and-mining",
+      "close": 372.1,
+      "changePct": 6.91,
+      "volRatio": 10.15,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "GALLANTT",
+      "slug": "gallantt",
+      "name": "Gallantt Ispat Ltd.",
       "industry": "Capital Goods",
       "sectorSlug": "capital-goods",
-      "close": 1660.1,
-      "changePct": 3.2,
-      "volRatio": 9.12,
-      "aboveSma20": true,
-      "aboveSma50": true,
+      "close": 524.3,
+      "changePct": 2.27,
+      "volRatio": 8.46,
+      "aboveSma20": false,
+      "aboveSma50": false,
       "nearHigh52": false,
       "nearLow52": false
     },
     {
-      "symbol": "GILLETTE",
-      "slug": "gillette",
-      "name": "Gillette India Ltd.",
-      "industry": "Fast Moving Consumer Goods",
-      "sectorSlug": "fast-moving-consumer-goods",
-      "close": 6970,
-      "changePct": -5.21,
-      "volRatio": 8.68,
+      "symbol": "POLYCAB",
+      "slug": "polycab",
+      "name": "Polycab India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 7300,
+      "changePct": 8.16,
+      "volRatio": 6.48,
       "aboveSma20": false,
       "aboveSma50": false,
       "nearHigh52": false,
-      "nearLow52": true
+      "nearLow52": false
+    },
+    {
+      "symbol": "MSUMI",
+      "slug": "msumi",
+      "name": "Motherson Sumi Wiring India Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 38.03,
+      "changePct": -6.95,
+      "volRatio": 6.35,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "JSWCEMENT",
+      "slug": "jswcement",
+      "name": "JSW Cement Ltd.",
+      "industry": "Construction Materials",
+      "sectorSlug": "construction-materials",
+      "close": 127.44,
+      "changePct": 4.16,
+      "volRatio": 4.82,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
     }
   ],
   "anomalies": [
-    "Broad selling pressure: A/D ratio 0.4 (28.69% advancing)",
-    "Sector rotation spread of 3.66% between Consumer Services and Telecommunication",
+    "Broad upward thrust: A/D ratio 2.51 (70.92% advancing)",
+    "Sector rotation spread of 2.68% between Metals & Mining and Construction Materials",
     "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
   ]
 }

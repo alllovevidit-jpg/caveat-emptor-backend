@@ -1,0 +1,329 @@
+{
+  "asOf": "2026-12-31",
+  "asOfTimeIst": "15:30 IST",
+  "source": "NSE end-of-day files",
+  "generatedAt": "2026-12-31T20:41:59.253Z",
+  "indices": [
+    {
+      "key": "NIFTY50",
+      "label": "Nifty 50",
+      "close": 25309.9,
+      "changePct": 0.92
+    },
+    {
+      "key": "BANKNIFTY",
+      "label": "Bank Nifty",
+      "close": 62959.55,
+      "changePct": 0.49
+    },
+    {
+      "key": "FINNIFTY",
+      "label": "Fin Nifty",
+      "close": 28216,
+      "changePct": 1.29
+    },
+    {
+      "key": "MIDCPNIFTY",
+      "label": "Midcap Select",
+      "close": 14185.9,
+      "changePct": 0.68
+    },
+    {
+      "key": "NIFTYIT",
+      "label": "Nifty IT",
+      "close": 32097.05,
+      "changePct": 1.09
+    },
+    {
+      "key": "INDIAVIX",
+      "label": "India VIX",
+      "close": 13.37,
+      "changePct": -0.15
+    },
+    {
+      "key": "NIFTY500",
+      "label": "Nifty 500",
+      "close": 23642.85,
+      "changePct": 0.85
+    }
+  ],
+  "breadth": {
+    "total": 502,
+    "adv": 356,
+    "dec": 142,
+    "unch": 4,
+    "adRatio": 2.51,
+    "advPct": 70.92,
+    "pctAboveSma20": 28.37,
+    "pctAboveSma50": 40.93,
+    "nearHigh52Count": 35,
+    "nearLow52Count": 64
+  },
+  "topSectors": [
+    {
+      "name": "Metals & Mining",
+      "slug": "metals-and-mining",
+      "count": 20,
+      "avgChangePct": 2.54,
+      "advPct": 85
+    },
+    {
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": 1.77,
+      "advPct": 81.82
+    },
+    {
+      "name": "Capital Goods",
+      "slug": "capital-goods",
+      "count": 69,
+      "avgChangePct": 1.37,
+      "advPct": 69.57
+    }
+  ],
+  "bottomSectors": [
+    {
+      "name": "Construction Materials",
+      "slug": "construction-materials",
+      "count": 11,
+      "avgChangePct": -0.14,
+      "advPct": 45.45
+    },
+    {
+      "name": "Consumer Durables",
+      "slug": "consumer-durables",
+      "count": 16,
+      "avgChangePct": 0.08,
+      "advPct": 56.25
+    },
+    {
+      "name": "Media Entertainment & Publication",
+      "slug": "media-entertainment-and-publication",
+      "count": 4,
+      "avgChangePct": 0.23,
+      "advPct": 50
+    }
+  ],
+  "gainers": [
+    {
+      "symbol": "PATANJALI",
+      "slug": "patanjali",
+      "name": "Patanjali Foods Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 254,
+      "changePct": 11.18,
+      "volRatio": 2.39,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "CGCL",
+      "slug": "cgcl",
+      "name": "Capri Global Capital Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 232.78,
+      "changePct": 8.24,
+      "volRatio": 0.89,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "POLYCAB",
+      "slug": "polycab",
+      "name": "Polycab India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 7300,
+      "changePct": 8.16,
+      "volRatio": 6.48,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "KEI",
+      "slug": "kei",
+      "name": "KEI Industries Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 3718,
+      "changePct": 7.63,
+      "volRatio": 3.89,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HINDCOPPER",
+      "slug": "hindcopper",
+      "name": "Hindustan Copper Ltd.",
+      "industry": "Metals & Mining",
+      "sectorSlug": "metals-and-mining",
+      "close": 372.1,
+      "changePct": 6.91,
+      "volRatio": 10.15,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "CUPID",
+      "slug": "cupid",
+      "name": "Cupid Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 198.15,
+      "changePct": -32.15,
+      "volRatio": 0.79,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "MSUMI",
+      "slug": "msumi",
+      "name": "Motherson Sumi Wiring India Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 38.03,
+      "changePct": -6.95,
+      "volRatio": 6.35,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "YESBANK",
+      "slug": "yesbank",
+      "name": "Yes Bank Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 21.02,
+      "changePct": -4.54,
+      "volRatio": 2.57,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SUMICHEM",
+      "slug": "sumichem",
+      "name": "Sumitomo Chemical India Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 338.9,
+      "changePct": -4.45,
+      "volRatio": 0.93,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "NAVINFLUOR",
+      "slug": "navinfluor",
+      "name": "Navin Fluorine International Ltd.",
+      "industry": "Chemicals",
+      "sectorSlug": "chemicals",
+      "close": 11193,
+      "changePct": -4.05,
+      "volRatio": 2.13,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "volumeSpikes": [
+    {
+      "symbol": "HINDCOPPER",
+      "slug": "hindcopper",
+      "name": "Hindustan Copper Ltd.",
+      "industry": "Metals & Mining",
+      "sectorSlug": "metals-and-mining",
+      "close": 372.1,
+      "changePct": 6.91,
+      "volRatio": 10.15,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "GALLANTT",
+      "slug": "gallantt",
+      "name": "Gallantt Ispat Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 524.3,
+      "changePct": 2.27,
+      "volRatio": 8.46,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "POLYCAB",
+      "slug": "polycab",
+      "name": "Polycab India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 7300,
+      "changePct": 8.16,
+      "volRatio": 6.48,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "MSUMI",
+      "slug": "msumi",
+      "name": "Motherson Sumi Wiring India Ltd.",
+      "industry": "Automobile and Auto Components",
+      "sectorSlug": "automobile-and-auto-components",
+      "close": 38.03,
+      "changePct": -6.95,
+      "volRatio": 6.35,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "JSWCEMENT",
+      "slug": "jswcement",
+      "name": "JSW Cement Ltd.",
+      "industry": "Construction Materials",
+      "sectorSlug": "construction-materials",
+      "close": 127.44,
+      "changePct": 4.16,
+      "volRatio": 4.82,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "anomalies": [
+    "Broad upward thrust: A/D ratio 2.51 (70.92% advancing)",
+    "Sector rotation spread of 2.68% between Metals & Mining and Construction Materials",
+    "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
+  ]
+}
