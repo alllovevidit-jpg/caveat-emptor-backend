@@ -2,11 +2,11 @@
   "asOf": "2027-01-01",
   "asOfTimeIst": "15:30 IST",
   "source": "NSE end-of-day files",
-  "generatedAt": "2027-01-02T02:23:16+05:30",
+  "generatedAt": "2027-01-02T02:48:45+05:30",
   "sessions": 250,
   "symbolCount": 502,
   "indexCount": 7,
-  "fetchedDaysInRun": 1,
+  "fetchedDaysInRun": 0,
   "files": [
     "meta.json",
     "snapshot.json",
