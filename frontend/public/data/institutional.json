@@ -1,205 +1,295 @@
 {
   "available": true,
   "stale": false,
-  "asOf": "31-Dec-2026",
-  "updatedAt": "2026-12-31T20:54:40.934006+00:00",
+  "asOf": "01-Jan-2027",
+  "updatedAt": "2027-01-01T20:53:17.451753+00:00",
   "source": "NSE India",
   "fiiDii": [
     {
       "category": "DII",
-      "date": "31-Dec-2026",
-      "buyValue": 14878.33,
-      "sellValue": 13595.83,
-      "netValue": 1282.5
+      "date": "01-Jan-2027",
+      "buyValue": 9280.52,
+      "sellValue": 10496.13,
+      "netValue": -1215.61
     },
     {
       "category": "FII/FPI",
-      "date": "31-Dec-2026",
-      "buyValue": 8812.41,
-      "sellValue": 7319.79,
-      "netValue": 1492.62
+      "date": "01-Jan-2027",
+      "buyValue": 1312.25,
+      "sellValue": 1995.9,
+      "netValue": -683.65
     }
   ],
   "largeDeals": [
     {
       "type": "BULK",
-      "symbol": "AEROPLANE",
-      "client": "SSPL SECURITIES PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 1600000.0,
-      "price": 192.18,
-      "date": "31-Dec-2026"
+      "symbol": "UJINPHARMA",
+      "client": "HRTI PRIVATE LIMITED",
+      "side": "SELL",
+      "qty": 391206.0,
+      "price": 208.02,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BULK",
-      "symbol": "ARROWGREEN",
-      "client": "QE SECURITIES LLP",
-      "side": "BUY",
-      "qty": 80421.0,
-      "price": 700.92,
-      "date": "31-Dec-2026"
+      "symbol": "UJINPHARMA",
+      "client": "MARWADI CHANDARANA INTERMEDIARIES BROKERS PRIVATE LIMITED",
+      "side": "SELL",
+      "qty": 424630.0,
+      "price": 219.58,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BULK",
-      "symbol": "ASALCBR",
-      "client": "ALGOCORE TRADING LLP",
-      "side": "BUY",
-      "qty": 149281.0,
-      "price": 483.5,
-      "date": "31-Dec-2026"
+      "symbol": "UJINPHARMA",
+      "client": "JUMP TRADING FINANCIAL INDIA PRIVATE LIMITED",
+      "side": "SELL",
+      "qty": 1916784.0,
+      "price": 210.95,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BULK",
-      "symbol": "ASALCBR",
-      "client": "MICROCURVES TRADING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 236616.0,
-      "price": 484.25,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "ASALCBR",
-      "client": "NK SECURITIES RESEARCH PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 127120.0,
-      "price": 482.15,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "BMISL",
-      "client": "GINNI FINANCE PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 150000.0,
-      "price": 165.1,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "DBL",
-      "client": "MICROCURVES TRADING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 908194.0,
-      "price": 384.9,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "DHTL",
-      "client": "RAMESH JAIN HUF",
-      "side": "BUY",
-      "qty": 20800.0,
-      "price": 18.4,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "FABTECH",
-      "client": "MANSI SHARE AND STOCK BROKING PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 232984.0,
-      "price": 143.11,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "IEML",
-      "client": "NIRAJ UMESH JOSHI",
-      "side": "BUY",
-      "qty": 354000.0,
-      "price": 29.2,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "IEML",
-      "client": "DASHRATH DHAKALU GOTARANE",
-      "side": "BUY",
-      "qty": 258500.0,
-      "price": 29.15,
-      "date": "31-Dec-2026"
-    },
-    {
-      "type": "BULK",
-      "symbol": "IKIO",
+      "symbol": "UJINPHARMA",
       "client": "JUNOMONETA FINSOL PRIVATE LIMITED",
-      "side": "BUY",
-      "qty": 574301.0,
-      "price": 174.92,
-      "date": "31-Dec-2026"
+      "side": "SELL",
+      "qty": 1901445.0,
+      "price": 211.61,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BULK",
-      "symbol": "IKIO",
+      "symbol": "UJINPHARMA",
+      "client": "PLUTUS WEALTH MANAGEMENT LLP",
+      "side": "SELL",
+      "qty": 2081949.0,
+      "price": 208.32,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BULK",
+      "symbol": "UJINPHARMA",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
+      "side": "SELL",
+      "qty": 3723253.0,
+      "price": 212.44,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BULK",
+      "symbol": "UJINPHARMA",
       "client": "BLITZQUANT RESEARCH LLP",
-      "side": "BUY",
-      "qty": 870302.0,
-      "price": 177.64,
-      "date": "31-Dec-2026"
+      "side": "SELL",
+      "qty": 2619974.0,
+      "price": 211.1,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BULK",
-      "symbol": "IKIO",
-      "client": "ALGOCORE TRADING LLP",
-      "side": "BUY",
-      "qty": 823838.0,
-      "price": 175.98,
-      "date": "31-Dec-2026"
+      "symbol": "UJINPHARMA",
+      "client": "QI-CAP INVESTMENTS PRIVATE LIMITED",
+      "side": "SELL",
+      "qty": 580969.0,
+      "price": 206.8,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BULK",
-      "symbol": "IKIO",
+      "symbol": "WAAREERTL",
+      "client": "MICROCURVES TRADING PRIVATE LIMITED",
+      "side": "SELL",
+      "qty": 534689.0,
+      "price": 614.28,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BULK",
+      "symbol": "WAAREERTL",
+      "client": "QE SECURITIES LLP",
+      "side": "SELL",
+      "qty": 749925.0,
+      "price": 613.84,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ADROITIND",
+      "client": "PLUTUS WEALTH MANAGEMENT LLP",
+      "side": "BUY",
+      "qty": 293319.0,
+      "price": 172.41,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BULK",
+      "symbol": "ADROITIND",
       "client": "MICROCURVES TRADING PRIVATE LIMITED",
       "side": "BUY",
-      "qty": 1232501.0,
-      "price": 176.58,
-      "date": "31-Dec-2026"
+      "qty": 715096.0,
+      "price": 171.9,
+      "date": "01-Jan-2027"
     },
     {
-      "type": "BLOCK",
-      "symbol": "DIVISLAB",
-      "client": "SOCIETE GENERALE",
+      "type": "BULK",
+      "symbol": "ADROITIND",
+      "client": "MARWADI SHARES AND FINANCE LTD.",
       "side": "BUY",
-      "qty": 65000.0,
-      "price": 12575.47,
-      "date": "31-Dec-2026"
+      "qty": 294468.0,
+      "price": 171.81,
+      "date": "01-Jan-2027"
     },
     {
-      "type": "BLOCK",
-      "symbol": "SHADOWFAX",
-      "client": "AXIS MAX LIFE INSURANCE LIMITED",
+      "type": "BULK",
+      "symbol": "ADROITIND",
+      "client": "J4S FINANCIAL SOLUTIONS LLP",
       "side": "BUY",
-      "qty": 770000.0,
-      "price": 325.05,
-      "date": "31-Dec-2026"
+      "qty": 568891.0,
+      "price": 171.3,
+      "date": "01-Jan-2027"
     },
     {
-      "type": "BLOCK",
-      "symbol": "SHADOWFAX",
-      "client": "HELIOS MUTUAL FUND",
+      "type": "BULK",
+      "symbol": "ADROITIND",
+      "client": "J4S FINANCIAL SOLUTIONS LLP",
       "side": "BUY",
-      "qty": 830000.0,
-      "price": 325.05,
-      "date": "31-Dec-2026"
+      "qty": 317303.0,
+      "price": 170.92,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BLOCK",
-      "symbol": "DIVISLAB",
-      "client": "MORGAN STANLEY ASIA SINGAPORE PTE",
-      "side": "SELL",
-      "qty": 65000.0,
-      "price": 12575.47,
-      "date": "31-Dec-2026"
+      "symbol": "BLUESTONE",
+      "client": "FRANKLIN TEMPLETON MUTUAL FUND",
+      "side": "BUY",
+      "qty": 254500.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
     },
     {
       "type": "BLOCK",
-      "symbol": "SHADOWFAX",
-      "client": "ABHISHEK BANSAL",
-      "side": "SELL",
-      "qty": 1600000.0,
-      "price": 325.05,
-      "date": "31-Dec-2026"
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL SELECT OPPORTUNITIES FUND SERIES IV",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "FRANKLIN TEMPLETON MUTUAL FUND",
+      "side": "BUY",
+      "qty": 921053.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "FRANKLIN TEMPLETON MUTUAL FUND",
+      "side": "BUY",
+      "qty": 1300000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "FRANKLIN TEMPLETON MUTUAL FUND",
+      "side": "BUY",
+      "qty": 259000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL ASSET MANAGEMENT COMPANY LIMITED",
+      "side": "BUY",
+      "qty": 384885.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL FOUNDERS FUND",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL FOUNDERS FUND SERIES I",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL FOUNDERS FUND SERIES III",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL FOUNDERS FUND SERIES IV",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL FOUNDERS FUND SERIES PLUS",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL FOUNDERS FUND SERIES V",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL FOUNDERS FUND SERIES VI",
+      "side": "BUY",
+      "qty": 329000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL MUTUAL FUND",
+      "side": "BUY",
+      "qty": 70000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
+    },
+    {
+      "type": "BLOCK",
+      "symbol": "BLUESTONE",
+      "client": "MOTILAL OSWAL MUTUAL FUND",
+      "side": "BUY",
+      "qty": 109000.0,
+      "price": 760.0,
+      "date": "01-Jan-2027"
     }
   ]
 }
