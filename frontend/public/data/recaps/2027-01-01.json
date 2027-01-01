@@ -1,0 +1,328 @@
+{
+  "asOf": "2027-01-01",
+  "asOfTimeIst": "15:30 IST",
+  "source": "NSE end-of-day files",
+  "generatedAt": "2027-01-01T21:00:17.941Z",
+  "indices": [
+    {
+      "key": "NIFTY50",
+      "label": "Nifty 50",
+      "close": 25275.5,
+      "changePct": -0.14
+    },
+    {
+      "key": "BANKNIFTY",
+      "label": "Bank Nifty",
+      "close": 62838,
+      "changePct": -0.19
+    },
+    {
+      "key": "FINNIFTY",
+      "label": "Fin Nifty",
+      "close": 28169.05,
+      "changePct": -0.17
+    },
+    {
+      "key": "MIDCPNIFTY",
+      "label": "Midcap Select",
+      "close": 14174.4,
+      "changePct": -0.08
+    },
+    {
+      "key": "NIFTYIT",
+      "label": "Nifty IT",
+      "close": 31888.05,
+      "changePct": -0.65
+    },
+    {
+      "key": "INDIAVIX",
+      "label": "India VIX",
+      "close": 13.28,
+      "changePct": -0.6
+    },
+    {
+      "key": "NIFTY500",
+      "label": "Nifty 500",
+      "close": 23613.1,
+      "changePct": -0.13
+    }
+  ],
+  "breadth": {
+    "total": 502,
+    "adv": 250,
+    "dec": 246,
+    "unch": 6,
+    "adRatio": 1.02,
+    "advPct": 49.8,
+    "pctAboveSma20": 30.18,
+    "pctAboveSma50": 40.52,
+    "nearHigh52Count": 33,
+    "nearLow52Count": 55
+  },
+  "topSectors": [
+    {
+      "name": "Fast Moving Consumer Goods",
+      "slug": "fast-moving-consumer-goods",
+      "count": 28,
+      "avgChangePct": 0.94,
+      "advPct": 71.43
+    },
+    {
+      "name": "Information Technology",
+      "slug": "information-technology",
+      "count": 25,
+      "avgChangePct": 0.46,
+      "advPct": 44
+    },
+    {
+      "name": "Power",
+      "slug": "power",
+      "count": 19,
+      "avgChangePct": 0.43,
+      "advPct": 57.89
+    }
+  ],
+  "bottomSectors": [
+    {
+      "name": "Services",
+      "slug": "services",
+      "count": 14,
+      "avgChangePct": -1.1,
+      "advPct": 28.57
+    },
+    {
+      "name": "Realty",
+      "slug": "realty",
+      "count": 11,
+      "avgChangePct": -0.55,
+      "advPct": 18.18
+    },
+    {
+      "name": "Consumer Durables",
+      "slug": "consumer-durables",
+      "count": 16,
+      "avgChangePct": -0.32,
+      "advPct": 31.25
+    }
+  ],
+  "gainers": [
+    {
+      "symbol": "AFFLE",
+      "slug": "affle",
+      "name": "Affle 3i Ltd.",
+      "industry": "Information Technology",
+      "sectorSlug": "information-technology",
+      "close": 1681.1,
+      "changePct": 9.39,
+      "volRatio": 5.46,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "VOGL",
+      "slug": "vogl",
+      "name": "Vedanta Oil and Gas Ltd.",
+      "industry": "Oil Gas & Consumable Fuels",
+      "sectorSlug": "oil-gas-and-consumable-fuels",
+      "close": 25.55,
+      "changePct": 8.49,
+      "volRatio": 4.2,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "BHARATCOAL",
+      "slug": "bharatcoal",
+      "name": "Bharat Coking Coal Ltd.",
+      "industry": "Oil Gas & Consumable Fuels",
+      "sectorSlug": "oil-gas-and-consumable-fuels",
+      "close": 29.33,
+      "changePct": 7.87,
+      "volRatio": 5.66,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "PATANJALI",
+      "slug": "patanjali",
+      "name": "Patanjali Foods Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 271,
+      "changePct": 6.69,
+      "volRatio": 2.56,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "BEML",
+      "slug": "beml",
+      "name": "BEML Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 2528.5,
+      "changePct": 6.15,
+      "volRatio": 1.81,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "losers": [
+    {
+      "symbol": "DELHIVERY",
+      "slug": "delhivery",
+      "name": "Delhivery Ltd.",
+      "industry": "Services",
+      "sectorSlug": "services",
+      "close": 430.15,
+      "changePct": -7.3,
+      "volRatio": 3.43,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SWIGGY",
+      "slug": "swiggy",
+      "name": "Swiggy Ltd.",
+      "industry": "Consumer Services",
+      "sectorSlug": "consumer-services",
+      "close": 188.13,
+      "changePct": -6.87,
+      "volRatio": 0.97,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "HEGAM",
+      "slug": "hegam",
+      "name": "HEG Advanced Materials Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 309.9,
+      "changePct": -6.5,
+      "volRatio": 0.71,
+      "aboveSma20": false,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "SHYAMMETL",
+      "slug": "shyammetl",
+      "name": "Shyam Metalics and Energy Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 1185.9,
+      "changePct": -4.64,
+      "volRatio": 3.19,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "INOXINDIA",
+      "slug": "inoxindia",
+      "name": "INOX India Ltd.",
+      "industry": "Capital Goods",
+      "sectorSlug": "capital-goods",
+      "close": 2569.7,
+      "changePct": -3.35,
+      "volRatio": 0.26,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "volumeSpikes": [
+    {
+      "symbol": "ZYDUSWELL",
+      "slug": "zyduswell",
+      "name": "Zydus Wellness Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 439.5,
+      "changePct": 3.97,
+      "volRatio": 13.88,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "UTIAMC",
+      "slug": "utiamc",
+      "name": "UTI Asset Management Company Ltd.",
+      "industry": "Financial Services",
+      "sectorSlug": "financial-services",
+      "close": 796.6,
+      "changePct": -1.53,
+      "volRatio": 7.44,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": true
+    },
+    {
+      "symbol": "CUPID",
+      "slug": "cupid",
+      "name": "Cupid Ltd.",
+      "industry": "Fast Moving Consumer Goods",
+      "sectorSlug": "fast-moving-consumer-goods",
+      "close": 210.21,
+      "changePct": 6.09,
+      "volRatio": 6.73,
+      "aboveSma20": false,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "BHARATCOAL",
+      "slug": "bharatcoal",
+      "name": "Bharat Coking Coal Ltd.",
+      "industry": "Oil Gas & Consumable Fuels",
+      "sectorSlug": "oil-gas-and-consumable-fuels",
+      "close": 29.33,
+      "changePct": 7.87,
+      "volRatio": 5.66,
+      "aboveSma20": true,
+      "aboveSma50": false,
+      "nearHigh52": false,
+      "nearLow52": false
+    },
+    {
+      "symbol": "AFFLE",
+      "slug": "affle",
+      "name": "Affle 3i Ltd.",
+      "industry": "Information Technology",
+      "sectorSlug": "information-technology",
+      "close": 1681.1,
+      "changePct": 9.39,
+      "volRatio": 5.46,
+      "aboveSma20": true,
+      "aboveSma50": true,
+      "nearHigh52": false,
+      "nearLow52": false
+    }
+  ],
+  "anomalies": [
+    "Sector rotation spread of 2.04% between Fast Moving Consumer Goods and Services",
+    "5+ NIFTY 500 stocks traded above 2.5× 20-day average volume"
+  ]
+}
