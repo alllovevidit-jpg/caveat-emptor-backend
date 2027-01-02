@@ -10,7 +10,6 @@ import "./styles/caveat.css";
 import "./styles/insights-suite.css";
 import "./styles/mobile-native.css";
 import "./styles/mobile-phases.css";
-import "./styles/friendship-note.css";
 import "./styles/liquid-gold.css";
 import "./styles/desk-luxury.css";
 import "./styles/mobile-trading-app.css";

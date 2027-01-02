@@ -14,7 +14,7 @@
 - **No horizontal scroll traps:** Use `overflow-x: clip` (never `overflow-x: hidden` on `html`/`body`/`#root`). Always set `min-width: 0` on flex/grid containers holding charts, toolbars, or tables.
 - **Charts & Heatmap:** Charts run **TradingView `lightweight-charts` v5** (always pass full history array; zoom viewport instead of slicing bars). Heatmap runs Bruls–Huizing–van Wijk `squarify()` with `fitTile()` dynamic medallions.
 - **Zero fabricated financial data:** Always stamp real provider source (`Fyers`, `Upstox`, `NSE`, `Yahoo`, or `STATIC_EOD`) and IST timestamp. Never claim a provider is live/configured when it isn't.
-- **Brand & trust anchors to preserve:** `AM` monogram on `Skydiver.tsx`, `vanshi` friendship note, and Google Search Console verification meta tag in `frontend/index.html`.
+- **Brand & trust anchors to preserve:** `AM` monogram on `Skydiver.tsx` and Google Search Console verification meta tag in `frontend/index.html`.
 - **Never commit or print `.env` secrets.**
 
 ## 3. SEO & Canonical Consistency

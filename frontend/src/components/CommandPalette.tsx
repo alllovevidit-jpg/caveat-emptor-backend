@@ -1,13 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useDialogFocus } from "../hooks/useMotion";
-import { FRIENDSHIP_NOTE } from "../data/friendshipNote";
 import { fmtINR, fmtPct, tickerOf } from "../lib/format";
 import type { Row, WorkspaceView } from "../types/market";
 import { NavIcon } from "./BrandPrimitives";
 
 interface PaletteItem {
   id: string;
-  kind: "action" | "stock" | "lookup" | "note";
+  kind: "action" | "stock" | "lookup";
   title: string;
   subtitle: string;
   rightText?: string;
@@ -25,7 +24,6 @@ export function CommandPalette({
   onOpenPortfolio,
   onToggleTheme: _onToggleTheme,
   onLookupSymbol,
-  onOpenFriendshipNote,
 }: {
   open: boolean;
   rows: Row[];
@@ -36,20 +34,15 @@ export function CommandPalette({
   onOpenPortfolio: () => void;
   onToggleTheme: () => void;
   onLookupSymbol: (sym: string) => void;
-  onOpenFriendshipNote?: (returnFocusTo: HTMLElement | null) => void;
 }) {
   const [query, setQuery] = useState("");
   const [activeIdx, setActiveIdx] = useState(0);
   const dialogRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
-  const preSearchFocusRef = useRef<HTMLElement | null>(null);
   useDialogFocus(dialogRef, open);
 
   useEffect(() => {
     if (!open) return;
-    // Capture whichever element had focus right before the search palette opened.
-    preSearchFocusRef.current =
-      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const id = requestAnimationFrame(() => {
       setQuery("");
       setActiveIdx(0);
@@ -60,17 +53,6 @@ export function CommandPalette({
 
   const items: PaletteItem[] = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (onOpenFriendshipNote && q === FRIENDSHIP_NOTE.secretWord.toLowerCase()) {
-      return [
-        {
-          id: "secret-friendship-note",
-          kind: "note",
-          title: FRIENDSHIP_NOTE.resultLabel,
-          subtitle: FRIENDSHIP_NOTE.resultSubtitle,
-          run: () => onOpenFriendshipNote(preSearchFocusRef.current),
-        },
-      ];
-    }
     const actions: PaletteItem[] = [
       { id: "v-overview", kind: "action", title: "Go to Command Overview", subtitle: "Indices, NIFTY 500 breadth, 52W highs & rotation", run: () => onNavigate("overview") },
       { id: "v-heatmap", kind: "action", title: "Open NIFTY 500 Sector Heatmap", subtitle: "Interactive sector performance map", run: () => onNavigate("heatmap") },
@@ -111,7 +93,7 @@ export function CommandPalette({
       });
     }
     return out;
-  }, [query, rows, onNavigate, onOpenPortfolio, onSelectStock, onLookupSymbol, onOpenFriendshipNote]);
+  }, [query, rows, onNavigate, onOpenPortfolio, onSelectStock, onLookupSymbol]);
 
   const clampedIdx = items.length > 0 ? Math.min(activeIdx, items.length - 1) : 0;
 
